@@ -25,9 +25,9 @@ These are reported smoke tests. Logs, weights and split manifests have not been 
 4. Execute a reproducible baseline (issue #4).
 
 ## Risks and open decisions
-- Existing splitting logic does not enforce global patient isolation across all source CSVs.
+- Original split defect is fixed on fix/colab-clean-restart and in the working Colab ZIP; main retains the original source until PR #7 is merged.
 - Mask fallback relies on image size and needs visual verification.
-- Existing training scripts run test evaluation automatically.
+- Original automatic test evaluation is disabled in the restart scripts; final testing remains explicit.
 - Dependencies specify lower bounds; record a tested environment before locking versions.
 - Genomic data access and annotation strategy need verification.
 - Segmentation and subtype validation scope need clarification against the client specification.
@@ -37,6 +37,9 @@ These are reported smoke tests. Logs, weights and split manifests have not been 
 - Actual source audit found 31 overlapping patients; explicit test-priority split resolves patient leakage (1034 train / 183 val / 349 test patients).
 - Four training annotation examples reviewed visually. Full prepared-data rebuild completed: 3,103 mammograms / 3,567 lesions; processed split isolation passed.
 - Processed lesions: train 1400 benign / 975 malignant; val 235 / 170; test 475 / 312. Manifest SHA256 c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925.
-- Drive authorization and persistent backup remain pending. No new full training started.
+- Drive mount verified. Prepared-image ZIP, updated code ZIP, audit outputs and environment.txt saved to MyDrive/Ankh_Grad_Project.
+- Colab code verification: 9 passed in 11.26s.
+- YOLOv8s baseline started on T4: 50-epoch maximum, batch 8, imgsz 1024, 2039 train / 355 validation mammograms. EfficientNet-B4 30-epoch maximum and result charts queued afterward.
+- Checkpoints and logs point to Drive. No new final model metrics claimed.
 - Training scripts now default to validation-only evaluation and support resume. GitHub run 42240978517: 9 passed in 3.46s.
 - See docs/COLAB_RESTART.md. No new full model performance claimed.

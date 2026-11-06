@@ -33,4 +33,6 @@ Working notebook: https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzP
 
 The corrected full run completed: 3,103 mammograms and 3,567 lesions. Processed lesions: train 1,400 benign / 975 malignant; validation 235 / 170; test 475 / 312. The processed manifest check confirmed each patient belongs to one split. Manifest SHA-256: `c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925`.
 
-Google Drive authorization is pending in the notebook. No new full detector/classifier training has started. The backup and checkpoint-saving cells are prepared, but a successful Drive backup has not yet been verified.
+Google Drive mount and backup completion are verified. The prepared-image archive, updated source ZIP, audit outputs and environment.txt were saved under MyDrive/Ankh_Grad_Project. Colab ran all nine code tests successfully in 11.26s. YOLOv8s has started training on the T4 (50-epoch maximum, batch 8, 1024px input); EfficientNet-B4 (30-epoch maximum) and validation charts are queued afterward. Neither run has completed yet. No new final performance result is claimed.
+
+Two review agents checked the training scripts and split policy. Notebook training cells now mark completed runs so rerunning the notebook skips them rather than trying to resume a finished/early-stopped experiment. YOLO and classifier weights stay separate; use best.pt for inference and last.pt to resume interruptions.
