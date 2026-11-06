@@ -1,0 +1,126 @@
+"""Stage 2: fine-tune EfficientNet-B4 (ImageNet weights) with Focal Loss on cropped lesions."""
+import argparse
+import json
+import random
+from pathlib import Path
+
+import numpy as np
+import torch
+from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score
+from torch.utils.data import DataLoader
+from torchvision import datasets
+
+from cls_utils import CLASS_NAMES, IMG_SIZE, build_model, eval_transform, train_transform
+from losses import BinaryFocalLoss
+
+
+def seed_all(s):
+    random.seed(s); np.random.seed(s); torch.manual_seed(s); torch.cuda.manual_seed_all(s)
+
+
+@torch.no_grad()
+def predict(model, loader, device):
+    model.eval()
+    probs, ys = [], []
+    for x, y in loader:
+        p = torch.sigmoid(model(x.to(device)).view(-1)).cpu().numpy()
+        probs.append(p); ys.append(y.numpy())
+    return np.concatenate(probs), np.concatenate(ys)
+
+
+def metrics_at(probs, ys, thr):
+    pred = (probs >= thr).astype(int)
+    tn, fp, fn, tp = confusion_matrix(ys, pred, labels=[0, 1]).ravel()
+    return dict(threshold=float(thr), f1=float(f1_score(ys, pred, zero_division=0)),
+                precision=float(precision_score(ys, pred, zero_division=0)),
+                recall=float(recall_score(ys, pred, zero_division=0)),
+                auc=float(roc_auc_score(ys, probs)) if len(set(ys)) > 1 else float("nan"),
+                tn=int(tn), fp=int(fp), fn=int(fn), tp=int(tp))
+
+
+def best_threshold(probs, ys):
+    grid = np.linspace(0.05, 0.95, 91)
+    scores = [f1_score(ys, (probs >= t).astype(int), zero_division=0) for t in grid]
+    return float(grid[int(np.argmax(scores))])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", type=Path, default=Path("data/classifier"))
+    ap.add_argument("--out", type=Path, default=Path("runs/classifier"))
+    ap.add_argument("--epochs", type=int, default=30)
+    ap.add_argument("--batch", type=int, default=16)
+    ap.add_argument("--lr", type=float, default=1e-4)
+    ap.add_argument("--gamma", type=float, default=2.0, help="Focal Loss gamma")
+    ap.add_argument("--alpha", default="auto", help="weight of the malignant class, or 'auto' (= benign share of train set)")
+    ap.add_argument("--freeze-epochs", type=int, default=2, help="epochs with the backbone frozen (head only)")
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--patience", type=int, default=8)
+    ap.add_argument("--seed", type=int, default=42)
+    a = ap.parse_args()
+
+    seed_all(a.seed)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    a.out.mkdir(parents=True, exist_ok=True)
+
+    train_ds = datasets.ImageFolder(a.data / "train", transform=train_transform())
+    val_ds = datasets.ImageFolder(a.data / "val", transform=eval_transform())
+    test_ds = datasets.ImageFolder(a.data / "test", transform=eval_transform())
+    assert train_ds.classes == CLASS_NAMES, f"unexpected classes {train_ds.classes}"
+    mk = lambda ds, sh: DataLoader(ds, batch_size=a.batch, shuffle=sh, num_workers=a.workers,
+                                   pin_memory=device.type == "cuda", drop_last=sh)
+    train_dl, val_dl, test_dl = mk(train_ds, True), mk(val_ds, False), mk(test_ds, False)
+
+    n_mal = sum(train_ds.targets); n_ben = len(train_ds.targets) - n_mal
+    alpha = n_ben / (n_ben + n_mal) if a.alpha == "auto" else float(a.alpha)
+    print(f"train: {n_ben} benign / {n_mal} malignant  | focal gamma={a.gamma} alpha={alpha:.3f}  | device={device}")
+
+    model = build_model(pretrained=True).to(device)
+    loss_fn = BinaryFocalLoss(gamma=a.gamma, alpha=alpha)
+    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=a.epochs)
+    use_amp = device.type == "cuda"
+    scaler = torch.amp.GradScaler(enabled=use_amp)
+
+    best_f1, bad, history = -1.0, 0, []
+    for epoch in range(1, a.epochs + 1):
+        for p in model.features.parameters():
+            p.requires_grad = epoch > a.freeze_epochs
+        model.train()
+        run = 0.0
+        for x, y in train_dl:
+            x, y = x.to(device), y.to(device)
+            opt.zero_grad(set_to_none=True)
+            with torch.amp.autocast(device_type=device.type, enabled=use_amp):
+                loss = loss_fn(model(x), y)
+            scaler.scale(loss).backward()
+            scaler.step(opt); scaler.update()
+            run += loss.item() * len(y)
+        sched.step()
+
+        vp, vy = predict(model, val_dl, device)
+        thr = best_threshold(vp, vy)
+        vm = metrics_at(vp, vy, thr)
+        history.append(dict(epoch=epoch, train_loss=run / len(train_dl.dataset), **vm))
+        print(f"epoch {epoch:02d} loss {history[-1]['train_loss']:.4f} | val F1 {vm['f1']:.3f} "
+              f"AUC {vm['auc']:.3f} recall {vm['recall']:.3f} @thr {thr:.2f}")
+        if vm["f1"] > best_f1:
+            best_f1, bad = vm["f1"], 0
+            torch.save({"model": model.state_dict(), "threshold": thr, "img_size": IMG_SIZE,
+                        "class_names": CLASS_NAMES, "val_metrics": vm}, a.out / "best.pt")
+        else:
+            bad += 1
+            if bad >= a.patience:
+                print("early stopping"); break
+
+    ckpt = torch.load(a.out / "best.pt", map_location=device)
+    model.load_state_dict(ckpt["model"])
+    tp_, ty = predict(model, test_dl, device)
+    tm = metrics_at(tp_, ty, ckpt["threshold"])  # threshold chosen on validation only
+    print("TEST:", json.dumps(tm))
+    (a.out / "metrics.json").write_text(json.dumps({"test": tm, "history": history}, indent=2))
+    print(f"Target from the project spec: F1 > 0.85 -> {'MET' if tm['f1'] > 0.85 else 'not met yet'}")
+
+
+if __name__ == "__main__":
+    main()

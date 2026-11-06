@@ -1,0 +1,203 @@
+"""Convert the Kaggle CBIS-DDSM JPEG dataset into two training sets:
+
+  out/detector/   YOLO format (images/, labels/, dataset.yaml)  -> Stage 1 (YOLOv8)
+  out/classifier/ ImageFolder format (split/benign|malignant)   -> Stage 2 (EfficientNet-B4)
+  out/manifest.csv  one row per lesion (split, patient, label, bbox)
+
+Expected input layout (Kaggle "cbis-ddsm-breast-cancer-image-dataset"):
+  <root>/csv/{mass,calc}_case_description_{train,test}_set.csv
+  <root>/jpeg/<SeriesInstanceUID>/*.jpg
+
+Boxes come from the ROI mask images. Splits are by PATIENT so the same patient never
+appears in both train and validation/test. Run with --inspect first to check that your
+copy of the dataset matches these assumptions.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pandas as pd
+from PIL import Image
+
+from common import apply_clahe, load_gray, mask_to_bbox, pad_box
+
+try:
+    from tqdm import tqdm
+except ImportError:  # tqdm is optional
+    def tqdm(x, **kw):
+        return x
+
+CASE_FILES = [f"{k}_case_description_{s}_set.csv" for k in ("mass", "calc") for s in ("train", "test")]
+
+
+def norm_cols(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df.columns = [c.strip().lower().replace(" ", "_") for c in df.columns]
+    return df
+
+
+def load_cases(csv_dir: Path) -> pd.DataFrame:
+    frames = []
+    for name in CASE_FILES:
+        p = csv_dir / name
+        if not p.exists():
+            print(f"[warn] missing {p}", file=sys.stderr)
+            continue
+        df = norm_cols(pd.read_csv(p))
+        df["abnormality_type"] = "mass" if name.startswith("mass") else "calc"
+        df["official_split"] = "train" if "_train_" in name else "test"
+        frames.append(df)
+    if not frames:
+        raise SystemExit(f"No case CSVs found in {csv_dir}. Found: {sorted(x.name for x in csv_dir.glob('*'))}")
+    cases = pd.concat(frames, ignore_index=True)
+    need = {"patient_id", "pathology", "image_file_path", "cropped_image_file_path", "roi_mask_file_path"}
+    missing = need - set(cases.columns)
+    if missing:
+        raise SystemExit(f"CSV is missing expected columns {sorted(missing)}. Columns: {list(cases.columns)}")
+    return cases
+
+
+def series_uid(path_str: str) -> str:
+    """CBIS-DDSM paths end in <study UID>/<series UID>/<file>.dcm; the jpeg folder is the series UID."""
+    return str(path_str).strip().replace("\\", "/").split("/")[-2]
+
+
+def list_images(folder: Path):
+    if not folder.is_dir():
+        return []
+    return sorted([*folder.glob("*.jpg"), *folder.glob("*.jpeg"), *folder.glob("*.png")])
+
+
+def find_mask(row, jpeg_dir: Path, full_hw, stats: dict):
+    """Return the ROI mask as a full-size uint8 array, or None.
+
+    In CBIS-DDSM the 'cropped image' and 'ROI mask' columns are sometimes swapped and a
+    series can hold both files, so we look in both folders and pick the image whose size
+    equals the full mammogram. If none matches exactly we fall back to the largest
+    candidate from the mask column, resized with nearest-neighbour."""
+    H, W = full_hw
+    cols = ["roi_mask_file_path", "cropped_image_file_path"]
+    candidates = []
+    for col in cols:
+        for f in list_images(jpeg_dir / series_uid(row[col])):
+            with Image.open(f) as im:
+                candidates.append((f, im.size, col))  # PIL size = (w, h)
+    for f, (w, h), _ in candidates:
+        if (h, w) == (H, W):
+            return load_gray(f)
+    mask_cands = [(f, s) for f, s, c in candidates if c == "roi_mask_file_path"]
+    if mask_cands:
+        f, (w, h) = max(mask_cands, key=lambda t: t[1][0] * t[1][1])
+        if w * h >= 0.5 * W * H:
+            stats["mask_resized"] += 1
+            return cv2.resize(load_gray(f), (W, H), interpolation=cv2.INTER_NEAREST)
+    return None
+
+
+def inspect(root: Path):
+    cases = load_cases(root / "csv")
+    print(f"Rows: {len(cases)}  columns: {list(cases.columns)}")
+    print(cases.groupby(["abnormality_type", "official_split"]).size())
+    print(cases["pathology"].value_counts())
+    jpeg = root / "jpeg"
+    print(f"jpeg dir exists: {jpeg.is_dir()}")
+    for _, r in cases.head(5).iterrows():
+        full = list_images(jpeg / series_uid(r["image_file_path"]))
+        print(r["patient_id"], "full:", [f.name for f in full],
+              "| mask dir:", len(list_images(jpeg / series_uid(r["roi_mask_file_path"]))),
+              "| crop dir:", len(list_images(jpeg / series_uid(r["cropped_image_file_path"]))))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", type=Path, required=True, help="Kaggle dataset folder (contains csv/ and jpeg/)")
+    ap.add_argument("--out", type=Path, default=Path("data"))
+    ap.add_argument("--max-side", type=int, default=1536, help="longest side of the detector images")
+    ap.add_argument("--val-frac", type=float, default=0.15, help="share of TRAIN patients used for validation")
+    ap.add_argument("--crop-pad", type=float, default=0.10)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--limit", type=int, default=0, help="debug: process only N images")
+    ap.add_argument("--inspect", action="store_true", help="print dataset checks and exit")
+    a = ap.parse_args()
+
+    if a.inspect:
+        return inspect(a.root)
+
+    cases = load_cases(a.root / "csv")
+    jpeg = a.root / "jpeg"
+    cases["full_uid"] = cases["image_file_path"].map(series_uid)
+    cases["label"] = cases["pathology"].str.upper().str.contains("MALIGNANT").astype(int)
+
+    # patient-level split: official test stays test; val is carved out of train
+    rng = np.random.default_rng(a.seed)
+    train_patients = np.array(sorted(cases.loc[cases.official_split == "train", "patient_id"].unique()))
+    rng.shuffle(train_patients)
+    n_val = max(1, int(round(len(train_patients) * a.val_frac)))
+    val_patients = set(train_patients[:n_val])
+    cases["split"] = np.where(cases.official_split == "test", "test",
+                              np.where(cases.patient_id.isin(val_patients), "val", "train"))
+
+    for sub in ("train", "val", "test"):
+        (a.out / "detector" / "images" / sub).mkdir(parents=True, exist_ok=True)
+        (a.out / "detector" / "labels" / sub).mkdir(parents=True, exist_ok=True)
+        for cls in ("benign", "malignant"):
+            (a.out / "classifier" / sub / cls).mkdir(parents=True, exist_ok=True)
+
+    stats = {"images": 0, "lesions": 0, "skipped_no_full": 0, "skipped_no_mask": 0, "mask_resized": 0}
+    manifest = []
+    groups = list(cases.groupby("full_uid"))
+    if a.limit:
+        groups = groups[: a.limit]
+
+    for uid, g in tqdm(groups, desc="images"):
+        files = list_images(jpeg / uid)
+        if not files:
+            stats["skipped_no_full"] += 1
+            continue
+        gray = load_gray(files[0])
+        H, W = gray.shape
+        enh = apply_clahe(gray)
+        split = g["split"].iloc[0]
+        label_lines = []
+        for i, (_, r) in enumerate(g.iterrows()):
+            mask = find_mask(r, jpeg, (H, W), stats)
+            box = mask_to_bbox(mask) if mask is not None else None
+            if box is None:
+                stats["skipped_no_mask"] += 1
+                continue
+            x1, y1, x2, y2 = box
+            label_lines.append(f"0 {(x1 + x2) / 2 / W:.6f} {(y1 + y2) / 2 / H:.6f} {(x2 - x1) / W:.6f} {(y2 - y1) / H:.6f}")
+            cx1, cy1, cx2, cy2 = pad_box(box, W, H, pad=a.crop_pad)
+            cls = "malignant" if r["label"] == 1 else "benign"
+            cv2.imwrite(str(a.out / "classifier" / split / cls / f"{uid}_{i}.jpg"),
+                        enh[cy1:cy2, cx1:cx2], [cv2.IMWRITE_JPEG_QUALITY, 95])
+            manifest.append(dict(split=split, image_uid=uid, patient_id=r["patient_id"], label=cls,
+                                 abnormality_type=r["abnormality_type"], x1=x1, y1=y1, x2=x2, y2=y2, W=W, H=H))
+            stats["lesions"] += 1
+        if not label_lines:
+            continue
+        scale = min(1.0, a.max_side / max(H, W))
+        det_img = enh if scale == 1.0 else cv2.resize(enh, (round(W * scale), round(H * scale)), interpolation=cv2.INTER_AREA)
+        cv2.imwrite(str(a.out / "detector" / "images" / split / f"{uid}.jpg"), det_img, [cv2.IMWRITE_JPEG_QUALITY, 95])
+        (a.out / "detector" / "labels" / split / f"{uid}.txt").write_text("\n".join(label_lines) + "\n")
+        stats["images"] += 1
+
+    pd.DataFrame(manifest).to_csv(a.out / "manifest.csv", index=False)
+    det = (a.out / "detector").resolve()
+    (det / "dataset.yaml").write_text(
+        f"path: {det}\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n  0: lesion\n")
+
+    print("\n=== summary ===")
+    print(stats)
+    if manifest:
+        m = pd.DataFrame(manifest)
+        print(m.groupby(["split", "label"]).size().unstack(fill_value=0))
+    print(f"detector config: {det / 'dataset.yaml'}")
+
+
+if __name__ == "__main__":
+    main()
