@@ -13,7 +13,7 @@ University graduation project for Ankh Bio: mammogram lesion detection and class
 
 ## Current status
 
-Existing vision code imported for audit. Research report available. Full training and end-to-end performance are not yet verified in this restart. Genomics, combiner and dashboard are planned. See [project state](PROJECT_STATE.md), [deliverables](docs/DELIVERABLES.md), and [roadmap](docs/ROADMAP.md).
+Real Kaggle baseline training is underway with Drive checkpoint recovery. Full training and end-to-end performance are not yet verified in this restart. Genomics, combiner and dashboard are planned. See [project state](PROJECT_STATE.md), [deliverables](docs/DELIVERABLES.md), and [roadmap](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -37,7 +37,7 @@ Vision and genomic datasets are unpaired. Simulated joint profiles can test inte
 
 Use Python 3.11 in a virtual environment. Install with `python -m pip install -r vision/requirements.txt`. Run `python -m pytest -q vision/tests`. See [vision instructions](vision/README.md) for existing commands. Full training requires the dataset and suitable GPU; use Colab.
 
-**Before new training:** resolve patient overlap across source splits, inspect masks/crops, separate final test evaluation from tuning, and add classifier resume support. Existing scripts evaluate test data automatically; they must be revised before the new experiment series.
+Restart scripts support resume and validation-only evaluation. See [model export](docs/MODEL_EXPORT.md). Mask review and final pipeline evaluation remain pending.
 
 ## Evidence and reproducibility
 

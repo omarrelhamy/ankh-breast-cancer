@@ -43,3 +43,6 @@ These are reported smoke tests. Logs, weights and split manifests have not been 
 - Checkpoints and logs point to Drive. No new final model metrics claimed.
 - Training scripts now default to validation-only evaluation and support resume. GitHub run 42240978517: 9 passed in 3.46s.
 - See docs/COLAB_RESTART.md. No new full model performance claimed.
+
+## Recovery and export update — 2026-11-06
+Restored prepared data from Drive without repeating Kaggle download or processing. Manifest hash matched; patient isolation passed. Colab verification: 9 passed in 20.02s. Saved detector results confirmed 26 epochs; runtime resumed at epoch 27 and continues toward 50. Classifier remains queued. Full logs and checkpoints remain in Drive; notebook output is compact. Evidence/export steps are queued, not verified complete. See docs/MODEL_EXPORT.md for checkpoint locations and Sunday 8 November acceptance criteria. Final end-to-end testing and exported-model reload remain pending.
