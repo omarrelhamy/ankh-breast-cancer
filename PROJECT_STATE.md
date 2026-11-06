@@ -5,9 +5,12 @@ Updated: 2026-11-06
 ## Verified in this setup
 - Original vision ZIP inspected and source imported without model changes.
 - Existing research report and Sprint 1 report read.
-- Repository documentation and workflow scaffolding prepared locally.
+- Repository documentation and workflow scaffolding published to GitHub.
 - GitHub account verified; private repository created at https://github.com/omarrelhamy/ankh-breast-cancer.
-- Source upload and automated checks are in progress.
+- Source and Sprint 1 drafts uploaded. Six issues created; issues #1–#4 linked to milestone M1.
+- GitHub Actions run 42236194433 passed syntax checks and all four existing unit tests (4 passed in 2.40s).
+- Evidence: https://github.com/omarrelhamy/ankh-breast-cancer/actions/runs/42236194433
+- This checks synthetic data preparation and focal loss; full model training/inference has not been validated.
 
 ## Historical runs reported in supplied project notes
 - Data preparation: 3,103 mammograms / 3,567 lesions.
@@ -16,10 +19,10 @@ Updated: 2026-11-06
 These are reported smoke tests. Logs, weights and split manifests have not been independently verified here. Prior test-set exposure must be disclosed in the new evaluation protocol.
 
 ## Next
-1. Complete source upload and verify automated checks.
-2. Run dependency-backed tests; audit patient overlap and mask quality.
-3. Separate training/tuning from final test evaluation; add classifier resume.
-4. Prepare Colab notebook and execute a reproducible baseline.
+1. Audit patient overlap and mask quality (issue #1).
+2. Separate training/tuning from final test evaluation (issue #2).
+3. Add classifier resume and clean Colab notebook (issue #3).
+4. Execute a reproducible baseline (issue #4).
 
 ## Risks and open decisions
 - Existing splitting logic does not enforce global patient isolation across all source CSVs.
