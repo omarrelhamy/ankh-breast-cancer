@@ -16,18 +16,25 @@ def main():
     ap.add_argument("--project", default="runs/detector")
     ap.add_argument("--name", default="yolov8x_lesion")
     ap.add_argument("--patience", type=int, default=20)
+    ap.add_argument("--resume", type=Path, help="resume an interrupted last.pt checkpoint")
+    ap.add_argument("--evaluate-test", action="store_true", help="final assessment only; never use for tuning")
     a = ap.parse_args()
 
-    model = YOLO(a.model)
-    model.train(
+    model = YOLO(str(a.resume) if a.resume else a.model)
+    if a.resume:
+        model.train(resume=True, device=a.device)
+    else:
+        model.train(
         data=str(a.data), imgsz=a.imgsz, epochs=a.epochs, batch=a.batch, device=a.device,
         project=a.project, name=a.name, patience=a.patience, seed=42,
         # mammograms are grayscale and have a fixed orientation convention
         hsv_h=0.0, hsv_s=0.0, hsv_v=0.2, flipud=0.0, fliplr=0.5, degrees=0.0, scale=0.3,
-    )
+        )
     # mAP@0.5 on the held-out test split (the project's detection metric)
-    metrics = model.val(data=str(a.data), split="test", imgsz=a.imgsz, device=a.device, conf=0.001)
-    print(f"Test mAP@0.5: {metrics.box.map50:.4f}   precision: {metrics.box.mp:.4f}   recall: {metrics.box.mr:.4f}")
+    best = YOLO(str(model.trainer.best))
+    split = "test" if a.evaluate_test else "val"
+    metrics = best.val(data=str(a.data), split=split, imgsz=a.imgsz, device=a.device, conf=0.001)
+    print(f"{split} mAP@0.5: {metrics.box.map50:.4f}   precision: {metrics.box.mp:.4f}   recall: {metrics.box.mr:.4f}")
 
 
 if __name__ == "__main__":
