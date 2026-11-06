@@ -31,3 +31,10 @@ These are reported smoke tests. Logs, weights and split manifests have not been 
 - Dependencies specify lower bounds; record a tested environment before locking versions.
 - Genomic data access and annotation strategy need verification.
 - Segmentation and subtype validation scope need clarification against the client specification.
+
+## Clean Colab restart — 6 November 2026
+- T4 runtime restored; actual Kaggle dataset available.
+- Actual source audit found 31 overlapping patients; explicit test-priority split resolves patient leakage (1034 train / 183 val / 349 test patients).
+- Four training annotation examples reviewed visually. Full prepared-data rebuild is running.
+- Training scripts now default to validation-only evaluation and support resume. GitHub run 42240978517: 9 passed in 3.46s.
+- See docs/COLAB_RESTART.md. No new full model performance claimed.
