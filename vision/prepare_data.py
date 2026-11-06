@@ -128,6 +128,14 @@ def main():
         return inspect(a.root)
 
     cases = load_cases(a.root / "csv")
+    train_ids = set(cases.loc[cases.official_split == "train", "patient_id"])
+    test_ids = set(cases.loc[cases.official_split == "test", "patient_id"])
+    overlap = sorted(train_ids & test_ids)
+    if overlap:
+        raise SystemExit(
+            f"Patient split overlap: {len(overlap)} patient ID(s) occur in both official train "
+            f"and test sources: {', '.join(map(str, overlap))}"
+        )
     jpeg = a.root / "jpeg"
     cases["full_uid"] = cases["image_file_path"].map(series_uid)
     cases["label"] = cases["pathology"].str.upper().str.contains("MALIGNANT").astype(int)
@@ -140,6 +148,14 @@ def main():
     val_patients = set(train_patients[:n_val])
     cases["split"] = np.where(cases.official_split == "test", "test",
                               np.where(cases.patient_id.isin(val_patients), "val", "train"))
+
+    split_counts = cases.groupby("full_uid")["split"].nunique()
+    conflicting_uids = sorted(split_counts.index[split_counts > 1])
+    if conflicting_uids:
+        raise SystemExit(
+            f"Image split conflict: {len(conflicting_uids)} mammogram image group(s) have rows "
+            f"assigned to different splits: {', '.join(conflicting_uids)}"
+        )
 
     for sub in ("train", "val", "test"):
         (a.out / "detector" / "images" / sub).mkdir(parents=True, exist_ok=True)

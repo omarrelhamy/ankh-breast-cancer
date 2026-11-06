@@ -7,6 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 H, W = 600, 400
@@ -75,6 +76,77 @@ def test_prepare_data(tmp_path):
     n_ben = len(list((out / "classifier").rglob("benign/*.jpg")))
     n_mal = len(list((out / "classifier").rglob("malignant/*.jpg")))
     assert n_ben == 10 and n_mal == 10
+
+
+def test_same_seed_produces_identical_manifests(tmp_path):
+    root = tmp_path / "kaggle"
+    make_fake(root)
+    manifests = []
+    for name in ("first", "second"):
+        out = tmp_path / name
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "prepare_data.py"), "--root", str(root),
+             "--out", str(out), "--seed", "42"], capture_output=True, text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        manifests.append((out / "manifest.csv").read_bytes())
+    assert manifests[0] == manifests[1]
+
+
+@pytest.mark.parametrize("existing_output", [False, True])
+def test_rejects_overlapping_patients_before_writing(tmp_path, existing_output):
+    root, out = tmp_path / "kaggle", tmp_path / "data"
+    make_fake(root)
+    # Both IDs already occur in mass train; put them in calc test to check
+    # that validation spans source types as well as official splits.
+    csv = root / "csv" / "calc_case_description_test_set.csv"
+    rows = pd.read_csv(csv)
+    rows.loc[:, "patient_id"] = ["P_00002", "P_00000"]
+    rows.to_csv(csv, index=False)
+    if existing_output:
+        out.mkdir()
+        (out / "manifest.csv").write_text("existing output\n")
+    before = {p.relative_to(out): p.read_bytes() for p in out.rglob("*") if p.is_file()}
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "prepare_data.py"), "--root", str(root),
+         "--out", str(out), "--limit", "1"], capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "2 patient ID(s) occur in both official train and test sources" in result.stderr
+    assert "P_00000, P_00002" in result.stderr
+    after = {p.relative_to(out): p.read_bytes() for p in out.rglob("*") if p.is_file()}
+    assert after == before
+    assert out.exists() == existing_output
+
+
+@pytest.mark.parametrize("conflict", ["train_test", "train_val"])
+def test_rejects_image_split_conflicts_before_writing(tmp_path, conflict):
+    root, out = tmp_path / "kaggle", tmp_path / "data"
+    make_fake(root)
+    train_csv = root / "csv" / "mass_case_description_train_set.csv"
+    train_rows = pd.read_csv(train_csv)
+    if conflict == "train_test":
+        other_csv = root / "csv" / "mass_case_description_test_set.csv"
+        other_rows = pd.read_csv(other_csv)
+        shared_path = train_rows.loc[0, "image file path"]
+        other_rows.loc[0, "image file path"] = shared_path
+    else:
+        # With seed 42 and the 16 training patients, P_00006 is validation
+        # while P_00000 is training. Keep their patient IDs distinct.
+        other_csv = train_csv
+        other_rows = train_rows
+        shared_path = train_rows.loc[0, "image file path"]
+        other_rows.loc[other_rows.patient_id == "P_00006", "image file path"] = shared_path
+    other_rows.to_csv(other_csv, index=False)
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "prepare_data.py"), "--root", str(root),
+         "--out", str(out), "--seed", "42", "--limit", "1"],
+        capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "1 mammogram image group(s) have rows assigned to different splits" in result.stderr
+    assert shared_path.split("/")[-2] in result.stderr
+    assert not out.exists()
 
 
 def test_pad_box():
