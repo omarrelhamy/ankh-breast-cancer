@@ -28,3 +28,9 @@ Four real training examples were displayed with their source masks, bounding box
 These are code checks, not model performance results. The longer real-data training runs have not completed in this restart. Earlier short-run test-set exposure is disclosed; the reused test cohort is not a newly unseen external benchmark.
 
 Working notebook: https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzPERFxhz4u928
+
+## Completed preparation
+
+The corrected full run completed: 3,103 mammograms and 3,567 lesions. Processed lesions: train 1,400 benign / 975 malignant; validation 235 / 170; test 475 / 312. The processed manifest check confirmed each patient belongs to one split. Manifest SHA-256: `c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925`.
+
+Google Drive authorization is pending in the notebook. No new full detector/classifier training has started. The backup and checkpoint-saving cells are prepared, but a successful Drive backup has not yet been verified.

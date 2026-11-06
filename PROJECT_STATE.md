@@ -35,6 +35,8 @@ These are reported smoke tests. Logs, weights and split manifests have not been 
 ## Clean Colab restart — 6 November 2026
 - T4 runtime restored; actual Kaggle dataset available.
 - Actual source audit found 31 overlapping patients; explicit test-priority split resolves patient leakage (1034 train / 183 val / 349 test patients).
-- Four training annotation examples reviewed visually. Full prepared-data rebuild is running.
+- Four training annotation examples reviewed visually. Full prepared-data rebuild completed: 3,103 mammograms / 3,567 lesions; processed split isolation passed.
+- Processed lesions: train 1400 benign / 975 malignant; val 235 / 170; test 475 / 312. Manifest SHA256 c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925.
+- Drive authorization and persistent backup remain pending. No new full training started.
 - Training scripts now default to validation-only evaluation and support resume. GitHub run 42240978517: 9 passed in 3.46s.
 - See docs/COLAB_RESTART.md. No new full model performance claimed.
