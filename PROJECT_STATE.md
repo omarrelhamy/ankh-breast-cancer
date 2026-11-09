@@ -30,7 +30,7 @@ Colab reports **9 passed unit tests** and successfully verified ZIP/model hashes
 - Actual final holdout/test metrics and an evaluated end-to-end YOLO→EfficientNet→JSON+annotated-image demonstration.
 - Full QA of 80 resized masks and final performance analysis.
 - Genomics file-format/access decision (TCGA-BRCA MAF vs VCF), variant parser, fusion logic, clinical substantiation and dashboard.
-- Source reconciliation: GitHub `main` is **not the same** as the updated pipeline ZIP used for Colab training.
+- Source reconciliation: GitHub `main` is **not the same** as the updated pipeline ZIP used for Colab training. A proposed synchronization PR implements the critical patient splitting and evaluation fixes; review and branch CI remain.
 - 85% F1 target: **not achieved on the reported validation result**.
 
 ## Differences requiring action
@@ -45,7 +45,7 @@ See the [full reconciliation and artifact links](docs/DRIVE_GITHUB_AUDIT_2026-11
 
 ## Immediate work
 
-1. Reconcile the archived Colab source with a reviewed GitHub branch, verify tests, then merge.
+1. Review the proposed Colab-source synchronization PR, verify branch CI/tests and archive equivalence, then merge.
 2. Check resized annotation masks and export/revalidate manifest integrity.
 3. Run real original mammograms with the saved best checkpoints to produce demonstration JPEG+JSON.
 4. Choose confidence and classification thresholds on validation and perform final test **once**.
