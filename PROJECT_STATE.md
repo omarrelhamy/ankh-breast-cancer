@@ -1,39 +1,50 @@
-# Project state — Ankh Bio
+# Project notes
 
-Updated: 2026-11-09 | Meeting review: 2026-11-10
+Last updated: 9 November 2026
 
-## Verified in GitHub
-- Private repository, source code, Sprint 1 report and research draft available.
-- GitHub Actions run [42236194433](https://github.com/omarrelhamy/ankh-breast-cancer/actions/runs/42236194433) passed four existing unit tests (synthetic/unit scope).
-- These tests **do not establish** a successful full-dataset model run, end-to-end prediction, or clinically relevant accuracy.
+## What we've done
 
-## Historical training and dataset notes (reported, not reverified here)
-- Prepared CBIS-DDSM: 3,103 mammograms, 3,567 lesions. Lesion split counts: train 1,468 benign / 1,007 malignant; validation 214 / 174; test 428 / 276.
-- Earlier smoke runs: YOLOv8s three epochs with val mAP@0.5 0.189; EfficientNet-B4 two epochs with F1 0.585 / AUC 0.648 (historically assessed on test data).
-- **Later user-reported training**, following the original project setup: YOLOv8s detector mAP@0.5 0.296, recall 0.301; EfficientNet-B4 classifier F1 0.727, AUC 0.835; early stopping at epoch 17, best epoch 9.
-- The precise split, metric provenance, saved weights, and complete logs for these later figures **have not been independently checked against the current GitHub repository**. Do not call them verified final test scores.
+We selected CBIS-DDSM for mammogram images and TCGA-BRCA as the genomic dataset to investigate. The earlier CBIS-DDSM preparation run reported 3,103 images and 3,567 lesions. The dataset was split for training, validation and testing, but we still need to check for patients appearing in more than one split.
 
-## Research and architecture
-- Research proposal: YOLOv8x + EfficientNet-B4; actual reported detector experiments used **YOLOv8s** due to available GPU budget. These are not interchangeable runs.
-- CLAHE -> lesion detection -> crop classification -> structured JSON is implemented in source but an end-to-end inference demonstration with current trained weights is not yet verified.
-- Genomics (VCF/MAF), combiner, clinical-report writing, and dashboard remain pending.
-- Imaging data CBIS-DDSM and genomic data TCGA-BRCA are **unpaired**. No evidence supports same-patient cross-modal validation; synthetic profiles must be labeled demonstrations only.
-- TCGA-BRCA mutation files require a documented audit of open MAF vs accessible VCF sources.
+The vision code includes:
+- CLAHE preprocessing.
+- YOLOv8 lesion detection.
+- EfficientNet-B4 benign/malignant classification with focal loss.
+- A prediction script that outputs JSON and an annotated image.
 
-## Blocking verification / evaluation risks
-1. Check for global patient overlap across all source CSVs before validating metrics.
-2. Existing training scripts automatically evaluate on a nominal test partition; change to explicit opt-in final evaluation in a tested code change.
-3. Existing detector script may evaluate the in-memory last model rather than explicitly loading best.pt.
-4. Verify mask alignment and lesion crop quality.
-5. Record code commit, split manifest/hash, seed, thresholds, checkpoint SHA and full per-split metrics.
-6. Confirm specification scope: bounding-box detection is not segmentation; a handful of mutations cannot automatically confirm breast cancer subtype.
+An earlier GitHub Actions run passed all four existing unit tests: [run 42236194433](https://github.com/omarrelhamy/ankh-breast-cancer/actions/runs/42236194433). These are code tests, not proof of model accuracy.
 
-## Presentation-safe description
-"We completed foundational research and constructed the imaging training and inference code. Early smoke tests are verified in repository CI, and later trained-model metrics have been reported separately. We are validating the experiment evidence and data split while planning the genomic-input module. True image-genome linkage and the full application are not implemented or validated."
+## Training results recorded so far
 
-## Next work
-- Complete dataset leakage/quality audit; freeze split manifest.
-- Verify and archive full-run training logs + checkpoints in approved external storage (not GitHub).
-- Fix test-evaluation behavior, add tests, evaluate final hold-out once.
-- Confirm accessible genomic formats and implement parser with labeled fixtures.
-- Build transparent, research-only rule-based combiner, then dashboard/reporting.
+| Experiment | Reported result |
+| --- | --- |
+| Early YOLOv8s smoke test (3 epochs) | Validation mAP@0.5: 0.189 |
+| Early EfficientNet-B4 smoke test (2 epochs) | F1: 0.585; AUC: 0.648 (test data was used) |
+| Later YOLOv8s run | mAP@0.5: 0.296; recall: 0.301 |
+| Later EfficientNet-B4 run | F1: 0.727; AUC: 0.835; stopped at epoch 17; best checkpoint at epoch 9 |
+
+The later results came from the project's training updates. We haven't checked the complete saved logs, weights or exact evaluation splits in this repository. We should confirm those before using the numbers as final results. The 85% F1 figure in the specification is a target, not an achieved score.
+
+## Problems we're working on
+
+1. **Dataset split:** check patient overlap across the original case files. Some ROI masks were resized during preparation and should be inspected.
+2. **Training evidence:** collect the logs, best checkpoint files, settings and package versions from Colab.
+3. **Evaluation:** use validation data for tuning and keep a final test set separate. [PR #8](https://github.com/omarrelhamy/ankh-breast-cancer/pull/8) proposes changes, but hasn't been tested or merged.
+4. **Sample results:** run the saved models on a few mammograms and export the annotated images and JSON.
+5. **Genomic data:** check what files are accessible from TCGA-BRCA. Public mutation files may be MAF rather than VCF.
+
+## A few decisions still needed
+
+- The client meeting notes focus on malignant/benign classification, while the project specification also mentions segmentation. We need to confirm whether pixel-level segmentation is required.
+- CBIS-DDSM and TCGA-BRCA do not supply a verified paired image/VCF cohort. We can demonstrate integration with clearly simulated combinations, but this does not verify a cancer subtype.
+- We should agree on what the client expects the final genetic verification step to mean.
+
+## What to do next
+
+1. Submit the consolidated Sprint 1 research and dataset-selection report.
+2. Verify dataset splits and saved training runs.
+3. Produce actual sample mammogram predictions for Sprint 1's third deliverable.
+4. Test the evaluation fix and establish a reliable model baseline.
+5. Investigate genomic file access, then begin the parser and integration work.
+
+The genomic parser, report combiner and dashboard have not been implemented.
