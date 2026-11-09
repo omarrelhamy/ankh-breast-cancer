@@ -4,6 +4,7 @@ import json
 import random
 import os
 import hashlib
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -49,9 +50,13 @@ def best_threshold(probs, ys):
 def save_atomic(payload, path):
     """Replace checkpoint only after a complete write (use on trusted local/Drive paths)."""
     path = Path(path)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    torch.save(payload, temporary)
-    os.replace(temporary, path)
+    with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".pt", delete=False) as file:
+        temporary = Path(file.name)
+    try:
+        torch.save(payload, temporary)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def main():
@@ -64,23 +69,26 @@ def main():
     ap.add_argument("--gamma", type=float, default=2.0, help="Focal Loss gamma")
     ap.add_argument("--alpha", default="auto", help="weight of the malignant class, or 'auto' (= benign share of train set)")
     ap.add_argument("--freeze-epochs", type=int, default=2, help="epochs with the backbone frozen (head only)")
-    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--patience", type=int, default=8)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--resume", type=Path, help="trusted last.pt from an interrupted run")
-    ap.add_argument("--evaluate-test", action="store_true", help="final assessment only")
     a = ap.parse_args()
 
     seed_all(a.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if a.resume and (a.resume.resolve() != (a.out / "last.pt").resolve()
+                     or not (a.out / "best.pt").is_file()):
+        ap.error("Resume from last.pt in the same run directory, with best.pt present.")
     a.out.mkdir(parents=True, exist_ok=True)
 
     train_ds = datasets.ImageFolder(a.data / "train", transform=train_transform())
     val_ds = datasets.ImageFolder(a.data / "val", transform=eval_transform())
-    assert train_ds.classes == CLASS_NAMES, f"unexpected classes {train_ds.classes}"
+    if train_ds.classes != CLASS_NAMES or val_ds.classes != CLASS_NAMES:
+        raise ValueError("Train and validation must contain benign and malignant classes.")
     mk = lambda ds, sh: DataLoader(ds, batch_size=a.batch, shuffle=sh, num_workers=a.workers,
                                    pin_memory=device.type == "cuda", drop_last=False)
-    train_dl, val_dl = mk(train_ds, True), mk(val_ds, False), mk(test_ds, False)
+    train_dl, val_dl = mk(train_ds, True), mk(val_ds, False)
 
     n_mal = sum(train_ds.targets); n_ben = len(train_ds.targets) - n_mal
     alpha = n_ben / (n_ben + n_mal) if a.alpha == "auto" else float(a.alpha)
@@ -99,7 +107,7 @@ def main():
     settings["manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest() if manifest_path.exists() else None
     if a.resume:
         state = torch.load(a.resume, map_location=device, weights_only=False)
-        for key in ("epochs", "batch", "lr", "gamma", "alpha", "freeze_epochs", "seed", "manifest_sha256"):
+        for key in ("epochs", "batch", "lr", "gamma", "alpha", "freeze_epochs", "seed", "workers", "patience", "manifest_sha256"):
             if state["settings"][key] != settings[key]:
                 raise ValueError(f"Resume setting changed: {key}; start a new experiment instead")
         model.load_state_dict(state["model"])
@@ -113,6 +121,8 @@ def main():
         np.random.set_state(state["numpy_rng"])
         if device.type == "cuda" and state.get("cuda_rng") is not None:
             torch.cuda.set_rng_state_all([s.cpu() for s in state["cuda_rng"]])
+        if bad >= a.patience or start_epoch > a.epochs:
+            raise ValueError("Run already reached early stopping or the configured epoch limit.")
         print(f"Resuming at epoch {start_epoch}; best validation F1 {best_f1:.3f}")
     elif (a.out / "last.pt").exists() or (a.out / "best.pt").exists():
         raise ValueError("Output has checkpoints; use --resume or a fresh run folder")
@@ -157,16 +167,10 @@ def main():
         if bad >= a.patience:
             print("early stopping"); break
 
-    ckpt = torch.load(a.out / "best.pt", map_location=device)
+    ckpt = torch.load(a.out / "best.pt", map_location=device, weights_only=True)
     model.load_state_dict(ckpt["model"])
     result = {"validation": ckpt["val_metrics"], "history": history}
-    if a.evaluate_test:
-        test_ds = datasets.ImageFolder(a.data / "test", transform=eval_transform())
-        tp_, ty = predict(model, mk(test_ds, False), device)
-        result["test"] = metrics_at(tp_, ty, ckpt["threshold"])
-        print("FINAL TEST:", json.dumps(result["test"]))
-    else:
-        print("Validation complete. Test set was not evaluated.")
+    print("Validation complete.")
     (a.out / "metrics.json").write_text(json.dumps(result, indent=2))
 
 

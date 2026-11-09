@@ -30,22 +30,23 @@ Colab reports **9 passed unit tests** and successfully verified ZIP/model hashes
 - Actual final holdout/test metrics and an evaluated end-to-end YOLO→EfficientNet→JSON+annotated-image demonstration.
 - Full QA of 80 resized masks and final performance analysis.
 - Genomics file-format/access decision (TCGA-BRCA MAF vs VCF), variant parser, fusion logic, clinical substantiation and dashboard.
-- Source reconciliation: GitHub `main` is **not the same** as the updated pipeline ZIP used for Colab training. A proposed synchronization PR implements the critical patient splitting and evaluation fixes; review and branch CI remain.
 - 85% F1 target: **not achieved on the reported validation result**.
 
-## Differences requiring action
+## Synchronization
 
-- Older project docs used train 2,475 / val 388 / test 704 lesion examples. **The trained clean manifest uses 2,375 / 405 / 787.**
-- Earlier notes mixed YOLO mAP 0.296 and recall 0.301. The **epoch-50 CSV row** has mAP 0.30094 and recall 0.29630. Best checkpoint metrics require separate verification.
-- Source dataset had patient overlap; Colab corrected it, but `vision/prepare_data.py` on GitHub `main` has not been updated to match.
-- `main` training scripts auto-evaluate the test partition. The actual archived Colab code uses opt-in test evaluation.
-- The saved final evaluation cell has no output, so the completed test is not established.
+PR #9 reconciles the archived preprocessing and trainer code and introduces a GitHub-backed Colab notebook.
+Both Drive `best.pt` downloads matched the original SHA-256 fingerprints and loaded with the updated
+pipeline on CPU. The historical Colab result establishes the original manifest hash and split checks.
+The mounted Colab audit is the independent check against the current full prepared ZIP.
+
+The training scripts use validation for model selection and expose no test-evaluation switch. A separate
+frozen final-test protocol remains open. The original notebook's final evaluation cell has no saved output.
 
 See the [full reconciliation and artifact links](docs/DRIVE_GITHUB_AUDIT_2026-11-09.md).
 
 ## Immediate work
 
-1. Review the proposed Colab-source synchronization PR, verify branch CI/tests and archive equivalence, then merge.
+1. Run steps 5–7 and 11 of the replacement notebook with the mounted prepared ZIP and original CBIS-DDSM JPEGs.
 2. Check resized annotation masks and export/revalidate manifest integrity.
 3. Run real original mammograms with the saved best checkpoints to produce demonstration JPEG+JSON.
 4. Choose confidence and classification thresholds on validation and perform final test **once**.

@@ -51,9 +51,13 @@ def assign_splits(cases, val_frac=0.15, seed=42, overlap_policy="error"):
         raise ValueError("Missing patient_id")
     if not set(cases.official_split).issubset({"train", "test"}):
         raise ValueError("Unknown official split")
+    if cases.full_uid.isna().any() or cases.full_uid.astype(str).str.strip().eq("").any():
+        raise ValueError("Missing mammogram image UID")
     conflict = cases.groupby("full_uid").official_split.nunique()
     if (conflict > 1).any():
         raise ValueError("A mammogram image has conflicting official splits")
+    if (cases.groupby("full_uid").patient_id.nunique() > 1).any():
+        raise ValueError("A mammogram image maps to multiple patients")
     train = set(cases.loc[cases.official_split.eq("train"), "patient_id"])
     test = set(cases.loc[cases.official_split.eq("test"), "patient_id"])
     overlap = sorted(train & test)
@@ -170,12 +174,15 @@ def main():
     if a.inspect:
         return inspect(a.root)
 
+    missing = [name for name in CASE_FILES if not (a.root / "csv" / name).is_file()]
+    if missing:
+        raise FileNotFoundError(f"Missing case tables: {', '.join(missing)}")
     cases = load_cases(a.root / "csv")
     jpeg = a.root / "jpeg"
     cases["full_uid"] = cases["image_file_path"].map(series_uid)
     cases, split_audit = assign_splits(cases, a.val_frac, a.seed, a.overlap_policy)
-    if (a.out / "manifest.csv").exists():
-        raise ValueError("Output already has a manifest; choose a fresh output directory to avoid stale samples")
+    if a.out.exists() and any(a.out.iterdir()):
+        raise ValueError("Output is not empty; choose a fresh directory to avoid stale samples")
 
     for sub in ("train", "val", "test"):
         (a.out / "detector" / "images" / sub).mkdir(parents=True, exist_ok=True)

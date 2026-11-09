@@ -3,38 +3,61 @@ import argparse
 from pathlib import Path
 
 from ultralytics import YOLO
+from ultralytics.utils import YAML
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=Path("data/detector/dataset.yaml"))
-    ap.add_argument("--model", default="yolov8x.pt", help="use yolov8s.pt for a quick smoke test")
+    ap.add_argument("--model", default="yolov8s.pt")
     ap.add_argument("--imgsz", type=int, default=1024)
-    ap.add_argument("--epochs", type=int, default=100)
-    ap.add_argument("--batch", type=int, default=4, help="lower if you run out of GPU memory")
+    ap.add_argument("--epochs", type=int, default=50)
+    ap.add_argument("--batch", type=int, default=8, help="lower if you run out of GPU memory")
     ap.add_argument("--device", default="0", help="GPU id, or 'cpu'")
     ap.add_argument("--project", default="runs/detector")
-    ap.add_argument("--name", default="yolov8x_lesion")
+    ap.add_argument("--name", default="yolov8s_lesion")
     ap.add_argument("--patience", type=int, default=20)
     ap.add_argument("--resume", type=Path, help="resume an interrupted last.pt checkpoint")
-    ap.add_argument("--evaluate-test", action="store_true", help="final assessment only; never use for tuning")
     a = ap.parse_args()
 
-    model = YOLO(str(a.resume) if a.resume else a.model)
+    # Historical YAML embeds a Colab-only absolute path. Resolve against the
+    # file's location without editing the archived dataset configuration.
+    config = YAML.load(a.data)
+    config["path"] = str(a.data.resolve().parent)
+    data = a.data.resolve()
+    if YAML.load(data).get("path") != config["path"]:
+        data = data.with_name("dataset_runtime.yaml")
+        YAML.save(data, config)
+    project = Path(a.project).resolve()
+    run = project / a.name
     if a.resume:
+        if a.resume.resolve() != (run / "weights" / "last.pt").resolve():
+            ap.error("Resume from weights/last.pt in the requested run directory.")
+        model = YOLO(str(a.resume.resolve()))
+        state = model.ckpt
+        if not state.get("optimizer") or state.get("epoch", -1) < 0:
+            ap.error("This is a finished or stripped checkpoint. Resume requires an interrupted last.pt.")
+        previous = state["train_args"]
+        previous_project = Path(previous["project"])
+        if not previous_project.is_absolute() or previous_project / previous["name"] != run:
+            ap.error("Resume requires the original absolute run path recorded in last.pt.")
+        if Path(previous["data"]) != data:
+            ap.error("Resume requires the same resolved dataset path recorded in last.pt.")
         model.train(resume=True, device=a.device)
     else:
+        if run.exists():
+            ap.error("The detector output already exists. Resume it or choose a fresh name.")
+        model = YOLO(a.model)
         model.train(
-        data=str(a.data), imgsz=a.imgsz, epochs=a.epochs, batch=a.batch, device=a.device,
-        project=a.project, name=a.name, patience=a.patience, seed=42,
-        # mammograms are grayscale and have a fixed orientation convention
-        hsv_h=0.0, hsv_s=0.0, hsv_v=0.2, flipud=0.0, fliplr=0.5, degrees=0.0, scale=0.3,
+            data=str(data), imgsz=a.imgsz, epochs=a.epochs, batch=a.batch, device=a.device,
+            project=str(project), name=a.name, patience=a.patience, seed=42,
+            # Preserve the augmentations used in the historical Colab run.
+            hsv_h=0.0, hsv_s=0.0, hsv_v=0.2, flipud=0.0, fliplr=0.5, degrees=0.0, scale=0.3,
         )
-    # Final held-out test only if explicitly requested.
     best = YOLO(str(model.trainer.best))
-    split = "test" if a.evaluate_test else "val"
-    metrics = best.val(data=str(a.data), split=split, imgsz=a.imgsz, device=a.device, conf=0.001)
-    print(f"{split} mAP@0.5: {metrics.box.map50:.4f}   precision: {metrics.box.mp:.4f}   recall: {metrics.box.mr:.4f}")
+    metrics = best.val(data=str(data), split="val", imgsz=model.trainer.args.imgsz,
+                       device=a.device, conf=0.001, project=str(run), name="validation")
+    print(f"val mAP@0.5: {metrics.box.map50:.4f}   precision: {metrics.box.mp:.4f}   recall: {metrics.box.mr:.4f}")
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ CBIS-DDSM mammogram
    -> YOLOv8s: locate possible lesions (bounding boxes)
    -> padded lesion crops
    -> EfficientNet-B4: benign / malignant probability
-   -> JSON and annotated image (inference code implemented; complete demo pending)
+   -> JSON and annotated image
 ```
 
 We chose CBIS-DDSM for imaging and are investigating TCGA-BRCA for genomic variant data. These datasets have no verified patient-to-patient link, so synthetic fusion examples cannot constitute medical verification.
@@ -32,18 +32,21 @@ We chose CBIS-DDSM for imaging and are investigating TCGA-BRCA for genomic varia
 
 These are **validation and training-run results**, not independent clinical performance claims.
 
-## Important source-version distinction
+## Run the workflow
 
-The saved Colab experiment used an updated pipeline restored from `vision_pipeline_restart.zip` on Drive. **This review branch includes the patient-splitting and validation-only training changes from that pipeline.** The changes still require PR review, branch CI, and final confirmation against the archived source before merging into `main`.
+Open [Ankh Vision Workflow](notebooks/Ankh_Vision_Workflow.ipynb) in Colab. It checks out this private repository,
+mounts the original Drive paths, audits the saved prepared data, and verifies the saved checkpoints before
+loading the models. Training is disabled by default. New experiments and exports use a separate Drive directory.
 
-**Read the [Drive / GitHub audit](docs/DRIVE_GITHUB_AUDIT_2026-11-09.md) before retraining or preparing results.**
+The [Drive and GitHub audit](docs/DRIVE_GITHUB_AUDIT_2026-11-09.md) records the historical notebook and
+archive used to train the existing models.
 
 ## Where things live
 
 - [Sprint 1 deliverables](docs/DELIVERABLES.md)
 - [Academic roadmap](docs/ROADMAP.md)
 - [Project state and results](PROJECT_STATE.md)
-- [Vision script usage](vision/README.md) — describes current GitHub source, not the complete archived Colab implementation
+- [Vision script usage](vision/README.md)
 - [Google Drive project root](https://drive.google.com/drive/folders/1C3_0QRCaf-Ko4q_gne2PnN4_OyaK33PN) — notebooks, prepared data archive, audit results, logs, model checkpoints, export ZIP
 - [Original training notebook](https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzPERFxhz4u928)
 
@@ -51,4 +54,4 @@ The repository stores code, documents and tests. Full datasets and trained check
 
 ## Next
 
-Reconcile the Colab code with GitHub through a reviewed change, verify annotations and splits, generate genuine combined-model sample predictions, complete final evaluation once, then implement the genomic reader, report combiner and dashboard.
+Run the mounted data audit and a raw validation image in Colab. Review the resized masks, freeze the evaluation protocol using validation, then assess the holdout once. Genomics integration follows imaging verification.

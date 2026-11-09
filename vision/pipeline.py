@@ -3,7 +3,7 @@
 Output is a single JSON document (schema_version 1.0) that the genomic combiner in
 Sprint 2 can consume directly, plus an annotated image for the dashboard.
 
-  python pipeline.py --image scan.jpg --detector runs/detector/yolov8x_lesion/weights/best.pt \
+  python pipeline.py --image scan.jpg --detector runs/detector/yolov8s_baseline_v1/weights/best.pt \
                      --classifier runs/classifier/best.pt --out results/
 """
 from __future__ import annotations
@@ -25,9 +25,11 @@ class MammogramPipeline:
                  det_conf=0.10, imgsz=1024, crop_pad=0.10, max_lesions=10):
         from ultralytics import YOLO  # imported lazily so common utilities work without it
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
-        self.det_device = 0 if self.device.type == "cuda" else "cpu"
+        self.det_device = (self.device.index or 0) if self.device.type == "cuda" else str(self.device)
         self.detector = YOLO(str(detector_weights))
-        ckpt = torch.load(classifier_ckpt, map_location=self.device)
+        ckpt = torch.load(classifier_ckpt, map_location="cpu", weights_only=True)
+        if ckpt.get("class_names", CLASS_NAMES) != CLASS_NAMES:
+            raise ValueError("Checkpoint class order does not match the pipeline.")
         self.threshold = float(ckpt["threshold"])
         self.classifier = build_model(pretrained=False)
         self.classifier.load_state_dict(ckpt["model"])
@@ -65,7 +67,7 @@ class MammogramPipeline:
         if not lesions:
             overall = "no_lesion_detected"
         else:
-            overall = "malignant_suspected" if max_p >= self.threshold else "benign"
+            overall = "malignant_suspected" if any(l["label"] == "malignant" for l in lesions) else "benign"
         return {
             "schema_version": "1.0",
             "image": {"path": str(image_path), "width": W, "height": H},
@@ -103,7 +105,8 @@ def main():
     for p in paths:
         result, enh = pipe.predict(p)
         (a.out / f"{p.stem}.json").write_text(json.dumps(result, indent=2))
-        cv2.imwrite(str(a.out / f"{p.stem}_annotated.jpg"), annotate(enh, result))
+        if not cv2.imwrite(str(a.out / f"{p.stem}_annotated.jpg"), annotate(enh, result)):
+            raise OSError(f"Could not write annotated image for {p.name}")
         s = result["summary"]
         print(f"{p.name}: {s['overall_label']} (max p={s['max_malignancy_probability']}, lesions={s['num_lesions']})")
 

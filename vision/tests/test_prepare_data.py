@@ -7,6 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 H, W = 600, 400
@@ -60,7 +61,8 @@ def test_prepare_data(tmp_path):
     r = subprocess.run([sys.executable, str(ROOT / "prepare_data.py"), "--root", str(root), "--out", str(out)],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    m = pd.read_csv(out / "manifest.csv")
+    from baseline import audit_prepared
+    m = audit_prepared(out)
     assert len(m) == 20 and set(m.split) == {"train", "val", "test"}
     # patient-level split: no patient in more than one split
     assert m.groupby("patient_id").split.nunique().max() == 1
@@ -75,6 +77,10 @@ def test_prepare_data(tmp_path):
     n_ben = len(list((out / "classifier").rglob("benign/*.jpg")))
     n_mal = len(list((out / "classifier").rglob("malignant/*.jpg")))
     assert n_ben == 10 and n_mal == 10
+    # An orphaned detector file would be read by YOLO despite being absent from the manifest.
+    (out / "detector" / "images" / "train" / "stale.jpg").touch()
+    with pytest.raises(ValueError, match="differs from the manifest"):
+        audit_prepared(out)
 
 
 def test_pad_box():

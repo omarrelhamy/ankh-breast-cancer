@@ -37,3 +37,10 @@ def test_unknown_pathology_rejected():
     df.loc[0, 'pathology'] = 'UNKNOWN'
     with pytest.raises(ValueError, match='Unexpected pathology'):
         assign_splits(df, overlap_policy='test-priority')
+
+
+def test_same_image_cannot_have_two_patients_even_with_same_source_split():
+    df = fixture()
+    df.loc[1, 'full_uid'] = 'I0'
+    with pytest.raises(ValueError, match='multiple patients'):
+        assign_splits(df, overlap_policy='test-priority')

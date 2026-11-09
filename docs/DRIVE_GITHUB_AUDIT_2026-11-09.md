@@ -1,6 +1,6 @@
 # Colab, Drive and GitHub audit — 9 November 2026
 
-The **saved Colab notebook and Drive experiment files are the reference for what was actually executed**. GitHub `main` contains an older version of the vision pipeline. This is a research prototype, not a completed or clinically validated system.
+The **saved Colab notebook and Drive experiment files are the reference for what was actually executed**. At the time of this audit, GitHub `main` contained an older version of the vision pipeline. This is a research prototype, not a completed or clinically validated system.
 
 ## Evidence recovered
 
@@ -46,3 +46,13 @@ The **saved Colab notebook and Drive experiment files are the reference for what
 **Drive:** https://drive.google.com/drive/folders/1C3_0QRCaf-Ko4q_gne2PnN4_OyaK33PN  
 **Meeting evidence:** https://drive.google.com/drive/folders/1e8f5YR-FV3EhukOrtxReWvID7l0Q9J7_  
 **Colab notebook:** https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzPERFxhz4u928
+
+
+## PR #9 follow-up
+
+The PR snapshot and restart archive originally differed in two training scripts. The detector difference
+was a comment. The classifier difference was an extra loader expression referencing an undefined test
+dataset. The repaired entry point starts from the archive's two-loader code. Preprocessing keeps the
+historical split seed, policy, CLAHE, crop padding and detector resizing, with stronger checks for ambiguous
+images and stale files. The new notebook uses GitHub checkout for code and the original Drive paths for
+data and model artifacts. Both best checkpoint hashes were independently rechecked.
