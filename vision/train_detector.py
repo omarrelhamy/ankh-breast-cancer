@@ -16,6 +16,7 @@ def main():
     ap.add_argument("--project", default="runs/detector")
     ap.add_argument("--name", default="yolov8x_lesion")
     ap.add_argument("--patience", type=int, default=20)
+    ap.add_argument("--evaluate-test", action="store_true", help="run FINAL held-out test evaluation only after all model choices are frozen")
     a = ap.parse_args()
 
     model = YOLO(a.model)
@@ -25,9 +26,16 @@ def main():
         # mammograms are grayscale and have a fixed orientation convention
         hsv_h=0.0, hsv_s=0.0, hsv_v=0.2, flipud=0.0, fliplr=0.5, degrees=0.0, scale=0.3,
     )
-    # mAP@0.5 on the held-out test split (the project's detection metric)
-    metrics = model.val(data=str(a.data), split="test", imgsz=a.imgsz, device=a.device, conf=0.001)
-    print(f"Test mAP@0.5: {metrics.box.map50:.4f}   precision: {metrics.box.mp:.4f}   recall: {metrics.box.mr:.4f}")
+    if a.evaluate_test:
+        # Evaluate the saved best checkpoint, never the in-memory last epoch.
+        best_path = Path(model.trainer.best)
+        if not best_path.exists():
+            raise FileNotFoundError(f"Best detector checkpoint not found: {best_path}")
+        best_model = YOLO(str(best_path))
+        metrics = best_model.val(data=str(a.data), split="test", imgsz=a.imgsz, device=a.device, conf=0.001)
+        print(f"FINAL TEST mAP@0.5: {metrics.box.map50:.4f}   precision: {metrics.box.mp:.4f}   recall: {metrics.box.mr:.4f}")
+    else:
+        print("Held-out test evaluation skipped. Use --evaluate-test once after finalizing the model on validation data.")
 
 
 if __name__ == "__main__":
