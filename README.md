@@ -34,7 +34,7 @@ These are **validation and training-run results**, not independent clinical perf
 
 ## Important source-version distinction
 
-The saved Colab experiment used an updated pipeline restored from `vision_pipeline_restart.zip` on Drive. GitHub `main` currently contains an **older code version**, including outdated patient split logic and automatic test evaluation in the training scripts. Do not use `main` alone to reconstruct the audited experiment until these versions have been reconciled.
+The saved Colab experiment used an updated pipeline restored from `vision_pipeline_restart.zip` on Drive. **This review branch includes the patient-splitting and validation-only training changes from that pipeline.** The changes still require PR review, branch CI, and final confirmation against the archived source before merging into `main`.
 
 **Read the [Drive / GitHub audit](docs/DRIVE_GITHUB_AUDIT_2026-11-09.md) before retraining or preparing results.**
 
