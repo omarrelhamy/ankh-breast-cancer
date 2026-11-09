@@ -1,33 +1,35 @@
-# Deliverables and verification status
+# Sprint 1 deliverables — canonical submission structure
 
-**Review date:** November 10, 2026. This ledger distinguishes academic artifacts from functioning and verified code.
+**Updated:** 9 November 2026. Milestone 1 in the client meeting notes means **literature review and learning**. It is not a separate dataset-gap report.
 
-| ID | Deliverable | Status | Evidence / caveat |
-| --- | --- | --- | --- |
-| S1-D1 | Computer vision fundamentals, mammography challenges, architecture and model rationale | **Research draft complete; updated submission prepared** | Existing docs/sprint-01/research_report.docx; updated meeting DOCX supplied separately |
-| S1-D2 | Dataset selection and rationale | **Research complete, data split audit pending** | CBIS-DDSM / TCGA-BRCA; reported counts in PROJECT_STATE.md |
-| S1-D3 | Pretrained model sample tests | **Smoke-test evidence only verified** | Four CI tests, historical model smoke runs; final demonstration pending |
-| M1-R1 | Dual-dataset gap and genomics access feasibility | **Research brief prepared; acquisition not completed** | Updated Milestone 1 document supplied separately; no shared patients across CBIS-DDSM/TCGA-BRCA |
-| M1-R2 | Image-model training progress | **Reported, not independently reverified** | Latest reported F1 / AUC / mAP and recall recorded in PROJECT_STATE.md |
-| S2-D1 | Stable vision imaging JSON | **Code implemented; runtime with trained weights unverified** | vision/pipeline.py |
-| S2-D2 | VCF mutation reader | **Pending** | Access/format audit needed before parsing |
-| S2-D3 | Unified report / combiner | **Pending** | Rule-based demonstration only without paired cohorts |
-| Later | Dashboard / cloud deployment | **Pending** | No finished user-facing system |
+The original Sprint 1 report lists three tasks. To avoid duplicated prose, **Deliverables 1 and 2 are compiled into one consolidated research document**; they remain distinct rows for grading and traceability.
 
-## Critical research distinctions
+| Original task | What must be shown | Evidence status |
+|---|---|---|
+| S1-D1: Learn computer vision and explain breast cancer detection | CNNs, convolutions/filters, residual/skip connections, classification vs detection vs segmentation, literature, YOLOv8 and EfficientNet-B4 rationale | **Consolidated research DOCX/PDF prepared for meeting; not yet uploaded as binary to GitHub** |
+| S1-D2: Find and select datasets | CBIS-DDSM and TCGA-BRCA, rationale, preparation and **dual-dataset patient linkage gap**, VCF/MAF limitations | **Part of same consolidated research deliverable; no second standalone milestone document** |
+| S1-D3: Test pretrained model pipeline on sample mammograms | Real non-sensitive annotated image(s), predicted labels, inference JSON and reproducible command | **Code and historical experiments exist; sample artifacts from current trained weights still require verification** |
 
-- The initial report proposed YOLOv8x; actual working model reports use YOLOv8s. State the GPU-driven substitution.
-- Bounding boxes from YOLO do not constitute validated pixelwise segmentation.
-- Do not present 85% F1 as achieved; this is an acceptance target.
-- Do not present artificially paired scans and VCF variants as real-patient cross-modal evidence.
-- Many TCGA open mutation data products are MAF rather than raw open VCF; exact accessibility must be checked on GDC.
-- A gene hit does not independently validate a molecular breast-cancer subtype.
+## Research content placement
+1. Computer vision fundamentals and CNN concepts.
+2. Mammographic imaging and prior model literature.
+3. YOLOv8 detector / EfficientNet-B4 classifier rationale.
+4. Dataset selection **including the dual-dataset gap in the research document**.
+5. Actual CLAHE preprocessing from source code; methods and preliminary model results.
+6. Limitations, evidence boundaries and next steps.
 
-## Submission checklist
+## Provenance rules
+- CLAHE **is implemented**: `vision/common.py` defines `apply_clahe` with OpenCV, default clip limit 2.0 and tile grid 8×8; `vision/prepare_data.py` applies it to exported images/crops; `vision/pipeline.py` uses it for inference.
+- Design paper proposed YOLOv8x. Later reported training used YOLOv8s due to resource limits; do not mix their results.
+- Reported F1 0.727, AUC 0.835, detection mAP@0.5 0.296 and recall 0.301 still need run-log/checkpoint/split provenance.
+- We selected **unpaired CBIS-DDSM and TCGA-BRCA**. No verified patient linkage; synthetic combinations demonstrate software behavior, not genetic validation.
+- The formal spec mentions segmentation and subtype validation; client meeting notes prioritize classification. Confirm scope rather than silently treating detection boxes as segmentation.
 
-- [x] Academic Sprint 1 research artifact prepared
-- [x] Milestone 1 dual-dataset gap/feasibility artifact prepared
-- [ ] Link final submitted versions of the documents under docs/
-- [ ] Attach run logs, manifest hashes and checkpoint links
-- [ ] Verify split integrity and update CI evidence
-- [ ] Obtain supervisor sign-off on genomic demonstration and segmentation scope
+## Before marking Sprint 1 fully complete
+- [x] Write integrated research & selection content.
+- [ ] Add exact academic binary report to `docs/sprint-01/` after final supervisor review.
+- [ ] Attach actual sample annotation(s), JSON and runnable commands.
+- [ ] Verify data split and training evidence; archive run artifacts outside GitHub.
+- [ ] Correct dates and verified work hours in the Sprint 1 progress report.
+
+**Next Sprint:** structured vision JSON (source implemented, needs weights-based verification), genomic file reader (not implemented), rule-based joint research report (not implemented).
