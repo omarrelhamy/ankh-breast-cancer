@@ -2,6 +2,8 @@
 import argparse
 import json
 import random
+import os
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -44,6 +46,14 @@ def best_threshold(probs, ys):
     return float(grid[int(np.argmax(scores))])
 
 
+def save_atomic(payload, path):
+    """Replace checkpoint only after a complete write (use on trusted local/Drive paths)."""
+    path = Path(path)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    torch.save(payload, temporary)
+    os.replace(temporary, path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=Path("data/classifier"))
@@ -57,6 +67,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--patience", type=int, default=8)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--resume", type=Path, help="trusted last.pt from an interrupted run")
+    ap.add_argument("--evaluate-test", action="store_true", help="final assessment only")
     a = ap.parse_args()
 
     seed_all(a.seed)
@@ -65,28 +77,52 @@ def main():
 
     train_ds = datasets.ImageFolder(a.data / "train", transform=train_transform())
     val_ds = datasets.ImageFolder(a.data / "val", transform=eval_transform())
-    test_ds = datasets.ImageFolder(a.data / "test", transform=eval_transform())
     assert train_ds.classes == CLASS_NAMES, f"unexpected classes {train_ds.classes}"
     mk = lambda ds, sh: DataLoader(ds, batch_size=a.batch, shuffle=sh, num_workers=a.workers,
-                                   pin_memory=device.type == "cuda", drop_last=sh)
-    train_dl, val_dl, test_dl = mk(train_ds, True), mk(val_ds, False), mk(test_ds, False)
+                                   pin_memory=device.type == "cuda", drop_last=False)
+    train_dl, val_dl = mk(train_ds, True), mk(val_ds, False), mk(test_ds, False)
 
     n_mal = sum(train_ds.targets); n_ben = len(train_ds.targets) - n_mal
     alpha = n_ben / (n_ben + n_mal) if a.alpha == "auto" else float(a.alpha)
     print(f"train: {n_ben} benign / {n_mal} malignant  | focal gamma={a.gamma} alpha={alpha:.3f}  | device={device}")
 
-    model = build_model(pretrained=True).to(device)
+    model = build_model(pretrained=not bool(a.resume)).to(device)
     loss_fn = BinaryFocalLoss(gamma=a.gamma, alpha=alpha)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=a.epochs)
     use_amp = device.type == "cuda"
     scaler = torch.amp.GradScaler(enabled=use_amp)
 
-    best_f1, bad, history = -1.0, 0, []
-    for epoch in range(1, a.epochs + 1):
+    best_f1, bad, history, start_epoch = -1.0, 0, [], 1
+    settings = {key: str(value) if isinstance(value, Path) else value for key, value in vars(a).items()}
+    manifest_path = a.data.parent / "manifest.csv"
+    settings["manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest() if manifest_path.exists() else None
+    if a.resume:
+        state = torch.load(a.resume, map_location=device, weights_only=False)
+        for key in ("epochs", "batch", "lr", "gamma", "alpha", "freeze_epochs", "seed", "manifest_sha256"):
+            if state["settings"][key] != settings[key]:
+                raise ValueError(f"Resume setting changed: {key}; start a new experiment instead")
+        model.load_state_dict(state["model"])
+        opt.load_state_dict(state["optimizer"])
+        sched.load_state_dict(state["scheduler"])
+        scaler.load_state_dict(state["scaler"])
+        best_f1, bad, history = state["best_f1"], state["bad"], state["history"]
+        start_epoch = state["epoch"] + 1
+        torch.set_rng_state(state["torch_rng"].cpu())
+        random.setstate(state["python_rng"])
+        np.random.set_state(state["numpy_rng"])
+        if device.type == "cuda" and state.get("cuda_rng") is not None:
+            torch.cuda.set_rng_state_all([s.cpu() for s in state["cuda_rng"]])
+        print(f"Resuming at epoch {start_epoch}; best validation F1 {best_f1:.3f}")
+    elif (a.out / "last.pt").exists() or (a.out / "best.pt").exists():
+        raise ValueError("Output has checkpoints; use --resume or a fresh run folder")
+    (a.out / "settings.json").write_text(json.dumps(settings, indent=2))
+    for epoch in range(start_epoch, a.epochs + 1):
         for p in model.features.parameters():
             p.requires_grad = epoch > a.freeze_epochs
         model.train()
+        if epoch <= a.freeze_epochs:
+            model.features.eval()  # frozen backbone also keeps batch-normalization statistics fixed
         run = 0.0
         for x, y in train_dl:
             x, y = x.to(device), y.to(device)
@@ -106,20 +142,32 @@ def main():
               f"AUC {vm['auc']:.3f} recall {vm['recall']:.3f} @thr {thr:.2f}")
         if vm["f1"] > best_f1:
             best_f1, bad = vm["f1"], 0
-            torch.save({"model": model.state_dict(), "threshold": thr, "img_size": IMG_SIZE,
+            save_atomic({"model": model.state_dict(), "threshold": thr, "img_size": IMG_SIZE,
                         "class_names": CLASS_NAMES, "val_metrics": vm}, a.out / "best.pt")
         else:
             bad += 1
-            if bad >= a.patience:
-                print("early stopping"); break
+        save_atomic({"model": model.state_dict(), "optimizer": opt.state_dict(),
+                     "scheduler": sched.state_dict(), "scaler": scaler.state_dict(),
+                     "epoch": epoch, "best_f1": best_f1, "bad": bad, "history": history,
+                     "settings": settings, "torch_rng": torch.get_rng_state(),
+                     "python_rng": random.getstate(), "numpy_rng": np.random.get_state(),
+                     "cuda_rng": torch.cuda.get_rng_state_all() if device.type == "cuda" else None},
+                    a.out / "last.pt")
+        (a.out / "metrics.json").write_text(json.dumps({"history": history}, indent=2))
+        if bad >= a.patience:
+            print("early stopping"); break
 
     ckpt = torch.load(a.out / "best.pt", map_location=device)
     model.load_state_dict(ckpt["model"])
-    tp_, ty = predict(model, test_dl, device)
-    tm = metrics_at(tp_, ty, ckpt["threshold"])  # threshold chosen on validation only
-    print("TEST:", json.dumps(tm))
-    (a.out / "metrics.json").write_text(json.dumps({"test": tm, "history": history}, indent=2))
-    print(f"Target from the project spec: F1 > 0.85 -> {'MET' if tm['f1'] > 0.85 else 'not met yet'}")
+    result = {"validation": ckpt["val_metrics"], "history": history}
+    if a.evaluate_test:
+        test_ds = datasets.ImageFolder(a.data / "test", transform=eval_transform())
+        tp_, ty = predict(model, mk(test_ds, False), device)
+        result["test"] = metrics_at(tp_, ty, ckpt["threshold"])
+        print("FINAL TEST:", json.dumps(result["test"]))
+    else:
+        print("Validation complete. Test set was not evaluated.")
+    (a.out / "metrics.json").write_text(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
