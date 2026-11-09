@@ -2,46 +2,55 @@
 
 [![Source checks](https://github.com/omarrelhamy/ankh-breast-cancer/actions/workflows/checks.yml/badge.svg)](https://github.com/omarrelhamy/ankh-breast-cancer/actions/workflows/checks.yml)
 
-UPEI Cairo graduation project developing a research **decision-support prototype** combining mammography lesion analysis with independently sourced genomic variant evidence. **Not clinically validated and not intended for diagnosis.**
+UPEI Cairo graduation project — research decision-support prototype combining mammogram analysis and independently sourced genomic variant evidence. **Not a clinically validated diagnostic device.**
 
 | Role | Name |
 | --- | --- |
-| Student team | Omar Elhamy and Mohamed Rabie |
-| University supervisor | Dr. Hisham Hussein |
+| Students | Omar Elhamy and Mohamed Rabie |
+| Supervisor | Dr. Hisham Hussein |
 | Client representative | Eng. Paula Kamel |
 
-## Status as of November 9, 2026
+## Presentation guide (10 November 2026)
+- [Sprint 1 deliverables ledger](docs/DELIVERABLES.md) — **one integrated academic research document for Tasks 1+2**, plus distinct practical model sample evidence (Task 3, pending verification).
+- [Academic milestones and next sprint](docs/ROADMAP.md) — milestone names taken from the client meeting notes.
+- [Project state and reported results](PROJECT_STATE.md) — honest distinction between GitHub-verified checks and historically reported model training.
+- [Vision pipeline setup and CLAHE explanation](vision/README.md).
 
-**Research and source code:** Sprint 1 computer-vision research and the source pipeline are available; CI has passed four unit tests. **Reported training:** later YOLOv8s and EfficientNet-B4 training results exist in project discussions but are not yet independently corroborated by complete training artifacts in GitHub. **Not complete:** patient-isolated final evaluation, genomic reader, combiner, dashboard and integrated report.
+**Important:** The consolidated academic DOCX/PDF has been prepared separately for the meeting, but **is not yet committed as a binary artifact in GitHub**. The prior standalone genomic dataset-gap note is superseded as a submission structure.
 
-Consult [PROJECT_STATE.md](PROJECT_STATE.md) for exact reported metrics, provenance and limitations; [deliverables](docs/DELIVERABLES.md) for milestone status; [roadmap](docs/ROADMAP.md) for development plans.
+## Architecture and verified implementation
+```
+2D mammogram → grayscale loading → CLAHE → YOLOv8 lesion boxes → lesion crops → EfficientNet-B4 benign/malignant score → structured JSON + annotated mammogram
+                                  [planned] VCF/MAF variant parser → annotated genomic findings → transparent research combiner → dashboard and report
+```
+**CLAHE is actually present in source code**, not just proposed: `vision/common.py` implements OpenCV Contrast Limited Adaptive Histogram Equalization with clip limit 2.0 and tile grid 8×8; `vision/prepare_data.py` uses it when exporting images, and `vision/pipeline.py` uses it during inference. We have not measured whether using CLAHE is better than omitting it.
 
-## Architecture
+Original research proposed YOLOv8x; later reported detector runs used YOLOv8s due to GPU constraints. Do not attribute one model variant's metrics to the other.
 
-`Mammogram → CLAHE → YOLOv8 lesion detection → lesion crops → EfficientNet-B4 benign/malignant classification → JSON`
+## Data challenge
+CBIS-DDSM supplies annotated mammograms. TCGA-BRCA is being investigated for genomic mutation records. **No verified patient-by-patient linkage exists across our chosen datasets.** Synthetic linkage only tests software communication; it cannot establish medical subtype verification. Open GDC mutation products may be MAF rather than accessible VCF; verify access before promising the genomic module.
 
-**Planned parallel branch:** `VCF / mutation data → variant parsing and evidence annotations → rule-based research synthesis → dashboard/report`
+## Verification status
+- GitHub repository contains preparation, training and inference scripts and previously passed **four CI unit tests**.
+- Later classifier F1 **0.727** / AUC **0.835**, YOLO mAP@0.5 **0.296** / recall **0.301** are **historical reported scores, not independently reconciled with training logs and saved weights here**.
+- Major open work: patient overlap / mask audits, checkpoint and run provenance, actual sample imaging outputs, genomic parser, integration, dashboard.
+- Scripts currently on `main` automatically evaluate test data. [Draft PR #8](https://github.com/omarrelhamy/ankh-breast-cancer/pull/8) proposes safer opt-in evaluation and explicit best-detector loading, **but is not tested or merged**.
 
-The proposal named YOLOv8x; later reported runs used **YOLOv8s** due to resource constraints. These are different capacity variants of the YOLOv8 family.
+## Run locally
+Python 3.11. From `vision/`:
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -q tests
+```
+See [vision documentation](vision/README.md) for data preparation, training and inference commands. Keep datasets, private patient files and trained weights out of this repository; store artifact hashes and access-controlled storage locations in run records.
 
-## The dual-dataset gap
-
-Imaging research uses **CBIS-DDSM** and genomic research investigates **TCGA-BRCA**. These are different patient cohorts with **no verified same-patient mammogram↔VCF linkage**. The two streams can be validated separately and combined in a transparent software demonstration, but such a simulation cannot establish a medically validated joint model or confirm a patient's cancer subtype. TCGA/GDC open mutation datasets are commonly distributed in MAF while access to raw VCF may be controlled: data access is an unresolved work item, not a completed acquisition.
-
-## Local development
-
-Python 3.11. Install `python -m pip install -r vision/requirements.txt` and run `python -m pytest -q vision/tests`. For GPU training use the separate documented Colab environment. See [vision README](vision/README.md).
-
-**Known evaluation issues requiring correction before final metrics:** global patient overlap risk across source CSVs; training scripts currently run test-set evaluation automatically; detector validation should explicitly select the saved best checkpoint. Do not use existing scripts' test outputs as independent final hold-out metrics without an audit.
-
-## Folder guide
-
-| Folder | Contents |
+## Directory responsibilities
+| Folder | Role |
 | --- | --- |
-| vision/ | Preprocessing, training scripts, inference and tests |
-| docs/ | Research drafts, milestone tracking, methodology, roadmap |
-| experiments/ | Run records and reproducibility templates |
-| results/ | Small, non-sensitive demo artifacts |
-| genomics/, combiner/, dashboard/ | Planned modules; implementation not yet established |
+| `vision/` | Preprocessing, detectors, classifiers, inference and tests |
+| `docs/` | Sprint research, deliverable tracking and academic roadmap |
+| `experiments/` | Reproducibility and run records |
+| `results/` | Small, safe demonstration results when verified |
+| `genomics/`, `combiner/`, `dashboard/` | Planned modules; no finished implementation established |
 
-Do not commit images, patient data, private VCF/MAF, model weights, secrets or large datasets. Record external artifact storage URLs and hashes. Ultralytics licensing requires review before distribution. No open-source license has yet been assigned pending team/client agreement.
+Project code / third-party data retain their respective licensing constraints. Ultralytics licensing requires review before distribution.
