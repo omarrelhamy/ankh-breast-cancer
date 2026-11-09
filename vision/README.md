@@ -1,6 +1,6 @@
 # Vision pipeline — lesion detection and classification
 
-Implements a **two-stage vision research prototype**. The original report proposed YOLOv8x; user-reported later runs were made with **YOLOv8s** on available GPU compute. Do not use a YOLOv8x example command as evidence the x model was trained.
+Implements a **two-stage vision research prototype**. The original report proposed YOLOv8x; actual saved Colab results used **YOLOv8s** on available GPU compute. Do not use a YOLOv8x example command as evidence the x model was trained.
 
 ```
 Grayscale mammogram
@@ -22,7 +22,7 @@ python prepare_data.py --root /path/to/cbis-ddsm --inspect
 python prepare_data.py --root /path/to/cbis-ddsm --out data
 python -m pytest -q tests
 ```
-Data is sourced from the CBIS-DDSM Kaggle JPEG conversion. Dataset and model weights must not be committed. Source CSVs and masks need a global patient overlap and visual alignment audit before using derived scores as independent benchmarks.
+Data is sourced from the CBIS-DDSM Kaggle JPEG conversion. Dataset and model weights must not be committed. Run with `--overlap-policy test-priority` only after reviewing the detected cross-split patient overlap, and inspect resized lesion masks before treating derived scores as independent benchmarks.
 
 ## Training
 ```bash
@@ -31,7 +31,7 @@ python train_detector.py --data data/detector/dataset.yaml --model yolov8s.pt --
 python train_classifier.py --data data/classifier --epochs 30 --batch 16
 ```
 
-**Warning (current main branch):** both training scripts automatically evaluate a test partition. Do not keep rerunning final-test evaluation while tuning. A **draft, unmerged** pull request ([#8](https://github.com/omarrelhamy/ankh-breast-cancer/pull/8)) proposes opt-in test evaluation and best detector checkpoint selection, but requires tests before merge.
+**This review branch:** the training scripts evaluate on validation by default. Use `--evaluate-test` only for the final held-out assessment after model settings are frozen. Both scripts support resuming interrupted training; classifier checkpoints include optimizer and RNG state. Do not evaluate the test set repeatedly while tuning.
 
 ## Inference
 ```bash
