@@ -1,30 +1,37 @@
-# Ankh Bio roadmap — academic milestones vs engineering sprints
+# Milestones and next steps
 
-The client meeting brief describes the **academic milestone sequence** below. Our engineering sprints can overlap milestones, but should not rename them or imply that partially implemented later stages count as finished earlier milestones.
+These are the four milestones from our initial client meeting notes. Work on later milestones has started early, but each milestone still has unfinished items.
 
-| Client milestone | Scope | State (9 Nov 2026) |
+| Milestone | Requirements | Where we are |
 | --- | --- | --- |
-| **Milestone 1 — Literature review and learning** | Learn CNNs, architectures, prior breast cancer AI techniques, and limitations | Consolidated research report prepared; review pending |
-| **Milestone 2 — Data collection and preparation** | Gather mammograms, genetic data, labels, quality and compatibility | CBIS-DDSM processed historically; split quality unverified; genomic access pending |
-| **Milestone 3 — Model development and evaluation** | Train baseline and compare settings | Preliminary YOLOv8s/EfficientNet-B4 runs reported; logs and final methodology need audit |
-| **Milestone 4 — Genetic verification and implementation** | Variant interpretation, validation design, integration, findings | Unimplemented; design and access decisions pending |
+| **1 — Literature review and learning** | Learn computer vision/CNNs, compare breast cancer detection methods, understand limitations | Research report drafted; needs review |
+| **2 — Data collection and preparation** | Gather imaging and genetic data, prepare it, check labels and compatibility | CBIS-DDSM prepared in earlier work; split audit pending; genetic file access pending |
+| **3 — Model development and evaluation** | Train a baseline CNN, measure results, try and compare improvements | Initial YOLOv8s and EfficientNet-B4 runs reported; logs, final evaluation and comparisons pending |
+| **4 — Genetic verification and implementation** | Define genetic verification, develop the method and evaluate the combined approach | Not built yet |
 
-## Sprint 1 academic deliverables
-1. Research and computer vision fundamentals (combined submission with task 2).
-2. Dataset selection and **dual-dataset gap** (chapter in the same research report).
-3. Sample mammogram outputs demonstrating detector and classifier (evidence still needed).
+## Next steps, in order
 
-## Next Sprint — as stated in original Sprint 1 report
-1. Package lesion location and malignancy score as a standard JSON message (source code exists; demonstrate with genuine model weights).
-2. Build a genetic reader after auditing accessible VCF vs MAF sources (not implemented).
-3. Combine imaging and genomic findings into a traceable **research-only** report (not implemented).
+### 1. Finish the Sprint 1 submission
+Review the combined research/dataset document and add real sample model outputs. Update the sprint task table with the team's actual hours.
 
-## Engineering gates before next validation
-- Patient-identity overlap and image/mask alignment audit, plus fixed manifest hash.
-- Preserve model weights, full training history, model-selection thresholds and package versions in approved external storage.
-- Review and test [draft evaluation fix PR #8](https://github.com/omarrelhamy/ankh-breast-cancer/pull/8) before merge; protect the final test set.
-- Produce a reproducible sample mammogram → JSON + annotated result.
-- Ask the client whether true pixelwise segmentation is essential and how simulated genetic profiles may be shown.
+### 2. Check what we've trained
+Retrieve model weights, logs and settings from Colab/Drive. Audit patient overlap, mask alignment and the train/validation/test split. Fix any data issues before interpreting final scores.
 
-## Product direction
-A research decision-support dashboard for two streams; no clinical validation or same-person image/VCF pairing has been established. Do not claim genetic confirmation of subtype from a synthetic fusion example.
+### 3. Demonstrate the imaging pipeline
+Run a few mammograms through YOLOv8s and EfficientNet-B4. Save the annotated images and JSON predictions and record which checkpoints produced them.
+
+### 4. Improve the baseline
+Review the evaluation changes in [PR #8](https://github.com/omarrelhamy/ankh-breast-cancer/pull/8), run tests and compare model settings using validation data. Document detection performance separately from classification.
+
+### 5. Start the genetics work
+Check accessible TCGA-BRCA mutation files and their formats. Build a tested variant reader using appropriately annotated real records or clearly labeled test fixtures.
+
+### 6. Connect the two parts
+Combine results into a traceable research report, then develop the dashboard and container setup. Until we have properly paired data and an appropriate validation method, combined examples are demonstrations, not clinical genetic confirmation.
+
+## Questions for the next supervisor/client review
+
+- Is detecting lesion boxes enough, or do we also need pixel-level segmentation?
+- Is a simulated image/genetic integration acceptable for the prototype?
+- Which genomic data format and variant annotation method should we use?
+- What results and evidence will count as completing Milestones 2 and 3?
