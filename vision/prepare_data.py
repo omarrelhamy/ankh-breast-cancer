@@ -15,6 +15,8 @@ copy of the dataset matches these assumptions.
 from __future__ import annotations
 
 import argparse
+import json
+import hashlib
 import sys
 from pathlib import Path
 
@@ -32,6 +34,46 @@ except ImportError:  # tqdm is optional
         return x
 
 CASE_FILES = [f"{k}_case_description_{s}_set.csv" for k in ("mass", "calc") for s in ("train", "test")]
+
+
+def assign_splits(cases, val_frac=0.15, seed=42, overlap_policy="error"):
+    """Split globally by patient; test-priority preserves all official test patients."""
+    if not 0 < val_frac < 1:
+        raise ValueError("val_frac must be between 0 and 1")
+    cases = cases.copy()
+    labels = cases.pathology.astype(str).str.strip().str.upper()
+    mapping = {"BENIGN": 0, "BENIGN_WITHOUT_CALLBACK": 0, "MALIGNANT": 1}
+    unknown = sorted(set(labels) - set(mapping))
+    if unknown:
+        raise ValueError(f"Unexpected pathology values: {unknown}")
+    cases["label"] = labels.map(mapping)
+    if cases.patient_id.isna().any() or cases.patient_id.astype(str).str.strip().eq("").any():
+        raise ValueError("Missing patient_id")
+    if not set(cases.official_split).issubset({"train", "test"}):
+        raise ValueError("Unknown official split")
+    conflict = cases.groupby("full_uid").official_split.nunique()
+    if (conflict > 1).any():
+        raise ValueError("A mammogram image has conflicting official splits")
+    train = set(cases.loc[cases.official_split.eq("train"), "patient_id"])
+    test = set(cases.loc[cases.official_split.eq("test"), "patient_id"])
+    overlap = sorted(train & test)
+    if overlap and overlap_policy == "error":
+        raise ValueError(f"{len(overlap)} patients overlap official train/test: {overlap}. "
+                         "Review and explicitly select --overlap-policy test-priority to keep all their rows in test.")
+    if overlap_policy not in {"error", "test-priority"}:
+        raise ValueError("Unknown overlap policy")
+    eligible = np.array(sorted(train - test))
+    if len(eligible) < 2:
+        raise ValueError("Need at least two non-test patients")
+    np.random.default_rng(seed).shuffle(eligible)
+    n_val = min(len(eligible) - 1, max(1, int(round(len(eligible) * val_frac))))
+    val = set(eligible[:n_val])
+    cases["split"] = np.where(cases.patient_id.isin(test), "test",
+                              np.where(cases.patient_id.isin(val), "val", "train"))
+    assert cases.groupby("patient_id").split.nunique().max() == 1
+    return cases, {"seed": seed, "val_frac": val_frac, "overlap_policy": overlap_policy,
+                   "overlap_patients": overlap, "reassigned_source_train_rows": int(
+                       (cases.official_split.eq("train") & cases.patient_id.isin(test)).sum())}
 
 
 def norm_cols(df: pd.DataFrame) -> pd.DataFrame:
@@ -122,6 +164,7 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--limit", type=int, default=0, help="debug: process only N images")
     ap.add_argument("--inspect", action="store_true", help="print dataset checks and exit")
+    ap.add_argument("--overlap-policy", choices=["error", "test-priority"], default="error")
     a = ap.parse_args()
 
     if a.inspect:
@@ -130,16 +173,9 @@ def main():
     cases = load_cases(a.root / "csv")
     jpeg = a.root / "jpeg"
     cases["full_uid"] = cases["image_file_path"].map(series_uid)
-    cases["label"] = cases["pathology"].str.upper().str.contains("MALIGNANT").astype(int)
-
-    # patient-level split: official test stays test; val is carved out of train
-    rng = np.random.default_rng(a.seed)
-    train_patients = np.array(sorted(cases.loc[cases.official_split == "train", "patient_id"].unique()))
-    rng.shuffle(train_patients)
-    n_val = max(1, int(round(len(train_patients) * a.val_frac)))
-    val_patients = set(train_patients[:n_val])
-    cases["split"] = np.where(cases.official_split == "test", "test",
-                              np.where(cases.patient_id.isin(val_patients), "val", "train"))
+    cases, split_audit = assign_splits(cases, a.val_frac, a.seed, a.overlap_policy)
+    if (a.out / "manifest.csv").exists():
+        raise ValueError("Output already has a manifest; choose a fresh output directory to avoid stale samples")
 
     for sub in ("train", "val", "test"):
         (a.out / "detector" / "images" / sub).mkdir(parents=True, exist_ok=True)
@@ -187,6 +223,9 @@ def main():
         stats["images"] += 1
 
     pd.DataFrame(manifest).to_csv(a.out / "manifest.csv", index=False)
+    split_audit["manifest_sha256"] = hashlib.sha256((a.out / "manifest.csv").read_bytes()).hexdigest()
+    split_audit["stats"] = stats
+    (a.out / "split_audit.json").write_text(json.dumps(split_audit, indent=2))
     det = (a.out / "detector").resolve()
     (det / "dataset.yaml").write_text(
         f"path: {det}\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n  0: lesion\n")
