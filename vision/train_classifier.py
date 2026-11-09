@@ -57,6 +57,7 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--patience", type=int, default=8)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--evaluate-test", action="store_true", help="evaluate held-out test ONLY after tuning is complete")
     a = ap.parse_args()
 
     seed_all(a.seed)
@@ -65,11 +66,12 @@ def main():
 
     train_ds = datasets.ImageFolder(a.data / "train", transform=train_transform())
     val_ds = datasets.ImageFolder(a.data / "val", transform=eval_transform())
-    test_ds = datasets.ImageFolder(a.data / "test", transform=eval_transform())
+    test_ds = datasets.ImageFolder(a.data / "test", transform=eval_transform()) if a.evaluate_test else None
     assert train_ds.classes == CLASS_NAMES, f"unexpected classes {train_ds.classes}"
     mk = lambda ds, sh: DataLoader(ds, batch_size=a.batch, shuffle=sh, num_workers=a.workers,
                                    pin_memory=device.type == "cuda", drop_last=sh)
-    train_dl, val_dl, test_dl = mk(train_ds, True), mk(val_ds, False), mk(test_ds, False)
+    train_dl, val_dl = mk(train_ds, True), mk(val_ds, False)
+    test_dl = mk(test_ds, False) if test_ds is not None else None
 
     n_mal = sum(train_ds.targets); n_ben = len(train_ds.targets) - n_mal
     alpha = n_ben / (n_ben + n_mal) if a.alpha == "auto" else float(a.alpha)
@@ -115,11 +117,16 @@ def main():
 
     ckpt = torch.load(a.out / "best.pt", map_location=device)
     model.load_state_dict(ckpt["model"])
-    tp_, ty = predict(model, test_dl, device)
-    tm = metrics_at(tp_, ty, ckpt["threshold"])  # threshold chosen on validation only
-    print("TEST:", json.dumps(tm))
-    (a.out / "metrics.json").write_text(json.dumps({"test": tm, "history": history}, indent=2))
-    print(f"Target from the project spec: F1 > 0.85 -> {'MET' if tm['f1'] > 0.85 else 'not met yet'}")
+    result = {"best_validation": ckpt["val_metrics"], "history": history}
+    if a.evaluate_test:
+        tp_, ty = predict(model, test_dl, device)
+        tm = metrics_at(tp_, ty, ckpt["threshold"])  # threshold chosen on validation only
+        print("FINAL TEST:", json.dumps(tm))
+        result["test"] = tm
+        print(f"Target from the project spec: F1 > 0.85 -> {'MET' if tm['f1'] > 0.85 else 'not met yet'}")
+    else:
+        print("Held-out test evaluation skipped; use --evaluate-test only for the final, frozen run.")
+    (a.out / "metrics.json").write_text(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
