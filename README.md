@@ -1,77 +1,54 @@
 # Ankh — Breast Cancer Detection and Genomic Validation
 
-Graduation project at UPEI Cairo, developed for Ankh Bio.
+UPEI Cairo graduation project, developed for Ankh Bio.
 
 **Team:** Omar Elhamy and Mohamed Rabie  
 **Supervisor:** Dr. Hisham Hussein  
 **Client:** Eng. Paula Kamel
 
-We're building a system that analyzes mammograms and, later, checks relevant genetic variants alongside the image findings. The imaging part is under development. The genetic integration and web app are not built yet.
+We're developing a research prototype that finds suspicious areas in mammograms and classifies lesion crops as benign or malignant. A genomic variant reader, combined report, and dashboard are planned. This is **not a clinically validated diagnostic system**.
 
-## How it works
+## Imaging workflow
 
 ```text
-Mammogram
-   |
-   v
-CLAHE (contrast enhancement)
-   |
-   v
-YOLOv8 (find possible lesions)
-   |
-   v
-EfficientNet-B4 (classify each cropped lesion)
-   |
-   v
-Prediction JSON and annotated image
-
-Planned: VCF/MAF reader -> mutation findings -> combined report -> dashboard
+CBIS-DDSM mammogram
+   -> CLAHE contrast enhancement
+   -> YOLOv8s: locate possible lesions (bounding boxes)
+   -> padded lesion crops
+   -> EfficientNet-B4: benign / malignant probability
+   -> JSON and annotated image (inference code implemented; complete demo pending)
 ```
 
-We use CLAHE when preparing the training images and in the prediction pipeline. It's an OpenCV contrast-enhancement method; the settings and code are in [vision/common.py](vision/common.py).
+We chose CBIS-DDSM for imaging and are investigating TCGA-BRCA for genomic variant data. These datasets have no verified patient-to-patient link, so synthetic fusion examples cannot constitute medical verification.
 
-Our initial research proposed YOLOv8x. We used the smaller YOLOv8s in the reported experiments because of GPU limits.
+## What is actually complete?
 
-## Current progress
+- Research into CNNs, mammography, detection, classification, and candidate datasets; combined research document prepared separately.
+- CBIS-DDSM preparation and audit: 3,103 images / 3,567 lesion examples. The saved Colab code resolved 31 overlapping original patient IDs using a test-priority policy and verified patient isolation in the cleaned manifest.
+- Preliminary YOLOv8s detector training: 50 epochs, checkpoint saved. Final-epoch validation mAP@0.5 **0.30094** and recall **0.29630**.
+- Preliminary EfficientNet-B4 classifier training: best validation F1 **0.72679**, AUC **0.83502** at epoch 9; early stopping at epoch 17.
+- Model checkpoints and training logs preserved on Google Drive; saved Colab output verifies both model reloads and nine unit tests.
+- Final standalone test and end-to-end imaging performance **not yet established**. Genetic module and dashboard **not built**.
 
-- Computer vision research and dataset-selection report prepared for Sprint 1.
-- CBIS-DDSM mammograms processed for detection and classification in the earlier project work.
-- YOLOv8s and EfficientNet-B4 training runs reported; results still need checking against saved logs and weights.
-- Four unit tests passed in an earlier [GitHub Actions run](https://github.com/omarrelhamy/ankh-breast-cancer/actions/runs/42236194433).
-- We still need verified sample predictions and a clean evaluation before calling the vision baseline complete.
+These are **validation and training-run results**, not independent clinical performance claims.
 
-The chosen image and genomic datasets (CBIS-DDSM and TCGA-BRCA) do not have a verified patient-level link. For now, any combined example would be a software demonstration with simulated pairing, not clinical genetic confirmation.
+## Important source-version distinction
 
-## Documents
+The saved Colab experiment used an updated pipeline restored from `vision_pipeline_restart.zip` on Drive. GitHub `main` currently contains an **older code version**, including outdated patient split logic and automatic test evaluation in the training scripts. Do not use `main` alone to reconstruct the audited experiment until these versions have been reconciled.
 
-- [Sprint 1 tasks and deliverables](docs/DELIVERABLES.md)
-- [Milestones and next steps](docs/ROADMAP.md)
-- [Latest project notes](PROJECT_STATE.md)
-- [How to run the vision code](vision/README.md)
+**Read the [Drive / GitHub audit](docs/DRIVE_GITHUB_AUDIT_2026-11-09.md) before retraining or preparing results.**
 
-The consolidated Sprint 1 research report is prepared separately as a Word/PDF file. The final binary version has not yet been added here.
+## Where things live
 
-## Running the code
+- [Sprint 1 deliverables](docs/DELIVERABLES.md)
+- [Academic roadmap](docs/ROADMAP.md)
+- [Project state and results](PROJECT_STATE.md)
+- [Vision script usage](vision/README.md) — describes current GitHub source, not the complete archived Colab implementation
+- [Google Drive project root](https://drive.google.com/drive/folders/1C3_0QRCaf-Ko4q_gne2PnN4_OyaK33PN) — notebooks, prepared data archive, audit results, logs, model checkpoints, export ZIP
+- [Original training notebook](https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzPERFxhz4u928)
 
-Use Python 3.11. From the `vision/` folder:
+The repository stores code, documents and tests. Full datasets and trained checkpoint files are retained externally in Drive. Earlier GitHub CI passed four unit tests; the newer Colab code passed nine.
 
-```bash
-python -m pip install -r requirements.txt
-python -m pytest -q tests
-```
+## Next
 
-See [vision/README.md](vision/README.md) for dataset preparation, training and inference commands. GPU training was done separately in Colab, not GitHub Actions.
-
-## Repository folders
-
-| Folder | Purpose |
-| --- | --- |
-| `vision/` | Data preparation, model training, inference and tests |
-| `docs/` | Sprint reports, deliverables and project roadmap |
-| `experiments/` | Training run records |
-| `results/` | Small demonstration outputs |
-| `genomics/`, `combiner/`, `dashboard/` | Planned parts of the application |
-
-We don't store datasets, patient files, credentials or large model checkpoints in GitHub.
-
-**Note:** This is a university research project, not a validated medical device. Before final model evaluation, we need to check the train/test patient split. The training scripts on `main` also still evaluate the test split automatically; [PR #8](https://github.com/omarrelhamy/ankh-breast-cancer/pull/8) contains a proposed fix awaiting testing.
+Reconcile the Colab code with GitHub through a reviewed change, verify annotations and splits, generate genuine combined-model sample predictions, complete final evaluation once, then implement the genomic reader, report combiner and dashboard.
