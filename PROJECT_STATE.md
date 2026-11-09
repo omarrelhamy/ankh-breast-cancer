@@ -1,50 +1,52 @@
-# Project notes
+# Project state — 9 November 2026
 
-Last updated: 9 November 2026
+## Completed or evidenced
 
-## What we've done
+**Research:** Literature/CNN fundamentals and dataset selection documented. Consolidated Sprint 1 report prepared separately.
 
-We selected CBIS-DDSM for mammogram images and TCGA-BRCA as the genomic dataset to investigate. The earlier CBIS-DDSM preparation run reported 3,103 images and 3,567 lesions. The dataset was split for training, validation and testing, but we still need to check for patients appearing in more than one split.
+**Data preparation:** The Colab run processed CBIS-DDSM into **3,103 mammograms and 3,567 lesions** with CLAHE, detector boxes, and classifier crops. The source audit found 31 original train/test overlapping patient IDs; the updated Colab code reassigned 83 rows under a test-priority policy and asserted that the final manifest contains no patient across splits. Final cleaned lesion counts:
 
-The vision code includes:
-- CLAHE preprocessing.
-- YOLOv8 lesion detection.
-- EfficientNet-B4 benign/malignant classification with focal loss.
-- A prediction script that outputs JSON and an annotated image.
+| Split | Benign | Malignant | Total |
+| --- | ---: | ---: | ---: |
+| Train | 1,400 | 975 | 2,375 |
+| Validation | 235 | 170 | 405 |
+| Test | 475 | 312 | 787 |
 
-An earlier GitHub Actions run passed all four existing unit tests: [run 42236194433](https://github.com/omarrelhamy/ankh-breast-cancer/actions/runs/42236194433). These are code tests, not proof of model accuracy.
+Prepared manifest SHA-256: `c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925`. One lesion mask was missing and 80 were resized; visual quality review remains.
 
-## Training results recorded so far
+**Training:** Two preliminary models trained using the clean data:
 
-| Experiment | Reported result |
-| --- | --- |
-| Early YOLOv8s smoke test (3 epochs) | Validation mAP@0.5: 0.189 |
-| Early EfficientNet-B4 smoke test (2 epochs) | F1: 0.585; AUC: 0.648 (test data was used) |
-| Later YOLOv8s run | mAP@0.5: 0.296; recall: 0.301 |
-| Later EfficientNet-B4 run | F1: 0.727; AUC: 0.835; stopped at epoch 17; best checkpoint at epoch 9 |
+| Model | Evidence | Result type |
+| --- | --- | --- |
+| YOLOv8s detector | 50-row results.csv, logs, checkpoints | Epoch 50 **validation** mAP@0.5 0.30094; recall 0.29630 |
+| EfficientNet-B4 classifier | Saved metrics/history, `best.pt`, settings | Best **validation** F1 0.726790; AUC 0.835019; epoch 9 selected; stopped at epoch 17; threshold 0.44 |
 
-The later results came from the project's training updates. We haven't checked the complete saved logs, weights or exact evaluation splits in this repository. We should confirm those before using the numbers as final results. The 85% F1 figure in the specification is a target, not an achieved score.
+The classifier's saved run uses batch 16, LR 0.0001, focal gamma 2, initial backbone freeze 2 epochs, patience 8, and `evaluate_test=false`. The detector run uses YOLOv8s, image size 1024, batch 8, 50 epochs.
 
-## Problems we're working on
+Colab reports **9 passed unit tests** and successfully verified ZIP/model hashes and both checkpoint reloads. Earlier GitHub Actions passed **4 tests** on older code. Both experiments are archived in Drive.
 
-1. **Dataset split:** check patient overlap across the original case files. Some ROI masks were resized during preparation and should be inspected.
-2. **Training evidence:** collect the logs, best checkpoint files, settings and package versions from Colab.
-3. **Evaluation:** use validation data for tuning and keep a final test set separate. [PR #8](https://github.com/omarrelhamy/ankh-breast-cancer/pull/8) proposes changes, but hasn't been tested or merged.
-4. **Sample results:** run the saved models on a few mammograms and export the annotated images and JSON.
-5. **Genomic data:** check what files are accessible from TCGA-BRCA. Public mutation files may be MAF rather than VCF.
+## Not complete
 
-## A few decisions still needed
+- Actual final holdout/test metrics and an evaluated end-to-end YOLO→EfficientNet→JSON+annotated-image demonstration.
+- Full QA of 80 resized masks and final performance analysis.
+- Genomics file-format/access decision (TCGA-BRCA MAF vs VCF), variant parser, fusion logic, clinical substantiation and dashboard.
+- Source reconciliation: GitHub `main` is **not the same** as the updated pipeline ZIP used for Colab training.
+- 85% F1 target: **not achieved on the reported validation result**.
 
-- The client meeting notes focus on malignant/benign classification, while the project specification also mentions segmentation. We need to confirm whether pixel-level segmentation is required.
-- CBIS-DDSM and TCGA-BRCA do not supply a verified paired image/VCF cohort. We can demonstrate integration with clearly simulated combinations, but this does not verify a cancer subtype.
-- We should agree on what the client expects the final genetic verification step to mean.
+## Differences requiring action
 
-## What to do next
+- Older project docs used train 2,475 / val 388 / test 704 lesion examples. **The trained clean manifest uses 2,375 / 405 / 787.**
+- Earlier notes mixed YOLO mAP 0.296 and recall 0.301. The **epoch-50 CSV row** has mAP 0.30094 and recall 0.29630. Best checkpoint metrics require separate verification.
+- Source dataset had patient overlap; Colab corrected it, but `vision/prepare_data.py` on GitHub `main` has not been updated to match.
+- `main` training scripts auto-evaluate the test partition. The actual archived Colab code uses opt-in test evaluation.
+- The saved final evaluation cell has no output, so the completed test is not established.
 
-1. Submit the consolidated Sprint 1 research and dataset-selection report.
-2. Verify dataset splits and saved training runs.
-3. Produce actual sample mammogram predictions for Sprint 1's third deliverable.
-4. Test the evaluation fix and establish a reliable model baseline.
-5. Investigate genomic file access, then begin the parser and integration work.
+See the [full reconciliation and artifact links](docs/DRIVE_GITHUB_AUDIT_2026-11-09.md).
 
-The genomic parser, report combiner and dashboard have not been implemented.
+## Immediate work
+
+1. Reconcile the archived Colab source with a reviewed GitHub branch, verify tests, then merge.
+2. Check resized annotation masks and export/revalidate manifest integrity.
+3. Run real original mammograms with the saved best checkpoints to produce demonstration JPEG+JSON.
+4. Choose confidence and classification thresholds on validation and perform final test **once**.
+5. Begin the genomic data reader after resolving file access and acceptable integration scope.
