@@ -56,3 +56,17 @@ Run in mounted Colab from the pinned repository root (Drive must already be moun
 PYTHONPATH=vision python -c 'from baseline import restore_prepared; m=restore_prepared("/content/drive/MyDrive/Ankh_Grad_Project/prepared_data_clean_v1.zip", "/content/data_clean_v1"); print(m.groupby(["split","label"]).size()); print("images",m.image_uid.nunique())'
 ```
 This audits/restores data only; it does not train or evaluate the holdout.
+
+
+## M2 QA continuation — prepared, not executed in Colab
+- Added vision/imaging_qa.py at commit dc3f09388df7e7b048077adab1b64f5f8cdb5656 on this branch.
+- Local checks actually executed: Python syntax compilation and --help both exit0. No new dependencies installed. Prior 11-test result remains historical to this continuation.
+- Colab/Drive dataset checks have NOT run this turn; no dataset ZIP download retried. No new annotation findings or contact sheets claimed.
+- Script uses existing restore_prepared, recorded manifest hash, exact six class/split counts, 3103 images/3567 lesions, patient isolation and ZIP CRC.
+- Replays original mask selection using existing find_mask, screens expected 80 resized cases, checks source crop exclusions, writes four contact sheets and CSV with heuristic flags plus PENDING human review.
+- Output: original Drive root/reports/imaging_qa_<UTC timestamp>/qa_report.json, QA_REPORT.md, EXECUTION_STATE.md, resized_mask_review.csv, missing_masks.json, excluded_source_rows.json, contact_sheet_01..04.jpg.
+- A fresh output directory prevents overwriting existing reports; original data and checkpoints are read-only.
+- Needs original CBIS-DDSM CSV/JPEG data already present. Resolves original /content/dataset_root.txt when available; otherwise user supplies RAW. No automatic source download.
+- Data QA includes test annotations only for integrity review; no model predictions, metrics, training or final test evaluation.
+- Last command: python -m py_compile vision/imaging_qa.py — exit0.
+- Next action: mount Drive and execute the pinned QA script with --raw pointing to the existing original dataset; review every case/flag and excluded row before closing M2 imaging QA. Full M2 genomics requirement remains deferred.
