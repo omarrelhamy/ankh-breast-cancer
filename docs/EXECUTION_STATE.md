@@ -107,3 +107,22 @@ This audits/restores data only; it does not train or evaluate the holdout.
 - Evidence saved to /content/drive/MyDrive/Ankh_Grad_Project/reports/imaging_qa_session/manifest_verified.json.
 - Original source recovery succeeded through Colab cache at /kaggle/input/cbis-ddsm-breast-cancer-image-dataset. Existing imaging_qa.py now executing; 80-mask QA not yet claimed complete.
 - M3 preparation/checkpoint verification queued in isolated cell; no training or final test evaluation.
+
+
+## M2 imaging engineering QA completed — 13 November 2026
+- Live Colab CPU execution verified prepared ZIP CRC, manifest SHA256, patient isolation, image/file membership, all class/split counts, 3103 mammograms and 3567 lesions.
+- Recovered original source through Colab cache at /kaggle/input/cbis-ddsm-breast-cancer-image-dataset; no prepared-data rebuild.
+- Subprocess QA made no visible progress and was interrupted. Recovered by executing same helper in kernel using runpy, adding progress logging and reusing the session's completed ZIP CRC check. Copied actual executed source alongside evidence; no source data or checkpoints modified. Initial interrupted report retains RUNNING and is superseded by screened report below.
+- Found all 80 resized cases; generated 4 contact sheets and screened all 80 visually for gross mask/box displacement at contact-sheet resolution. No gross displacement apparent. This does not prove anatomical correctness or constitute expert/clinical approval.
+- Initial flags: 19 many-gray-level masks, 61 without heuristic flags. Follow-up of all 19 source masks: near-binary fraction 1.0 (pixels <=10 or >=245), bounding-box IoU 1.0 across thresholds64/127/192. Resolved as harmless gray-level variation for engineering screening, not confirmed corruption.
+- Exactly one original source row2912 lacks usable mask and saved crop; remains excluded as in historical baseline. No dataset rebuilding justified by these checks.
+- Status: IMAGING_ENGINEERING_QA_COMPLETE_WITH_LIMITATIONS. Full M2 academic approval/genomic access remains outside this completed imaging scope.
+- Both original checkpoint hashes independently reverified in mounted Drive: PASS. No new model performance measurements claimed.
+- M3 validation-only plan saved; final_test_enabled=false, training_enabled=false.
+- Original Colab: https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzPERFxhz4u928
+- Drive evidence root: /content/drive/MyDrive/Ankh_Grad_Project/reports/imaging_qa_20261113T161048_521167Z
+- Authoritative outputs: qa_report_screened.json, QA_REPORT_SCREENED.md, EXECUTION_STATE.md, resized_mask_review_screened.csv, flagged_mask_stability.json, missing_masks.json, excluded_source_rows.json, contact_sheet_01.jpg through contact_sheet_04.jpg, imaging_qa_executed.py.
+- Prepared audit/M3 plan: reports/imaging_qa_session/manifest_verified.json and M3_VALIDATION_PLAN.json; mirrored EXECUTION_STATE.md there.
+- Last executed stage: saved screened reports/CSV/actual QA source to Drive; output M2_IMAGING_ENGINEERING_QA_COMPLETE_WITH_LIMITATIONS.
+- Next: use original validation mammogram and existing hash-verified checkpoints to export JSON+annotated image, then separately assess detector, annotated-crop classifier and predicted-crop pipeline on validation only. Freeze settings before requesting explicit final-holdout approval.
+- No training, final holdout evaluation, dependency installation, weight changes or original-path changes performed.
