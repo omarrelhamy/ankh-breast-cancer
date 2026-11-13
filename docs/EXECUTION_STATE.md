@@ -89,3 +89,12 @@ This audits/restores data only; it does not train or evaluate the holdout.
 - Automatic approval review rejected clicking Continue because the OAuth recipient/access can modify Drive files and needs explicit approval beyond saving QA outputs.
 - No dataset QA, mask contact sheets, training, rebuilding, or final holdout evaluation executed this stage.
 - Next: obtain explicit approval for the Google Drive for desktop authorization, finish mounting Drive, then run the pinned existing QA script.
+
+
+## Drive mounted — Colab QA execution started
+- User explicitly approved Google Drive for desktop authorization. Completed OAuth in Cloud Browser; first mount timed out during approval delay, then rerun succeeded.
+- Live output: Mounted at /content/drive; DRIVE_READY True; prepared manifest and original source cache absent in fresh CPU runtime.
+- Added isolated QA-only cells to original Colab. Copied the existing four QA helper source files into /content/ankh_m2_qa without GitHub credentials or dependency installs.
+- Running prepared ZIP CRC and restore_prepared audit; current output: Checking ZIP CRC... Results not yet claimed.
+- Queued original-source recovery with existing kagglehub, followed by existing imaging_qa.py. This retrieves source pixels only; no rebuilding prepared data, model training, or final test evaluation.
+- Next: read actual cell outputs, resolve failures, visually review saved sheets, and save completed results here.
