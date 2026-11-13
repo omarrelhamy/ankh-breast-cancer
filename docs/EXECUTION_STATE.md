@@ -80,3 +80,12 @@ This audits/restores data only; it does not train or evaluate the holdout.
 - Colab/runtime/Drive access is still blocked by authentication; no QA cells executed, no contact sheets produced, no new dataset or model results.
 - Original weights, data and paths remain unchanged. No download retry, training or final test evaluation.
 - Next action: user completes Google authentication in the same Cloud Browser; then run existing pinned imaging_qa.py and review all 80 cases before M2 closure.
+
+
+## Cloud Browser resumed — Drive permission gate
+- Google sign-in verified: original Colab shows the Omar account and notebook.
+- Changed hardware accelerator from T4 to CPU; started only a new isolated QA setup cell.
+- drive.mount reached Google Drive for desktop reauthorization; Drive mount is not verified complete.
+- Automatic approval review rejected clicking Continue because the OAuth recipient/access can modify Drive files and needs explicit approval beyond saving QA outputs.
+- No dataset QA, mask contact sheets, training, rebuilding, or final holdout evaluation executed this stage.
+- Next: obtain explicit approval for the Google Drive for desktop authorization, finish mounting Drive, then run the pinned existing QA script.
