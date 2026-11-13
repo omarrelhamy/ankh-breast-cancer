@@ -98,3 +98,12 @@ This audits/restores data only; it does not train or evaluate the holdout.
 - Running prepared ZIP CRC and restore_prepared audit; current output: Checking ZIP CRC... Results not yet claimed.
 - Queued original-source recovery with existing kagglehub, followed by existing imaging_qa.py. This retrieves source pixels only; no rebuilding prepared data, model training, or final test evaluation.
 - Next: read actual cell outputs, resolve failures, visually review saved sheets, and save completed results here.
+
+
+## Colab prepared dataset verification — PASS
+- Executed on CPU against mounted original Drive ZIP: ZIP CRC PASS; restore_prepared audit PASS.
+- Manifest SHA256 independently reverified: c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925.
+- 3103 unique mammograms / 3567 lesion rows; exact clean counts: train benign1400/malignant975, validation benign235/malignant170, test benign475/malignant312. Patient isolation PASS; existing helper validates image/patient/split mappings and expected file membership.
+- Evidence saved to /content/drive/MyDrive/Ankh_Grad_Project/reports/imaging_qa_session/manifest_verified.json.
+- Original source recovery succeeded through Colab cache at /kaggle/input/cbis-ddsm-breast-cancer-image-dataset. Existing imaging_qa.py now executing; 80-mask QA not yet claimed complete.
+- M3 preparation/checkpoint verification queued in isolated cell; no training or final test evaluation.
