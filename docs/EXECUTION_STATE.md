@@ -1,0 +1,58 @@
+# Execution state — 13 November 2026
+
+## Branch and source
+Remote branch: verify/imaging-baseline-2026-11-13, created from PR #9 head 688b9d3a95f1f24d879cae70a12e651e34e72eb3.
+PR #9 remains open/draft, mergeable; base main 8b30e00554b90ef6fddf7acf516432cd95ec67a1. No merge performed.
+Local verification: /workspace/scratch/949ee4fdb300/ankh-verify; relevant files fetched at the exact head, isolated Git snapshot commit 4747616d8d7f3dfa94fcf01af38eb8013025130f. This is a partial source snapshot, not a full clone.
+Existing /workspace/scratch/2e35c0d87d6a/repo has staged/unstaged work on master; preserved without edits.
+
+## Verified completed
+- Read PROJECT_STATE, ROADMAP, DELIVERABLES, audit, README and AGENTS from PR head.
+- Reviewed PR changed-file list (16 files) and compared archived preprocessing/trainers/pipeline with PR head.
+- PR adds patient/image ambiguity checks, stale-output guards, checkpoint/resume safeguards, validation-only trainers, pipeline class-order/output checks. Historical archive is not byte-identical to PR; behavior parity beyond these reviewed changes is not claimed.
+- Syntax check passed; existing unit suite: 11 passed, one external pytest deprecation warning, 4.52 seconds. Includes tiny CPU synthetic interruption/resume test; no production training or holdout evaluation.
+- Archived code ZIP CRC passed; SHA256 f1889b85b37c9fc664dc02c1941ae88595375dd6d4f1ced6a63264b9d8a4e9f6.
+- Both local saved checkpoint hashes match Drive training_summary.json; detector loads with YOLO and classifier state_dict loads with all keys matched on CPU.
+- M1 completion is documented in existing roadmap; research was not rerun.
+
+## Artifacts (original paths unchanged)
+Root: /content/drive/MyDrive/Ankh_Grad_Project
+- vision_pipeline_restart.zip — Drive ID 1dxGs37flsGRyhrnCjfKq98UYVgYMTDNN; local /workspace/scratch/2e35c0d87d6a/historical.zip.
+- prepared_data_clean_v1.zip — Drive ID 1by61h_fP5vB4nu5uOUo4HY_s_D3KCFLW; listed size 999049545 bytes.
+- detector/yolov8s_baseline_v1/weights/best.pt — local /workspace/scratch/2e35c0d87d6a/detector.pt; SHA256 108b5c818b4d211739309ed3ad386861dabe419cf1eb3216e8ae2b8cbb9e7ec5.
+- classifier/efficientnet_b4_baseline_v1/best.pt — local /workspace/scratch/2e35c0d87d6a/classifier.pt; SHA256 7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa.
+- reports/baseline_v1/training_summary.json — Drive ID 1pqGb33fYSFwHXSylB9gXPHQWPvv3nMJo.
+- reports/baseline_v1/classifier_metrics.json — Drive ID 1j6u2O0tzmhsiXqGXdprWBfUV8oNyp_tG.
+- Original Colab: https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzPERFxhz4u928
+
+## Latest metrics (saved historical validation, not newly evaluated)
+Detector epoch 50: mAP@0.5 0.30094, recall 0.29630; not a verified best-checkpoint assessment.
+Classifier: F1 0.7267904509, AUC 0.8350187735, precision 0.6618357488, recall 0.8058823529, threshold 0.44.
+Saved validation confusion matrix TN165 FP70 FN33 TP137; best epoch9, stopped17 according to history.
+No final holdout or measured end-to-end results available.
+
+## Precise blockers and pending acceptance
+M2 imaging: full prepared ZIP CRC/manifest/content audit cannot run here: Drive fetch returned error413. Expected manifest SHA256 c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925 is historical evidence, NOT independently reverified this turn. Need mounted Colab audit, duplicate/image-label consistency checks and review of 80 resized masks/one missing mask against original JPEG/masks.
+M2 full rubric also requires genomic data access/format confirmation; explicitly deferred by current scope, so do not mark full M2 complete.
+M3: real original validation mammogram to detector to classifier to JSON+annotated image remains unverified; validation error analysis, frozen operating settings and separate detector/crop-classifier/end-to-end final evaluation absent. Existing trainers intentionally have no final-test switch; a separately reviewed evaluation entry point/protocol is required.
+85% F1 target not reached. Do not resume an already early-stopped classifier or stripped detector checkpoint as if interrupted.
+No GPU training or final holdout evaluation without explicit approval.
+
+## Minimal execution plan
+1. In mounted Colab on the pinned PR code, run the read-only dataset restore/audit below; capture full ZIP CRC separately, manifest hash, patient/image isolation and 2375/405/787 lesion counts (3103 unique images).
+2. Review all resized-mask cases against original data; document exclusions/corrections. Do not silently rebuild/replace the saved baseline.
+3. Reload hash-verified models; run one raw validation mammogram to a NEW output directory, then validation-only detector/crop classifier/end-to-end assessment and error review.
+4. Freeze thresholds, matching criteria and report schema; prepare a separate holdout evaluator, then request approval for one final holdout run.
+5. Only propose a controlled new experiment if validation evidence justifies it; request GPU approval first and use new output paths. Genomics implementation deferred.
+
+## Last command and outcome
+CPU verification command compared archive to PR, checked ZIP CRC, loaded YOLO(detector.pt), and loaded classifier state_dict into build_model(pretrained=False): exit0, CRC clean, both reloads successful.
+Unit command: /workspace/scratch/2e35c0d87d6a/.venv/bin/python -m pytest -q vision/tests — 11 passed.
+No checkpoint files modified.
+
+## Next exact command
+Run in mounted Colab from the pinned repository root (Drive must already be mounted):
+```bash
+PYTHONPATH=vision python -c 'from baseline import restore_prepared; m=restore_prepared("/content/drive/MyDrive/Ankh_Grad_Project/prepared_data_clean_v1.zip", "/content/data_clean_v1"); print(m.groupby(["split","label"]).size()); print("images",m.image_uid.nunique())'
+```
+This audits/restores data only; it does not train or evaluate the holdout.
