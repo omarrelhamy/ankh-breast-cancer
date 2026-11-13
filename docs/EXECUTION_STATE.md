@@ -70,3 +70,13 @@ This audits/restores data only; it does not train or evaluate the holdout.
 - Data QA includes test annotations only for integrity review; no model predictions, metrics, training or final test evaluation.
 - Last command: python -m py_compile vision/imaging_qa.py — exit0.
 - Next action: mount Drive and execute the pinned QA script with --raw pointing to the existing original dataset; review every case/flag and excluded row before closing M2 imaging QA. Full M2 genomics requirement remains deferred.
+
+
+
+
+## Cloud Browser execution attempt — 13 November 2026
+- Opened the original Colab in Cloud Browser; redirected to Google sign-in. Selected the existing Omar account through secure browser authentication.
+- Google displayed "Wrong password. Try again or click 'Try another way' for more options." after the secure credential submission.
+- Colab/runtime/Drive access is still blocked by authentication; no QA cells executed, no contact sheets produced, no new dataset or model results.
+- Original weights, data and paths remain unchanged. No download retry, training or final test evaluation.
+- Next action: user completes Google authentication in the same Cloud Browser; then run existing pinned imaging_qa.py and review all 80 cases before M2 closure.
