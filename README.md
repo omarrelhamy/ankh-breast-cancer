@@ -1,57 +1,66 @@
-# Ankh — Breast Cancer Detection and Genomic Validation
+# ANKH — Breast Cancer Imaging and Genomic Evidence Research
 
-UPEI Cairo graduation project, developed for Ankh Bio.
+UPEI Cairo graduation project · Research prototype developed for Ankh Bio
 
 **Team:** Omar Elhamy and Mohamed Rabie  
-**Supervisor:** Dr. Hisham Hussein  
-**Client:** Eng. Paula Kamel
+**University supervisor:** Dr. Hisham Hussein  
+**Client representative:** Eng. Paula Kamel
 
-We're developing a research prototype that finds suspicious areas in mammograms and classifies lesion crops as benign or malignant. A genomic variant reader, combined report, and dashboard are planned. This is **not a clinically validated diagnostic system**.
+ANKH investigates a two-stage mammography pipeline for locating suspicious lesions and estimating their benign/malignant classification. A separate genomic variant interpretation module and combined clinician-facing research dashboard are planned. **ANKH is not a clinically validated diagnostic or screening device.**
 
-## Imaging workflow
+## Project status — 14 November 2026
+
+| Academic milestone | Status |
+| --- | --- |
+| M1 — Literature review and dataset selection | Research report prepared; supervisor submission/acceptance to confirm |
+| M2 — Imaging data preparation and quality assurance | Imaging engineering QA complete; genomic data access deferred |
+| M3 — Imaging model development, comparative study and evaluation | **Technical evaluation complete**; academic report and presentation pending |
+| M4 — Genomic variant interpretation and integration | Not implemented |
+
+## Imaging architecture
 
 ```text
-CBIS-DDSM mammogram
-   -> CLAHE contrast enhancement
-   -> YOLOv8s: locate possible lesions (bounding boxes)
-   -> padded lesion crops
-   -> EfficientNet-B4: benign / malignant probability
-   -> JSON and annotated image
+Original mammogram
+  -> grayscale / CLAHE preprocessing
+  -> YOLOv8s lesion bounding-box proposals
+  -> padded candidate crops
+  -> EfficientNet-B4 malignancy probabilities
+  -> annotated mammogram + structured JSON
 ```
 
-We chose CBIS-DDSM for imaging and are investigating TCGA-BRCA for genomic variant data. These datasets have no verified patient-to-patient link, so synthetic fusion examples cannot constitute medical verification.
+Selected models: **original YOLOv8s + original EfficientNet-B4**. An independently trained ResNet-50 comparator improved annotated-crop classification on validation data but did not provide a meaningful fixed-protocol full-pipeline improvement. The prior five-epoch YOLO fine-tuning trial was also rejected. Model and threshold choices were frozen before the one-time project holdout evaluation.
 
-## What is actually complete?
+## Independent holdout results
 
-- Research into CNNs, mammography, detection, classification, and candidate datasets; combined research document prepared separately.
-- CBIS-DDSM preparation and audit: 3,103 images / 3,567 lesion examples. The saved Colab code resolved 31 overlapping original patient IDs using a test-priority policy and verified patient isolation in the cleaned manifest.
-- Preliminary YOLOv8s detector training: 50 epochs, checkpoint saved. Final-epoch validation mAP@0.5 **0.30094** and recall **0.29630**.
-- Preliminary EfficientNet-B4 classifier training: best validation F1 **0.72679**, AUC **0.83502** at epoch 9; early stopping at epoch 17.
-- Model checkpoints and training logs preserved on Google Drive; saved Colab output verifies both model reloads and nine unit tests.
-- Final standalone test and end-to-end imaging performance **not yet established**. Genetic module and dashboard **not built**.
+Evaluation: 349 patients, 709 mammograms, 787 annotated lesions; patient-isolated project holdout.
 
-These are **validation and training-run results**, not independent clinical performance claims.
+| Component | Evaluation unit | Precision | Recall | F1 | ROC AUC |
+| --- | --- | ---: | ---: | ---: | ---: |
+| YOLOv8s detector | Lesions, confidence 0.05 / IoU 0.5 | 0.1354 | 0.4879 | 0.2120 | N/A |
+| EfficientNet-B4 | 787 ground-truth lesion crops | 0.5835 | 0.8173 | 0.6809 | 0.8059 |
+| Complete imaging pipeline | 709 mammograms | 0.5051 | 0.8311 | 0.6284 | 0.6966 |
 
-## Run the workflow
+Detector mAP@0.5: **0.2722**. The original 0.80/0.85 classifier F1 aspirations were **not met**. Detection recall is especially limited for calcifications; **27 malignant-labeled mammograms had no retained detection**. Negative predictions must not be interpreted as clinical reassurance. This is a project holdout, **not independent external-site clinical validation**.
 
-Open [Ankh Vision Workflow](notebooks/Ankh_Vision_Workflow.ipynb) in Colab. It checks out this private repository,
-mounts the original Drive paths, audits the saved prepared data, and verifies the saved checkpoints before
-loading the models. Training is disabled by default. New experiments and exports use a separate Drive directory.
+See [Milestone 3 results and evidence](docs/M3_RESULTS_AND_EVIDENCE.md) for provenance, full comparisons and frozen configurations. Do not compare crop-level F1 with mammogram-level F1 as if they measure the same task.
 
-The [Drive and GitHub audit](docs/DRIVE_GITHUB_AUDIT_2026-11-09.md) records the historical notebook and
-archive used to train the existing models.
+## Source, research and deliverables
 
-## Where things live
+- [Milestone register and deliverables](docs/DELIVERABLES.md)
+- [Milestone roadmap and pending decisions](docs/ROADMAP.md)
+- [Milestone 3 final results and artifact index](docs/M3_RESULTS_AND_EVIDENCE.md)
+- [Comparative literature review and evaluation protocol](docs/M3_COMPARATIVE_RESEARCH.md)
+- [Verified execution state and hashes](docs/EXECUTION_STATE.md)
+- [Data/Drive source reconciliation](docs/DRIVE_GITHUB_AUDIT_2026-11-09.md)
+- [Vision implementation and tests](vision/README.md)
+- [Colab workflow notebook](notebooks/Ankh_Vision_Workflow.ipynb)
+- [Archived Colab execution notebook](https://colab.research.google.com/drive/1wkQMR3ukyVBwBauTpXqcqb8zSaFkQJh2)
+- [Google Drive project root](https://drive.google.com/drive/folders/1C3_0QRCaf-Ko4q_gne2PnN4_OyaK33PN)
 
-- [Sprint 1 deliverables](docs/DELIVERABLES.md)
-- [Academic roadmap](docs/ROADMAP.md)
-- [Project state and results](PROJECT_STATE.md)
-- [Vision script usage](vision/README.md)
-- [Google Drive project root](https://drive.google.com/drive/folders/1C3_0QRCaf-Ko4q_gne2PnN4_OyaK33PN) — notebooks, prepared data archive, audit results, logs, model checkpoints, export ZIP
-- [Original training notebook](https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzPERFxhz4u928)
+The repository contains source, notebooks, experiment records and document indexes. Large training data, saved checkpoints, evaluation images and prediction files remain in Drive, linked from the evidence index. The Sprint 1 consolidated DOCX/PDF research report is maintained as a separate original deliverable; final Milestone 3 submission files will be linked when created and verified.
 
-The repository stores code, documents and tests. Full datasets and trained checkpoint files are retained externally in Drive. Earlier GitHub CI passed four unit tests; the newer Colab code passed nine.
+## Reproducibility and boundaries
 
-## Next
+The prepared manifest was checked for patient isolation, model weights and frozen evaluator settings were hashed before holdout access, and the single final holdout run's saved metrics and artifact integrity were verified. **Do not rerun or retune using the final holdout to improve scores.** The selected models are frozen for this milestone.
 
-Run the mounted data audit and a raw validation image in Colab. Review the resized masks, freeze the evaluation protocol using validation, then assess the holdout once. Genomics integration follows imaging verification.
+CBIS-DDSM and the proposed TCGA-BRCA genomic data have no verified shared patient identifiers. Future integration must distinguish independent imaging/genomic evidence from patient-matched multimodal clinical validation. Segmentation requirements, genomic data format (VCF/MAF) and the formal F1 acceptance criterion remain questions for the supervisor/client.
