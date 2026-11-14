@@ -145,3 +145,9 @@ Baseline saved-prediction lesion analysis: calc197,F1.682081,AUC.798427,FP36/FN1
 Drive isolated directory: classifier/resnet50_comparison_v1/. Saved error_analysis.json,baseline_errors_by_lesion.csv,experiment_config.json,smoke_compute_estimate.json,EXECUTION_STATE.md. Existing transforms380px/padding/normalization/loss/optimizer reused; historical B4 budget30/patience8 versus new bounded20/patience5 is disclosed. Literature/methods and one-run guard prepared.
 Last command: Colab cell11 invoked guarded comparison_trainer.main(), epochs20,patience5,batch16,lr1e-4,freeze2,seed42. Training launch requested; completion not yet verified.
 Next exact command: inspect cell11 training output; once complete, execute identical405-crop comparison and original-YOLO inference. Do not start a second run.
+
+
+## Comparative training stage — complete
+Exactly ONE ResNet-50 comparison run completed on freeTeslaT4. Early stopping ended at18epochs (cap20,patience5); best training-selected checkpoint was epoch13. Measured training+validation/checkpoint walltime958.6seconds (15.98minutes). Original checkpoints preserved; candidate best.pt and resumable last.pt isolated under classifier/resnet50_comparison_v1/. No second training run authorized.
+Last command: guarded comparison_trainer.main(); output early stopping; Validation complete; RESNET_TRAINING_COMPLETE958.6 18.
+Next exact command: execute queued cell12 validation-only matched classifier/pipeline comparison; do not rerun training.
