@@ -1,53 +1,37 @@
-# Project state — 9 November 2026
+# ANKH — Project state
 
-## Completed or evidenced
+**Recorded:** 14 November 2026  
+**Current milestone:** M3 imaging — technical evaluation completed; academic report/presentation and supervisor review pending.
 
-**Research:** Literature/CNN fundamentals and dataset selection documented. Consolidated Sprint 1 report prepared separately.
+## Verified imaging status
 
-**Data preparation:** The Colab run processed CBIS-DDSM into **3,103 mammograms and 3,567 lesions** with CLAHE, detector boxes, and classifier crops. The source audit found 31 original train/test overlapping patient IDs; the updated Colab code reassigned 83 rows under a test-priority policy and asserted that the final manifest contains no patient across splits. Final cleaned lesion counts:
+- **M1:** Computer vision and dataset-selection literature review prepared as a separate Sprint 1 report.
+- **M2:** CBIS-DDSM prepared as 3,103 mammograms and 3,567 lesion instances. Patient split overlaps corrected, cleaned manifest hashed, 80 resized-mask cases screened (one unusable mask excluded).
+- **M3:** Original YOLOv8s and EfficientNet-B4 trained and evaluated. ResNet-50 comparator trained and archived. One detector fine-tuning candidate rejected. Model checkpoints and evaluation settings frozen before one independent holdout run.
+- **M4:** VCF/MAF interpretation, matched-data investigation, evidence integration and dashboard are not yet implemented.
 
-| Split | Benign | Malignant | Total |
-| --- | ---: | ---: | ---: |
-| Train | 1,400 | 975 | 2,375 |
-| Validation | 235 | 170 | 405 |
-| Test | 475 | 312 | 787 |
+## Frozen M3 test results
 
-Prepared manifest SHA-256: `c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925`. One lesion mask was missing and 80 were resized; visual quality review remains.
+Holdout: 349 patients / 709 mammograms / 787 lesions.
 
-**Training:** Two preliminary models trained using the clean data:
+| Component | Precision | Recall | F1 | AUC |
+| --- | ---: | ---: | ---: | ---: |
+| Detector at confidence 0.05 / IoU 0.5 | 0.1354 | 0.4879 | 0.2120 | N/A |
+| Classifier, annotated crops at threshold 0.44 | 0.5835 | 0.8173 | 0.6809 | 0.8059 |
+| Full mammogram pipeline at classifier threshold 0.36 | 0.5051 | 0.8311 | 0.6284 | 0.6966 |
 
-| Model | Evidence | Result type |
-| --- | --- | --- |
-| YOLOv8s detector | 50-row results.csv, logs, checkpoints | Epoch 50 **validation** mAP@0.5 0.30094; recall 0.29630 |
-| EfficientNet-B4 classifier | Saved metrics/history, `best.pt`, settings | Best **validation** F1 0.726790; AUC 0.835019; epoch 9 selected; stopped at epoch 17; threshold 0.44 |
+Detector mAP@0.5: 0.2722. Historical validation classifier F1: 0.7268; historical calibrated validation pipeline F1: 0.6449. Final test F1 goals of 0.80/0.85 not met.
 
-The classifier's saved run uses batch 16, LR 0.0001, focal gamma 2, initial backbone freeze 2 epochs, patience 8, and `evaluate_test=false`. The detector run uses YOLOv8s, image size 1024, batch 8, 50 epochs.
+**Key limitations:** missed calcifications, low fixed-threshold detector precision, unmatched boxes, and 27 malignant-labeled mammograms with no retained detection. This is a university research prototype, **not** a clinically validated screening device.
 
-Colab reports **9 passed unit tests** and successfully verified ZIP/model hashes and both checkpoint reloads. Earlier GitHub Actions passed **4 tests** on older code. Both experiments are archived in Drive.
+## Evidence and next submission work
 
-## Not complete
+- [Complete M3 metrics, figures, configuration hashes and links](docs/M3_RESULTS_AND_EVIDENCE.md)
+- [Verified technical execution record](docs/EXECUTION_STATE.md)
+- [Comparative literature and methods](docs/M3_COMPARATIVE_RESEARCH.md)
+- [Milestone register](docs/DELIVERABLES.md)
+- [Academic roadmap / supervisor decisions](docs/ROADMAP.md)
 
-- Actual final holdout/test metrics and an evaluated end-to-end YOLO→EfficientNet→JSON+annotated-image demonstration.
-- Full QA of 80 resized masks and final performance analysis.
-- Genomics file-format/access decision (TCGA-BRCA MAF vs VCF), variant parser, fusion logic, clinical substantiation and dashboard.
-- 85% F1 target: **not achieved on the reported validation result**.
+**Next:** Write the Milestone 3 final academic report, create the presentation and defense notes, then obtain supervisor review. Do not rerun holdout, tune on test outcomes or restart training under this milestone. GitHub document updates are not a claim of supervisor acceptance.
 
-## Synchronization
-
-PR #9 reconciles the archived preprocessing and trainer code and introduces a GitHub-backed Colab notebook.
-Both Drive `best.pt` downloads matched the original SHA-256 fingerprints and loaded with the updated
-pipeline on CPU. The historical Colab result establishes the original manifest hash and split checks.
-The mounted Colab audit is the independent check against the current full prepared ZIP.
-
-The training scripts use validation for model selection and expose no test-evaluation switch. A separate
-frozen final-test protocol remains open. The original notebook's final evaluation cell has no saved output.
-
-See the [full reconciliation and artifact links](docs/DRIVE_GITHUB_AUDIT_2026-11-09.md).
-
-## Immediate work
-
-1. Run steps 5–7 and 11 of the replacement notebook with the mounted prepared ZIP and original CBIS-DDSM JPEGs.
-2. Check resized annotation masks and export/revalidate manifest integrity.
-3. Run real original mammograms with the saved best checkpoints to produce demonstration JPEG+JSON.
-4. Choose confidence and classification thresholds on validation and perform final test **once**.
-5. Begin the genomic data reader after resolving file access and acceptable integration scope.
+**Genomic phase:** no verified patient linkage exists between current CBIS-DDSM images and proposed TCGA-BRCA variant records. The next phase must begin with accessible variant data, explicit evidence semantics and scope approval.
