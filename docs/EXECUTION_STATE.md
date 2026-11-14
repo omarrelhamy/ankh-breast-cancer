@@ -73,22 +73,66 @@ Colab finalization wrote updated summary, error analysis and bounded experiment 
 Output: M3 VALIDATION COMPLETE — 355 mammograms /405 crops;355 JSON predictions;16 annotated examples; plots/reports saved.
 Final checkpoint hashes and artifact counts passed.
 
+## Controlled detector trial — completed, original retained
+User explicitly approved exactly ONE five-epoch detector fine-tuning experiment.
+GPU: Tesla T4. Training call including its final validation: **440.1 seconds**. Five result rows verified. Best validation mAP50-95 checkpoint: **trial epoch4**; fifth-epoch last checkpoint also preserved.
+Initialization: original best YOLOv8s checkpoint, fresh AdamW optimizer, resume=false. LR0.0002,batch8,imgsz1024,seed42,patience0. Explicit historical augmentations preserved. Full actual settings in args.yaml (including Ultralytics defaults: warmup_epochs3,warmup_bias_lr0.1,lrf0.01; mosaic closed at start for this short trial).
+Runtime YAML contained train and val only.2039 training images/355 validation images. Only saved training detector members restored; no rebuilding, QA rerun, classifier training or final-test image/crop access.
+
+### Matched detector validation
+Both original and candidate freshly evaluated with identical data,splitval,imgsz1024,batch8,conf0.001,workers0,Ultralytics8.4.203.
+| Metric | Original | Candidate |
+|---|---:|---:|
+| Precision |0.4332122556|0.4680715932|
+| Recall |0.2987654321|0.2765432099|
+| mAP50 |0.2956451956|0.2945754465|
+| mAP50-95 |0.1246589745|0.1199739661|
+
+### Unchanged-classifier pipeline
+Same355 original validation mammograms. Original baseline predictions reused at identical inference settings; candidate predictions freshly generated. Classifier checkpoint and weights unchanged; no candidate-specific threshold selection.
+| Fixed operating point | Metric | Original | Candidate |
+|---|---|---:|---:|
+| Detector0.01/classifier0.44 | F1 |0.6289308176|0.6169772257|
+| Same | Precision |0.4777070064|0.4656250000|
+| Same | Recall |0.9202453988|0.9141104294|
+| Same | FP / FN |164 /13|171 /14|
+| Detector0.05/classifier0.36 | F1 |0.6448598131|0.6000000000|
+| Same | Precision |0.5207547170|0.4902723735|
+| Same | Recall |0.8466257669|0.7730061350|
+| Same | AUC |0.7085410276|0.6720187883|
+| Same | TN / FP / FN / TP |65 /127 /25 /138|61 /131 /37 /126|
+
+Selection criteria saved before candidate evaluation: fixed-calibrated pipeline F1 gain≥0.01, no FP increase, recall drop≤0.02 and detector mAP50 must not fall. Candidate failed. Pipeline performance regressed at both unchanged operating points despite higher detector precision. **Selected model: ORIGINAL BASELINE.**
+This is one validation experiment, not statistical/clinical validation. Classifier F10.72679 and85% target status are unchanged.
+
+### Trial artifacts and checkpoint hashes
+Drive run: **/content/drive/MyDrive/Ankh_Grad_Project/detector/yolov8s_lr2e4_trial_v2/**
+- args.yaml,results.csv,results.png,training/validation plots,weights/best.pt,weights/last.pt.
+- comparison/comparison.json,baseline_vs_candidate.csv,baseline_vs_candidate.png,TRIAL_REPORT.md,EXECUTION_STATE.md,selected_model.json.
+- comparison/baseline/ and comparison/candidate/: matched Ultralytics validation metrics/plots.
+- comparison/candidate_predictions/*.json (355); candidate_predictions.json; examples/candidate_01.jpg through08.jpg.
+- comparison/training.log and execution_claim.json.
+- Original training log: reports/detector_trial_v2_training.log; single-execution guard: reports/detector_trial_v2_execution_claim.json.
+- Training/comparison code and outputs preserved in existing Colab notebook: https://colab.research.google.com/drive/1wkQMR3ukyVBwBauTpXqcqb8zSaFkQJh2
+
+SHA256:
+- Original detector unchanged:108b5c818b4d211739309ed3ad386861dabe419cf1eb3216e8ae2b8cbb9e7ec5
+- Original classifier unchanged:7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa
+- Candidate best:a171b836606c6d9dc265d138b37a37e53cb4734bc2fb265f9cdb0dff4ee1b95a
+- Candidate last:5ba43e136838c7418f98cb4a554b5503736f827e1be48393599b81a0e6e3aa70
+
+Original checkpoint hashes reverified after all execution; no original checkpoint overwritten. Candidate kept only as experiment evidence, not promoted.
+
+## Last command / outcome
+Finalization saved comparison CSV/plot/report, selection record and hashes; verified exactly5 epochs and355 candidate inference records.
+Output: TRIAL_COMPLETE; BEST_TRIAL_EPOCH4; SELECTED original_baseline; original hashes unchanged; no further training authorized.
+Fixed the report's initial duration field:440.1seconds is measured training call;653.65seconds is training plus matched comparison/inference.
+
 ## Pending / next exact action
-M3 validation-only baseline and real inference are complete.85% classifier target and final holdout evaluation are NOT complete. Genomics deferred.
-Next: review saved detector trial proposal and obtain explicit GPU training approval before implementation/execution.
-Exact cheap inspection in mounted Colab:
+**STOP: single-trial authorization exhausted.** No more training or final-test evaluation is authorized.
+Keep original YOLOv8s + original EfficientNet-B4 baseline. Review saved failure/localization evidence before proposing any separate intervention; do not automatically increase epochs.
+Exact cheap inspection:
 ```python
-print((Path("/content/drive/MyDrive/Ankh_Grad_Project/evaluation/m3_validation_20261114T021250Z") / "IMPROVEMENT_EXPERIMENT_PROPOSAL.json").read_text())
+print((Path("/content/drive/MyDrive/Ankh_Grad_Project/detector/yolov8s_lr2e4_trial_v2/comparison") / "TRIAL_REPORT.md").read_text())
 ```
-Do not run original notebook's final-test cell or resume either completed historical training run.
-
-
-## Approved detector trial — running
-User approved exactly ONE five-epoch detector fine-tuning trial on14 November2026.
-- Existing T4 session reused; proposal read from saved M3 output. Original checkpoint hashes checked. Target directory did not exist.
-- Restored only saved detector train images/labels; validation files reused. Runtime YAML contains train and val only, no test entry.2039 train/355 validation images.
-- Launched from original best.pt with a fresh optimizer (resume=false), epochs5, AdamW lr0.0002, batch8,imgsz1024,seed42 and historical explicit augmentations. No classifier training.
-- Isolated run: detector/yolov8s_lr2e4_trial_v2. Guard claim: reports/detector_trial_v2_execution_claim.json. Training log: reports/detector_trial_v2_training.log.
-- Validation comparison queued: original/candidate same data, splitval,imgsz1024,batch8,conf0.001,workers0. Fixed-classifier pipeline compares same original validation images at fixed (.01,.44) and (.05,.36) operating points; no candidate-specific retuning.
-- Selection criteria written before evaluating candidate: at least1 percentage-point pipeline F1 gain at fixed calibrated settings, no FP increase, recall drop≤.02 and detector mAP50 must not fall. Otherwise keep original.
-- Current status: GPU training started; no candidate results or improvement claimed yet. Stop after this trial.
+Genomics and final holdout remain deferred. No performance improvement fabricated.
