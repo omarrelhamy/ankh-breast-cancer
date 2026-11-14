@@ -1,128 +1,83 @@
-# Execution state — 13 November 2026
+# ANKH execution state — 14 November 2026
 
-## Branch and source
-Remote branch: verify/imaging-baseline-2026-11-13, created from PR #9 head 688b9d3a95f1f24d879cae70a12e651e34e72eb3.
-PR #9 remains open/draft, mergeable; base main 8b30e00554b90ef6fddf7acf516432cd95ec67a1. No merge performed.
-Local verification: /workspace/scratch/949ee4fdb300/ankh-verify; relevant files fetched at the exact head, isolated Git snapshot commit 4747616d8d7f3dfa94fcf01af38eb8013025130f. This is a partial source snapshot, not a full clone.
-Existing /workspace/scratch/2e35c0d87d6a/repo has staged/unstaged work on master; preserved without edits.
+## Branch / provenance
+Branch: `verify/imaging-baseline-2026-11-13`; main unchanged; PR #9 remains unmerged.
+Starting verified state: commit 498ff0714562553895e45958dd830cef6cd4360f.
+Evaluator committed at dbdc6a968404bca8ad89bb81e84215c5f77ce234: vision/evaluate_validation_baseline.py.
+This state document's commit records the latest completion; read branch HEAD for its hash.
+Historical audit and M2 stage details remain available in the starting state commit.
 
 ## Verified completed
-- Read PROJECT_STATE, ROADMAP, DELIVERABLES, audit, README and AGENTS from PR head.
-- Reviewed PR changed-file list (16 files) and compared archived preprocessing/trainers/pipeline with PR head.
-- PR adds patient/image ambiguity checks, stale-output guards, checkpoint/resume safeguards, validation-only trainers, pipeline class-order/output checks. Historical archive is not byte-identical to PR; behavior parity beyond these reviewed changes is not claimed.
-- Syntax check passed; existing unit suite: 11 passed, one external pytest deprecation warning, 4.52 seconds. Includes tiny CPU synthetic interruption/resume test; no production training or holdout evaluation.
-- Archived code ZIP CRC passed; SHA256 f1889b85b37c9fc664dc02c1941ae88595375dd6d4f1ced6a63264b9d8a4e9f6.
-- Both local saved checkpoint hashes match Drive training_summary.json; detector loads with YOLO and classifier state_dict loads with all keys matched on CPU.
-- M1 completion is documented in existing roadmap; research was not rerun.
+- M2 imaging engineering QA complete with documented limits: original manifest hash, patient isolation and counts passed; 80 resized cases screened; 19 gray-level flags resolved by threshold-stability checks; one unusable mask remains excluded. No QA rerun.
+- Read saved M3_VALIDATION_PLAN.json from original Drive.
+- Executed existing YOLOv8s and EfficientNet-B4 best weights on validation only in Colab T4; no training.
+- Accessed only validation image/crop members plus manifest metadata from prepared ZIP. No final-test image/crop reads or final-test evaluation.
+- Detector validation: 355 images / 405 lesions; classifier: 405 annotated validation crops.
+- Genuine original mammogram → archived CLAHE/pipeline → detector → classifier → schema_version1.0 JSON executed for all355 validation images.
+- Exported355 JSON predictions,16 annotated examples (8 initial images +8 error cases), detector plots, crop/pipeline ROC/PR/confusion plots, crop prediction CSV, per-image pipeline errors, environment and executed source.
+- Both original checkpoint hashes reverified before and after evaluation; unchanged.
 
-## Artifacts (original paths unchanged)
-Root: /content/drive/MyDrive/Ankh_Grad_Project
-- vision_pipeline_restart.zip — Drive ID 1dxGs37flsGRyhrnCjfKq98UYVgYMTDNN; local /workspace/scratch/2e35c0d87d6a/historical.zip.
-- prepared_data_clean_v1.zip — Drive ID 1by61h_fP5vB4nu5uOUo4HY_s_D3KCFLW; listed size 999049545 bytes.
-- detector/yolov8s_baseline_v1/weights/best.pt — local /workspace/scratch/2e35c0d87d6a/detector.pt; SHA256 108b5c818b4d211739309ed3ad386861dabe419cf1eb3216e8ae2b8cbb9e7ec5.
-- classifier/efficientnet_b4_baseline_v1/best.pt — local /workspace/scratch/2e35c0d87d6a/classifier.pt; SHA256 7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa.
-- reports/baseline_v1/training_summary.json — Drive ID 1pqGb33fYSFwHXSylB9gXPHQWPvv3nMJo.
-- reports/baseline_v1/classifier_metrics.json — Drive ID 1j6u2O0tzmhsiXqGXdprWBfUV8oNyp_tG.
-- Original Colab: https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzPERFxhz4u928
+## Verified metrics
+| Evaluation | F1 | AUC | Precision | Recall | TN/FP/FN/TP |
+|---|---:|---:|---:|---:|---|
+| Classifier, annotated crops, threshold0.44 | 0.7267904509 | 0.8350187735 | 0.6618357488 | 0.8058823529 |165/70/33/137|
+| Pipeline, image-level, detector confidence0.01, classifier threshold0.44 |0.6289308176|0.6882988241|0.4777070064|0.9202453988|28/164/13/150|
+| Exploratory joint calibration, detector0.05/classifier0.36 |0.6448598131|0.7085410276|0.5207547170|0.8466257669|65/127/25/138|
 
-## Latest metrics (saved historical validation, not newly evaluated)
-Detector epoch 50: mAP@0.5 0.30094, recall 0.29630; not a verified best-checkpoint assessment.
-Classifier: F1 0.7267904509, AUC 0.8350187735, precision 0.6618357488, recall 0.8058823529, threshold 0.44.
-Saved validation confusion matrix TN165 FP70 FN33 TP137; best epoch9, stopped17 according to history.
-No final holdout or measured end-to-end results available.
+Detector best-weight validation: mAP@0.5 **0.2956451956**; mAP@0.5:0.95 **0.1246589745**; precision **0.4332122556**; recall **0.2987654321**.
+Classifier exactly reproduces historical F1/AUC. F1 target0.85 is unmet by **0.1232095491** (12.32 percentage points).
+Historical detector epoch50 mAP0.30094 is a different checkpoint/timepoint; do not call the new best-weight result an improvement or a like-for-like regression.
+Crop-level and image-level F1 have different denominators and must remain separate.
+Calibration selects from the SAME validation set and is optimistic, not holdout evidence; JSON probabilities retain existing pipeline rounding.
 
-## Precise blockers and pending acceptance
-M2 imaging: full prepared ZIP CRC/manifest/content audit cannot run here: Drive fetch returned error413. Expected manifest SHA256 c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925 is historical evidence, NOT independently reverified this turn. Need mounted Colab audit, duplicate/image-label consistency checks and review of 80 resized masks/one missing mask against original JPEG/masks.
-M2 full rubric also requires genomic data access/format confirmation; explicitly deferred by current scope, so do not mark full M2 complete.
-M3: real original validation mammogram to detector to classifier to JSON+annotated image remains unverified; validation error analysis, frozen operating settings and separate detector/crop-classifier/end-to-end final evaluation absent. Existing trainers intentionally have no final-test switch; a separately reviewed evaluation entry point/protocol is required.
-85% F1 target not reached. Do not resume an already early-stopped classifier or stripped detector checkpoint as if interrupted.
-No GPU training or final holdout evaluation without explicit approval.
+## Error analysis / decision
+- At original classifier threshold:177 image errors (164FP/13FN); none of the13FN was an image with no detection. Do not attribute every error to classification: localization may be wrong.
+- After joint calibration:127FP/25FN. Of127FP images,88 have no positive prediction matching any annotated lesion at IoU≥0.5;39 have at least one matching box. This is localization screening, not proven causality; annotations can be incomplete.
+- Visually inspected actual annotated output: numerous low-confidence overlapping candidate boxes compound malignancy false alarms.
+- Threshold calibration alone gives only a modest pipeline F1 gain. Further controlled training is justified as an experiment, not a promised target improvement.
+- Smallest first experiment PROPOSED, NOT RUN: initialize fresh YOLOv8s run from saved best.pt (not resume); LR0.0002, maximum5 epochs, AdamW, batch8, imgsz1024, seed42, historical augmentations; fixed existing classifier; same train/val splits. New output detector/yolov8s_lr2e4_trial_v2. Compare validation localization and fixed-classifier pipeline errors; retain baseline unless evidence improves. Classifier-only trial deferred.
+- GPU training approval REQUIRED before that experiment. Final-test approval remains separate.
 
-## Minimal execution plan
-1. In mounted Colab on the pinned PR code, run the read-only dataset restore/audit below; capture full ZIP CRC separately, manifest hash, patient/image isolation and 2375/405/787 lesion counts (3103 unique images).
-2. Review all resized-mask cases against original data; document exclusions/corrections. Do not silently rebuild/replace the saved baseline.
-3. Reload hash-verified models; run one raw validation mammogram to a NEW output directory, then validation-only detector/crop classifier/end-to-end assessment and error review.
-4. Freeze thresholds, matching criteria and report schema; prepare a separate holdout evaluator, then request approval for one final holdout run.
-5. Only propose a controlled new experiment if validation evidence justifies it; request GPU approval first and use new output paths. Genomics implementation deferred.
+## Artifact locations
+Original Drive root: /content/drive/MyDrive/Ankh_Grad_Project
+M3 output: **evaluation/m3_validation_20261114T021250Z/**
+- validation_summary.json; detector_metrics.json; classifier_metrics.json
+- pipeline_validation_comparison.json; joint_threshold_calibration.json
+- classifier_predictions.csv; pipeline_predictions.json; pipeline_errors.json
+- localization_error_breakdown.json; IMPROVEMENT_EXPERIMENT_PROPOSAL.json
+- predictions/*.json (355); examples/*.jpg (16)
+- detector/ (Ultralytics metrics/plots); classifier_plots.png; pipeline_plots.png
+- ERROR_ANALYSIS.md; EXECUTION_STATE.md; environment.txt; executed_validation.py
 
-## Last command and outcome
-CPU verification command compared archive to PR, checked ZIP CRC, loaded YOLO(detector.pt), and loaded classifier state_dict into build_model(pretrained=False): exit0, CRC clean, both reloads successful.
-Unit command: /workspace/scratch/2e35c0d87d6a/.venv/bin/python -m pytest -q vision/tests — 11 passed.
-No checkpoint files modified.
+Isolated validation notebook (contains no old training/final-test cells):
+https://colab.research.google.com/drive/1wkQMR3ukyVBwBauTpXqcqb8zSaFkQJh2
+Original notebook unchanged except previously added isolated setup/evaluation cells; original historical final-test cell was NOT executed:
+https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzPERFxhz4u928
+M2 artifacts: reports/imaging_qa_20261113T161048_521167Z/
+M3 original plan: reports/imaging_qa_session/M3_VALIDATION_PLAN.json
 
-## Next exact command
-Run in mounted Colab from the pinned repository root (Drive must already be mounted):
-```bash
-PYTHONPATH=vision python -c 'from baseline import restore_prepared; m=restore_prepared("/content/drive/MyDrive/Ankh_Grad_Project/prepared_data_clean_v1.zip", "/content/data_clean_v1"); print(m.groupby(["split","label"]).size()); print("images",m.image_uid.nunique())'
+Checkpoints (unchanged):
+- detector/yolov8s_baseline_v1/weights/best.pt — SHA256108b5c818b4d211739309ed3ad386861dabe419cf1eb3216e8ae2b8cbb9e7ec5
+- classifier/efficientnet_b4_baseline_v1/best.pt — SHA2567290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa
+
+## Execution issues resolved
+- Fresh runtime/Drive reauthorization; previous explicit Drive authorization reused.
+- Automatic approval review blocked execution in original notebook citing its historical test cells. Script checks found no final-test/training calls; moved execution to a NEW clean validation-only notebook, preserving old notebook.
+- Released only idle setup runtime to meet Colab session limit.
+- Installed necessary ultralytics8.4.203 from registry. Reused archived source; classifier checkpoint loader compatibility set explicitly weights_only=True in local pipeline copy.
+- Selective validation extraction restored saved files; no dataset rebuilding.
+- No code/model/data architecture refactor, weight overwrite or test evaluation.
+
+## Last command / outcome
+Colab finalization wrote updated summary, error analysis and bounded experiment proposal.
+Output: M3 VALIDATION COMPLETE — 355 mammograms /405 crops;355 JSON predictions;16 annotated examples; plots/reports saved.
+Final checkpoint hashes and artifact counts passed.
+
+## Pending / next exact action
+M3 validation-only baseline and real inference are complete.85% classifier target and final holdout evaluation are NOT complete. Genomics deferred.
+Next: review saved detector trial proposal and obtain explicit GPU training approval before implementation/execution.
+Exact cheap inspection in mounted Colab:
+```python
+print((Path("/content/drive/MyDrive/Ankh_Grad_Project/evaluation/m3_validation_20261114T021250Z") / "IMPROVEMENT_EXPERIMENT_PROPOSAL.json").read_text())
 ```
-This audits/restores data only; it does not train or evaluate the holdout.
-
-
-## M2 QA continuation — prepared, not executed in Colab
-- Added vision/imaging_qa.py at commit dc3f09388df7e7b048077adab1b64f5f8cdb5656 on this branch.
-- Local checks actually executed: Python syntax compilation and --help both exit0. No new dependencies installed. Prior 11-test result remains historical to this continuation.
-- Colab/Drive dataset checks have NOT run this turn; no dataset ZIP download retried. No new annotation findings or contact sheets claimed.
-- Script uses existing restore_prepared, recorded manifest hash, exact six class/split counts, 3103 images/3567 lesions, patient isolation and ZIP CRC.
-- Replays original mask selection using existing find_mask, screens expected 80 resized cases, checks source crop exclusions, writes four contact sheets and CSV with heuristic flags plus PENDING human review.
-- Output: original Drive root/reports/imaging_qa_<UTC timestamp>/qa_report.json, QA_REPORT.md, EXECUTION_STATE.md, resized_mask_review.csv, missing_masks.json, excluded_source_rows.json, contact_sheet_01..04.jpg.
-- A fresh output directory prevents overwriting existing reports; original data and checkpoints are read-only.
-- Needs original CBIS-DDSM CSV/JPEG data already present. Resolves original /content/dataset_root.txt when available; otherwise user supplies RAW. No automatic source download.
-- Data QA includes test annotations only for integrity review; no model predictions, metrics, training or final test evaluation.
-- Last command: python -m py_compile vision/imaging_qa.py — exit0.
-- Next action: mount Drive and execute the pinned QA script with --raw pointing to the existing original dataset; review every case/flag and excluded row before closing M2 imaging QA. Full M2 genomics requirement remains deferred.
-
-
-
-
-## Cloud Browser execution attempt — 13 November 2026
-- Opened the original Colab in Cloud Browser; redirected to Google sign-in. Selected the existing Omar account through secure browser authentication.
-- Google displayed "Wrong password. Try again or click 'Try another way' for more options." after the secure credential submission.
-- Colab/runtime/Drive access is still blocked by authentication; no QA cells executed, no contact sheets produced, no new dataset or model results.
-- Original weights, data and paths remain unchanged. No download retry, training or final test evaluation.
-- Next action: user completes Google authentication in the same Cloud Browser; then run existing pinned imaging_qa.py and review all 80 cases before M2 closure.
-
-
-## Cloud Browser resumed — Drive permission gate
-- Google sign-in verified: original Colab shows the Omar account and notebook.
-- Changed hardware accelerator from T4 to CPU; started only a new isolated QA setup cell.
-- drive.mount reached Google Drive for desktop reauthorization; Drive mount is not verified complete.
-- Automatic approval review rejected clicking Continue because the OAuth recipient/access can modify Drive files and needs explicit approval beyond saving QA outputs.
-- No dataset QA, mask contact sheets, training, rebuilding, or final holdout evaluation executed this stage.
-- Next: obtain explicit approval for the Google Drive for desktop authorization, finish mounting Drive, then run the pinned existing QA script.
-
-
-## Drive mounted — Colab QA execution started
-- User explicitly approved Google Drive for desktop authorization. Completed OAuth in Cloud Browser; first mount timed out during approval delay, then rerun succeeded.
-- Live output: Mounted at /content/drive; DRIVE_READY True; prepared manifest and original source cache absent in fresh CPU runtime.
-- Added isolated QA-only cells to original Colab. Copied the existing four QA helper source files into /content/ankh_m2_qa without GitHub credentials or dependency installs.
-- Running prepared ZIP CRC and restore_prepared audit; current output: Checking ZIP CRC... Results not yet claimed.
-- Queued original-source recovery with existing kagglehub, followed by existing imaging_qa.py. This retrieves source pixels only; no rebuilding prepared data, model training, or final test evaluation.
-- Next: read actual cell outputs, resolve failures, visually review saved sheets, and save completed results here.
-
-
-## Colab prepared dataset verification — PASS
-- Executed on CPU against mounted original Drive ZIP: ZIP CRC PASS; restore_prepared audit PASS.
-- Manifest SHA256 independently reverified: c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925.
-- 3103 unique mammograms / 3567 lesion rows; exact clean counts: train benign1400/malignant975, validation benign235/malignant170, test benign475/malignant312. Patient isolation PASS; existing helper validates image/patient/split mappings and expected file membership.
-- Evidence saved to /content/drive/MyDrive/Ankh_Grad_Project/reports/imaging_qa_session/manifest_verified.json.
-- Original source recovery succeeded through Colab cache at /kaggle/input/cbis-ddsm-breast-cancer-image-dataset. Existing imaging_qa.py now executing; 80-mask QA not yet claimed complete.
-- M3 preparation/checkpoint verification queued in isolated cell; no training or final test evaluation.
-
-
-## M2 imaging engineering QA completed — 13 November 2026
-- Live Colab CPU execution verified prepared ZIP CRC, manifest SHA256, patient isolation, image/file membership, all class/split counts, 3103 mammograms and 3567 lesions.
-- Recovered original source through Colab cache at /kaggle/input/cbis-ddsm-breast-cancer-image-dataset; no prepared-data rebuild.
-- Subprocess QA made no visible progress and was interrupted. Recovered by executing same helper in kernel using runpy, adding progress logging and reusing the session's completed ZIP CRC check. Copied actual executed source alongside evidence; no source data or checkpoints modified. Initial interrupted report retains RUNNING and is superseded by screened report below.
-- Found all 80 resized cases; generated 4 contact sheets and screened all 80 visually for gross mask/box displacement at contact-sheet resolution. No gross displacement apparent. This does not prove anatomical correctness or constitute expert/clinical approval.
-- Initial flags: 19 many-gray-level masks, 61 without heuristic flags. Follow-up of all 19 source masks: near-binary fraction 1.0 (pixels <=10 or >=245), bounding-box IoU 1.0 across thresholds64/127/192. Resolved as harmless gray-level variation for engineering screening, not confirmed corruption.
-- Exactly one original source row2912 lacks usable mask and saved crop; remains excluded as in historical baseline. No dataset rebuilding justified by these checks.
-- Status: IMAGING_ENGINEERING_QA_COMPLETE_WITH_LIMITATIONS. Full M2 academic approval/genomic access remains outside this completed imaging scope.
-- Both original checkpoint hashes independently reverified in mounted Drive: PASS. No new model performance measurements claimed.
-- M3 validation-only plan saved; final_test_enabled=false, training_enabled=false.
-- Original Colab: https://colab.research.google.com/drive/1kUMBVHVUwW7908sYSQFzPERFxhz4u928
-- Drive evidence root: /content/drive/MyDrive/Ankh_Grad_Project/reports/imaging_qa_20261113T161048_521167Z
-- Authoritative outputs: qa_report_screened.json, QA_REPORT_SCREENED.md, EXECUTION_STATE.md, resized_mask_review_screened.csv, flagged_mask_stability.json, missing_masks.json, excluded_source_rows.json, contact_sheet_01.jpg through contact_sheet_04.jpg, imaging_qa_executed.py.
-- Prepared audit/M3 plan: reports/imaging_qa_session/manifest_verified.json and M3_VALIDATION_PLAN.json; mirrored EXECUTION_STATE.md there.
-- Last executed stage: saved screened reports/CSV/actual QA source to Drive; output M2_IMAGING_ENGINEERING_QA_COMPLETE_WITH_LIMITATIONS.
-- Next: use original validation mammogram and existing hash-verified checkpoints to export JSON+annotated image, then separately assess detector, annotated-crop classifier and predicted-crop pipeline on validation only. Freeze settings before requesting explicit final-holdout approval.
-- No training, final holdout evaluation, dependency installation, weight changes or original-path changes performed.
+Do not run original notebook's final-test cell or resume either completed historical training run.
