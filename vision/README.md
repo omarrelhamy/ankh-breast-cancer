@@ -14,8 +14,16 @@ Grayscale mammogram
 ## What is CLAHE?
 Contrast Limited Adaptive Histogram Equalization enhances **local** contrast. It is not a tumor detector. The exact source is `common.py:apply_clahe()`; the function is invoked by `prepare_data.py` when writing detector images and lesion crops, and by `pipeline.py` when receiving a new scan. Its benefit vs no enhancement is **not yet measured** with an ablation experiment.
 
+## Current handoff
+
+Imaging technical evaluation is complete. See [locked M3 results](../docs/M3_RESULTS_AND_EVIDENCE.md), [artifact navigation](../docs/README.md) and [repository checks](../docs/VERIFICATION.md). No new training, data preparation or holdout execution is needed for this handoff.
+
+The generic `pipeline.py` CLI retains historical defaults: detector confidence 0.10 and classifier checkpoint threshold 0.44. It does **not** reproduce final scores by itself. The frozen final wrapper uses a 0.01 proposal floor, retains the top 10 proposals, filters exported confidence at 0.05, and consistently applies classifier threshold 0.36 to output labels and image aggregation. The [executed evaluator](https://drive.google.com/file/d/1dpXnsHh1uBlljFSE6BX7VRY1-E1lVZ_d/view?usp=drivesdk), archived source and hashed configuration are the final-protocol record; do not rerun them. Source defaults and weights are unchanged.
+
 ## Prepare and test locally
-Run from the `vision/` directory using Python 3.11:
+For source checks only, run `python -m compileall -q vision` and `python -m pytest -q vision/tests` from the repository root. The tests use synthetic fixtures, not medical datasets or saved checkpoints. CI targets Python 3.11; this handoff also passed on Python 3.12.14.
+
+The preparation and training commands below are historical developer reference, not instructions for the completed milestone. Do not rebuild the prepared dataset or rerun the completed holdout. Run reference commands from the `vision/` directory:
 ```bash
 python -m pip install -r requirements.txt
 python prepare_data.py --root /path/to/cbis-ddsm --inspect
@@ -52,5 +60,5 @@ The output JSON includes lesion boxes, detector scores, classification probabili
 - Detector mAP@0.5 and recall assess bounding-box quality; EfficientNet F1/AUC assess crop classification. They are not interchangeable.
 - YOLO outputs bounding boxes, **not pixelwise segmentation**.
 - A lesion missed by YOLO will not reach EfficientNet; measure true end-to-end performance separately from classification on annotated crops.
-- Historical detector and classifier scores are validation results, as listed in `PROJECT_STATE.md`.
+- Historical validation and final heldout results are distinguished in [PROJECT_STATE.md](../PROJECT_STATE.md); neither is external-site clinical validation.
 - Research prototype only; no clinical use or confirmed breast-cancer subtype.

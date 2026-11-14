@@ -3,14 +3,16 @@
 ## Status
 **TECHNICAL EVALUATION COMPLETE — STOP.**
 Selected: original YOLOv8s + original EfficientNet-B4. ResNet-50 remains archived.
-One authorized frozen heldout evaluation completed; no training, architecture change, dataset rebuild, test-based threshold selection, extra experiment, merge or GitHub cleanup.
+One authorized frozen heldout evaluation completed; no training, architecture change, dataset rebuild, test-based threshold selection or extra experiment occurred during technical closure. The subsequent repository handoff changes documentation and dependency declarations only.
 Research prototype only; no clinical-validation claim.
 
 ## Branch and provenance
-- Branch: `verify/imaging-baseline-2026-11-13`; main/PR9 unmerged.
+- Current branch: `main`, inspected at `c88280be0c7335eee617d158e1f670037d13a062` before this handoff.
+- PR [#9](https://github.com/omarrelhamy/ankh-breast-cancer/pull/9) was already merged on 14 November 2026; its head is an ancestor of inspected main. No duplicate merge was performed.
+- Verification branch `verify/imaging-baseline-2026-11-13` is an ancestor of inspected main (0 ahead, 5 behind). It is preserved as historical provenance.
 - Resumed from `1284a50`; pre-holdout record committed at `c024ea082a429b7ef19f1d39d3c55aa0ab53f3c9`.
 - Earlier M2 engineering QA, rejected detector trial and archived ResNet comparison remain preserved at their original paths and commits.
-- Current enclosing commit identifies this closure-state update.
+- Technical closure was recorded at `69fc285890b9e05a9f12e993aca0109ed4276192`; the enclosing commit records this repository handoff. See [navigation](README.md) and [source checks](VERIFICATION.md).
 
 ## Pre-holdout gate and frozen settings
 - Clean manifest SHA256: `c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925`.
@@ -75,4 +77,9 @@ Future genomics remains an independent evidence channel; susceptibility variants
 
 Last command: verify_closure.py recomputed saved metrics, checked labels/counts/images/config/model/source hashes and verified1472 artifact digests; outcome TECHNICAL_CLOSURE_VERIFIED.
 Next exact action: **STOP computation. Prepare final research report and presentation only when separately requested, using these locked results and archived comparative evidence.**
-Do not rerun holdout, retune, train, merge or clean GitHub automatically.
+Do not rerun holdout, retune or train automatically. Repository handoff was separately authorized and leaves model/evaluation settings and experiment artifacts unchanged. Academic report, presentation, speaker notes and supervisor acceptance remain pending.
+
+
+## Repository handoff — 14 November 2026
+
+Main and PR #9 ancestry were reconciled; no duplicate merge was needed. The handoff adds verified artifact navigation, an experiment register, source/dependency checks and current-status corrections. All 11 tests, syntax checks, nine safe imports, five CLI help checks and 12 notebook-cell compilation checks passed. Details and environment are in [VERIFICATION.md](VERIFICATION.md). No medical dataset, weights or holdout inference were accessed for these checks. Final academic report, presentation and speaker notes remain pending. The enclosing commit identifies this handoff.

@@ -1,7 +1,8 @@
 """End-to-end vision inference: mammogram -> lesion boxes -> malignancy probabilities.
 
-Output is a single JSON document (schema_version 1.0) that the genomic combiner in
-Sprint 2 can consume directly, plus an annotated image for the dashboard.
+Output is a schema_version 1.0 JSON document plus an annotated image. Genomic
+interpretation and a dashboard consumer remain future work. Generic CLI defaults
+are not the frozen M3 evaluation wrapper; see docs/M3_RESULTS_AND_EVIDENCE.md.
 
   python pipeline.py --image scan.jpg --detector runs/detector/yolov8s_baseline_v1/weights/best.pt \
                      --classifier runs/classifier/best.pt --out results/

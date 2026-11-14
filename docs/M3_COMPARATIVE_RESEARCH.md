@@ -1,6 +1,8 @@
 # ANKH Milestone 3 comparative research
 
-Research prototype, not a clinically validated diagnostic device. Current experiments use validation only. No claim that a genetic risk variant proves current cancer.
+Research prototype, not a clinically validated diagnostic device. This document records the completed **validation-only comparator study**; it is not an instruction to launch another trial. The selected original pipeline subsequently completed its single frozen holdout evaluation, recorded in [M3 results](M3_RESULTS_AND_EVIDENCE.md). ResNet-50 was archived and was not evaluated on holdout. Genetic risk is not proof of current cancer.
+
+[Executed comparative report](https://drive.google.com/file/d/1ttwC0musI1yBX7ba9bTqFB8Ar_NjO_J_/view?usp=drivesdk) · [Artifact navigation](README.md).
 
 ## Evidence and comparability
 
@@ -19,7 +21,9 @@ Keep original YOLOv8s for localization: it already provides trained boxes and a 
 
 Keep EfficientNet-B4 as the established comparator: compound depth/width/resolution scaling [4] and existing saved weights make it a defensible baseline. Its ImageNet architecture paper does not prove mammography performance. Choose ResNet-50 as the one new primary comparison: residual connections support deep optimization [5], it appears in reproducible CBIS-DDSM comparisons [1,3], pretrained weights are available, and one T4 can smoke-test its resource budget. No evidence here strongly requires an alternative architecture. No multi-view model, ensemble or new dependency is introduced.
 
-## Predeclared bounded protocol
+## Recorded bounded comparison protocol
+
+The following methods describe the completed historical run. The single-trial authorization is exhausted; all epoch and threshold selection below used validation only.
 
 Reuse the saved prepared2375 training and405 validation crops, identical patient assignment, padding to square,380px resize, ImageNet normalization, existing training augmentation, focal loss gamma2/alpha1400÷2375, batch16, AdamW lr1e-4/decay1e-4, seed42, dropout.4 and two frozen-backbone epochs. Use torchvision ImageNet1K V1 weights. One run only:20epoch cap, early-stop patience5, cosine schedule20. Historical B4 used a30epoch cap/patience8; this budget difference prevents a pure architecture-only causal conclusion.
 

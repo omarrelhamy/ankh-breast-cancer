@@ -1,6 +1,6 @@
 # Historical research note — superseded submission structure
 
-**This is not a separate required Milestone 1 deliverable.** The dual-dataset linkage problem, genetic-source constraints and proposed integration strategy are now chapters of **Sprint 1 Deliverables 1 + 2: Consolidated Research & Dataset Selection**. The academic DOCX/PDF was prepared for review on 9 November 2026 and has not been uploaded as a binary file to this repository.
+**This is not a separate required Milestone 1 deliverable.** The dual-dataset linkage problem, genetic-source constraints and proposed integration strategy are now chapters of **Sprint 1 Deliverables 1 + 2: Consolidated Research & Dataset Selection**. The academic DOCX/PDF was prepared for review on 9 November 2026. Repository handoff verification on 14 November found the committed [DOCX](sprint-01/research_report.docx) and [PDF](sprint-01/sprint_report.pdf); both files passed Git blob integrity checks. These remain historical research documents, not final M3 results.
 
 Milestone 1 in the original client meeting notes means **literature review and learning**. For task-level status, use [DELIVERABLES.md](DELIVERABLES.md); for the authoritative academic sequence, use [ROADMAP.md](ROADMAP.md).
 

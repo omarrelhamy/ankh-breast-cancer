@@ -46,6 +46,9 @@ See [Milestone 3 results and evidence](docs/M3_RESULTS_AND_EVIDENCE.md) for prov
 
 ## Source, research and deliverables
 
+Start with the [repository handoff and artifact navigation](docs/README.md).
+
+- [Repository checks and handoff verification](docs/VERIFICATION.md)
 - [Milestone register and deliverables](docs/DELIVERABLES.md)
 - [Milestone roadmap and pending decisions](docs/ROADMAP.md)
 - [Milestone 3 final results and artifact index](docs/M3_RESULTS_AND_EVIDENCE.md)
@@ -57,7 +60,7 @@ See [Milestone 3 results and evidence](docs/M3_RESULTS_AND_EVIDENCE.md) for prov
 - [Archived Colab execution notebook](https://colab.research.google.com/drive/1wkQMR3ukyVBwBauTpXqcqb8zSaFkQJh2)
 - [Google Drive project root](https://drive.google.com/drive/folders/1C3_0QRCaf-Ko4q_gne2PnN4_OyaK33PN)
 
-The repository contains source, notebooks, experiment records and document indexes. Large training data, saved checkpoints, evaluation images and prediction files remain in Drive, linked from the evidence index. The Sprint 1 consolidated DOCX/PDF research report is maintained as a separate original deliverable; final Milestone 3 submission files will be linked when created and verified.
+The repository contains source, notebooks, experiment records and document indexes. Large training data, saved checkpoints, evaluation images and prediction files remain in Drive, linked from the evidence index. The original Sprint 1 [research DOCX](docs/sprint-01/research_report.docx) and [report PDF](docs/sprint-01/sprint_report.pdf) are committed. They are historical research deliverables, distinct from the final M3 report, presentation and speaker notes, which remain pending.
 
 ## Reproducibility and boundaries
 

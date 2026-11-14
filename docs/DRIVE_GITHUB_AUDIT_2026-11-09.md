@@ -1,3 +1,5 @@
+> Historical audit from 9 November 2026. Later M2 QA, M3 experiments, the completed holdout and the merged PR are recorded in the [current artifact index](README.md) and [execution state](EXECUTION_STATE.md). Pending items below describe the audit date.
+
 # Colab, Drive and GitHub audit — 9 November 2026
 
 The **saved Colab notebook and Drive experiment files are the reference for what was actually executed**. At the time of this audit, GitHub `main` contained an older version of the vision pipeline. This is a research prototype, not a completed or clinically validated system.

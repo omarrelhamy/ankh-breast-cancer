@@ -10,7 +10,7 @@
 2. Train YOLOv8s lesion detector (50 historical epochs) and EfficientNet-B4 benign/malignant classifier (historical early stopping at epoch 17; best epoch 9).
 3. Validate genuine mammogram → detected boxes → crop classification → JSON and annotated-image outputs.
 4. Test one five-epoch YOLOv8s fine-tuning candidate: performance worsened; original detector retained.
-5. Train one ImageNet-pretrained ResNet-50 classifier comparator on the same 405 validation crops: improved crop F1 but not meaningfully the fixed-protocol full pipeline; EfficientNet-B4 retained under the recorded selection rule.
+5. Train one ImageNet-pretrained ResNet-50 classifier comparator on the existing 2,375 training crops and evaluate it on the same 405 validation crops as EfficientNet-B4: improved crop F1 but not meaningfully the fixed-protocol full pipeline; EfficientNet-B4 retained under the recorded selection rule.
 6. Freeze original checkpoint hashes, preprocessing, thresholds and evaluator before the single independent project holdout test. No test-label tuning or second holdout run.
 
 ## Comparative validation results
@@ -51,6 +51,8 @@ Manifest SHA256: `c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa559
 The evaluation produced **709 JSON predictions, 787 crop predictions, 12 annotated examples**, ROC/PR and confusion plots, and **1,472 verified artifact digests**. A reproducible record is saved, but cryptographic file hashing is not medical or clinical validation.
 
 ## Evidence links
+
+The [handoff artifact index](README.md) includes direct links to M2 QA, both rejected/archived experiments, the executed frozen evaluator, figures and original checkpoints.
 
 - [Complete technical closure folder](https://drive.google.com/drive/folders/1M22wmbsnLWFoZ4YGO-7cAEjMIwyki4-C)
 - [Final technical results](https://drive.google.com/file/d/1RMUtc6JLcYfwT6tepJkKZpKEbz4I4dnk/view)

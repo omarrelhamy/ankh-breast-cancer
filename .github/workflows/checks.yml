@@ -13,8 +13,10 @@ jobs:
           python-version: '3.11'
       - name: Install CPU PyTorch
         run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-      - name: Install test dependencies
-        run: python -m pip install numpy pandas opencv-python-headless Pillow pytest scikit-learn
+      - name: Install vision and test dependencies
+        run: python -m pip install -r vision/requirements.txt
+      - name: Import smoke check (no models or data)
+        run: PYTHONPATH=vision python -c "import baseline, cls_utils, common, imaging_qa, losses, pipeline, prepare_data, train_classifier, train_detector"
       - name: Syntax check
         run: python -m compileall -q vision
       - name: Unit tests

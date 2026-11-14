@@ -20,12 +20,14 @@ Holdout: 349 patients / 709 mammograms / 787 lesions.
 | Classifier, annotated crops at threshold 0.44 | 0.5835 | 0.8173 | 0.6809 | 0.8059 |
 | Full mammogram pipeline at classifier threshold 0.36 | 0.5051 | 0.8311 | 0.6284 | 0.6966 |
 
-Detector mAP@0.5: 0.2722. Historical validation classifier F1: 0.7268; historical calibrated validation pipeline F1: 0.6449. Final test F1 goals of 0.80/0.85 not met.
+Detector mAP@0.5: 0.2722. Historical validation classifier F1: 0.7268; historical calibrated validation pipeline F1: 0.6449. The aspirational classifier F1 values of 0.80/0.85 were not met; the formal acceptance criterion and evaluation unit still require supervisor confirmation.
 
 **Key limitations:** missed calcifications, low fixed-threshold detector precision, unmatched boxes, and 27 malignant-labeled mammograms with no retained detection. This is a university research prototype, **not** a clinically validated screening device.
 
 ## Evidence and next submission work
 
+- [Handoff navigation, Sprint 1 files and archived experiments](docs/README.md)
+- [Repository checks](docs/VERIFICATION.md)
 - [Complete M3 metrics, figures, configuration hashes and links](docs/M3_RESULTS_AND_EVIDENCE.md)
 - [Verified technical execution record](docs/EXECUTION_STATE.md)
 - [Comparative literature and methods](docs/M3_COMPARATIVE_RESEARCH.md)

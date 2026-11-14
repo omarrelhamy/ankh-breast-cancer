@@ -6,4 +6,4 @@ For each sprint, link the report, completed issues, code changes, experiment rec
 
 Codex assists with code, tests, reviews and documentation. The student team checks the changes, understands the methods and owns the submitted work. Colab runs full training; GitHub keeps the code and small evidence files. AI assistance is recorded when relevant to university disclosure requirements.
 
-The private repository is https://github.com/omarrelhamy/ankh-breast-cancer. Automated source checks are active. Issues #1–#4 belong to milestone M1; #5 tracks report reconciliation and #6 tracks genomic access/scope. Main-branch protection and a separate Codex cloud environment have not been configured. Add collaborators only when requested with verified identities.
+The private repository is https://github.com/omarrelhamy/ankh-breast-cancer. Automated source checks are active. Issues #1–#4 belong to milestone M1; #5 tracks report reconciliation and #6 tracks genomic access/scope. The current source-check evidence is in [VERIFICATION.md](VERIFICATION.md). Branch protection was not re-audited during the handoff. Add collaborators only when requested with verified identities.
