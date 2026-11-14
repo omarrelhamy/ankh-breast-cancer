@@ -136,3 +136,12 @@ Exact cheap inspection:
 print((Path("/content/drive/MyDrive/Ankh_Grad_Project/detector/yolov8s_lr2e4_trial_v2/comparison") / "TRIAL_REPORT.md").read_text())
 ```
 Genomics and final holdout remain deferred. No performance improvement fabricated.
+
+
+## Comparative classifier stage — preflight complete (2026-11-14)
+New user authorization permits exactly ONE pretrained ResNet-50 training run, maximum20epochs with early stopping, only on free GPU; supersedes earlier no-further-training status for this classifier comparison only. No extra YOLO training or holdout access authorized.
+Executed in existing clean Colab with free Tesla T4. Saved2375train/405val crops restored selectively without rebuilding. Train/val patient isolation passed; original detector and EfficientNet checkpoint hashes unchanged. Pretrained ResNet-50 ImageNet1K_V1 forward/backward smoke passed; peak GPU2,186.35MiB; median batch16 backward step0.1812s; estimated max20epochs13.5minutes (estimate, not measured training).
+Baseline saved-prediction lesion analysis: calc197,F1.682081,AUC.798427,FP36/FN19;mass208,F1.764706,AUC.868253,FP34/FN14. At detector confidence.05, saved top10 proposal localization matched42/197calc and123/208mass, with1084unmatchedboxes/355images; these are proposal screening counts, not AP statistics or verified healthy-tissue false alarms.
+Drive isolated directory: classifier/resnet50_comparison_v1/. Saved error_analysis.json,baseline_errors_by_lesion.csv,experiment_config.json,smoke_compute_estimate.json,EXECUTION_STATE.md. Existing transforms380px/padding/normalization/loss/optimizer reused; historical B4 budget30/patience8 versus new bounded20/patience5 is disclosed. Literature/methods and one-run guard prepared.
+Last command: Colab cell11 invoked guarded comparison_trainer.main(), epochs20,patience5,batch16,lr1e-4,freeze2,seed42. Training launch requested; completion not yet verified.
+Next exact command: inspect cell11 training output; once complete, execute identical405-crop comparison and original-YOLO inference. Do not start a second run.
