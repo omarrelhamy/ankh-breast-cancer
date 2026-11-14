@@ -94,3 +94,16 @@ Genomics, external clinical validation and final holdout remain deferred; risk v
 from pathlib import Path
 print((Path("/content/drive/MyDrive/Ankh_Grad_Project/classifier/resnet50_comparison_v1") / "M3_COMPARATIVE_TECHNICAL_REPORT.md").read_text())
 ```
+
+
+## Final technical closure — pre-holdout freeze (14 November 2026)
+- Explicit user authorization: one frozen independent holdout evaluation; no training, threshold tuning, extra experiments, merge or cleanup.
+- Verified clean manifest SHA256 c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925; patient/image split isolation passed. Training summary links both original checkpoint hashes to that manifest; classifier settings and detector args use data_clean_v1.
+- Reproduced saved historical validation pipeline F1 0.6448598130841121 without rerunning model inference.
+- Frozen configuration SHA256: cc07701c7fdaa9e4b48646f26247c8ca5800e9d472f83f2585b90808988bcd01.
+- Frozen standalone crop threshold .44; historical full pipeline proposal floor .01, top10 proposals, reported rounded confidence >=.05, pipeline malignant threshold .36. Original unrounded crop geometry; archived CLAHE/padding/380px/ImageNet preprocessing.
+- Fixed detector P/R at confidence .05 and IoU .5 will be reported separately from native AP and optimized P/R diagnostics.
+- Drive: evaluation/m3_final_technical_closure_v1/ contains frozen_config.json, PRE_HOLDOUT_SIGNOFF.json, training_provenance.json and isolated source.
+- No critical evaluation/leakage blocker found in reviewed evidence. Calcification misses and unmatched proposals remain documented model limitations.
+- Isolated evaluator initially failed importing notebook-local dependencies before any holdout access; startup log preserved, import path corrected without installing dependencies. Completion not yet claimed.
+- Next: observe the guarded single evaluation; do not launch a second holdout trial or tune on results.
