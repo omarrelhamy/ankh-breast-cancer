@@ -81,3 +81,14 @@ Exact cheap inspection in mounted Colab:
 print((Path("/content/drive/MyDrive/Ankh_Grad_Project/evaluation/m3_validation_20261114T021250Z") / "IMPROVEMENT_EXPERIMENT_PROPOSAL.json").read_text())
 ```
 Do not run original notebook's final-test cell or resume either completed historical training run.
+
+
+## Approved detector trial — running
+User approved exactly ONE five-epoch detector fine-tuning trial on14 November2026.
+- Existing T4 session reused; proposal read from saved M3 output. Original checkpoint hashes checked. Target directory did not exist.
+- Restored only saved detector train images/labels; validation files reused. Runtime YAML contains train and val only, no test entry.2039 train/355 validation images.
+- Launched from original best.pt with a fresh optimizer (resume=false), epochs5, AdamW lr0.0002, batch8,imgsz1024,seed42 and historical explicit augmentations. No classifier training.
+- Isolated run: detector/yolov8s_lr2e4_trial_v2. Guard claim: reports/detector_trial_v2_execution_claim.json. Training log: reports/detector_trial_v2_training.log.
+- Validation comparison queued: original/candidate same data, splitval,imgsz1024,batch8,conf0.001,workers0. Fixed-classifier pipeline compares same original validation images at fixed (.01,.44) and (.05,.36) operating points; no candidate-specific retuning.
+- Selection criteria written before evaluating candidate: at least1 percentage-point pipeline F1 gain at fixed calibrated settings, no FP increase, recall drop≤.02 and detector mAP50 must not fall. Otherwise keep original.
+- Current status: GPU training started; no candidate results or improvement claimed yet. Stop after this trial.
