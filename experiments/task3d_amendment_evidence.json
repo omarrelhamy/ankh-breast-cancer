@@ -1,0 +1,113 @@
+{
+  "rule": "lexicographic canonical UID per equal-byte same-patient group; retain all lesion rows; image truth is any malignant lesion",
+  "lesions": 405,
+  "patients": 183,
+  "original_uids": 355,
+  "unique_images": 348,
+  "annotation_rows_unchanged_except_image_uid": true,
+  "benign_images": 188,
+  "malignant_images": 160,
+  "original_manifest_sha256": "c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925",
+  "corrected_manifest_sha256": "5f641d2cd7a73d25d15ab4aedd30653685fbc9db7cf12a5c9489723937b3fded",
+  "fingerprints_sha256": "0a9e91d916353eac86ad7f494148c1f89fba3318a567285dc4a2660f7e9e5ee3",
+  "current_raw_bytes_verified": false,
+  "status": "annotation_reconciliation_verified_gpu_execution_blocked",
+  "independent_saved_diagnosis_comparison": "all seven pairs matched source labels/types/boxes",
+  "original_manifest_unchanged": true,
+  "pairs": [
+    {
+      "lesions_preserved": 2,
+      "before_image_truths": [
+        1,
+        0
+      ],
+      "after_image_truth": 1,
+      "label_conflict_resolved_by_union": true,
+      "dimensions_agree": true,
+      "same_patient": true
+    },
+    {
+      "lesions_preserved": 4,
+      "before_image_truths": [
+        0,
+        0
+      ],
+      "after_image_truth": 0,
+      "label_conflict_resolved_by_union": false,
+      "dimensions_agree": true,
+      "same_patient": true
+    },
+    {
+      "lesions_preserved": 2,
+      "before_image_truths": [
+        0,
+        1
+      ],
+      "after_image_truth": 1,
+      "label_conflict_resolved_by_union": true,
+      "dimensions_agree": true,
+      "same_patient": true
+    },
+    {
+      "lesions_preserved": 3,
+      "before_image_truths": [
+        1,
+        1
+      ],
+      "after_image_truth": 1,
+      "label_conflict_resolved_by_union": false,
+      "dimensions_agree": true,
+      "same_patient": true
+    },
+    {
+      "lesions_preserved": 3,
+      "before_image_truths": [
+        1,
+        1
+      ],
+      "after_image_truth": 1,
+      "label_conflict_resolved_by_union": false,
+      "dimensions_agree": true,
+      "same_patient": true
+    },
+    {
+      "lesions_preserved": 2,
+      "before_image_truths": [
+        1,
+        0
+      ],
+      "after_image_truth": 1,
+      "label_conflict_resolved_by_union": true,
+      "dimensions_agree": true,
+      "same_patient": true
+    },
+    {
+      "lesions_preserved": 2,
+      "before_image_truths": [
+        1,
+        1
+      ],
+      "after_image_truth": 1,
+      "label_conflict_resolved_by_union": false,
+      "dimensions_agree": true,
+      "same_patient": true
+    }
+  ],
+  "model_inference": false,
+  "training": false,
+  "holdout_image_access": false,
+  "completed_pairs": 0,
+  "performance_classification": "inconclusive_not_executed",
+  "colab_access": "ERR_TUNNEL_CONNECTION_FAILED; HTTP CONNECT 403",
+  "private_config_sha256": "2495f6d34299a4b0375df13dbe0fced15c6b661991c21959a86a5ec0a8914bb9",
+  "full_suite": {
+    "passed": 32,
+    "seconds": 22.55
+  },
+  "final_targeted_regression": {
+    "passed": 18,
+    "seconds": 21.61
+  },
+  "drive_manifest_readback_matches_approved_bytes": true,
+  "private_artifacts_folder": "https://drive.google.com/drive/folders/1yfMJ78Wr1JsiyUIGMmG4yM7Aivc6Otr4"
+}

@@ -79,3 +79,17 @@ paired inference occurred, no performance metrics exist, and Task 3D remains inc
 A separate development-only corrected-manifest proposal is saved but unexecuted.
 Frozen manifest, holdout, weights and thresholds are unchanged. See
 [actual execution evidence and blocker](experiments/TASK3D_EXECUTION.md).
+
+## Task 3D authorized cohort amendment — 15 November 2026
+
+The user authorized a348-image development cohort preserving405lesion rows and
+183patients. Independently audited all seven saved same-patient duplicate pairs
+against the frozen original annotations, including three conflicting image truths.
+Any-malignant aggregation resolves image truth without changing lesion labels/boxes.
+Regenerated manifest SHA256 exactly matches the proposed `5f641d2c...7b3fded` artifact;
+original manifest preserved. New private version, pair audit and lineage saved in Drive.
+Explicit corrected-v2 code retains original-v1 rejection and requires rehashing all355
+aliases before canonical348-image inference.32CPUtests passed. Current Colab access
+failed (browser tunnel error / HTTP403); current raw-byte/GPU preflight and inference
+remain unexecuted, not passed. Zero corrected pairs; scientific status inconclusive.
+See [amendment, checks and commands](docs/TASK3D_COHORT_AMENDMENT_V2.md).

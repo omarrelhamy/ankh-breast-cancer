@@ -56,9 +56,19 @@ def validation_manifest(path, expected_hash=MANIFEST_SHA256):
 
 def inputs(args):
     manifest_path = args.prepared / 'manifest.csv'
-    manifest = validation_manifest(manifest_path)
-    if (len(manifest), manifest.image_uid.nunique(), manifest.patient_id.nunique()) != (405, 355, 183):
-        raise ValueError('Historical validation counts differ from 405 lesions / 355 images / 183 patients')
+    if getattr(args, 'cohort', 'original-v1') == 'corrected-v2':
+        from .cohort_amendment import load_amendment, verify_original_bytes
+        if args.corrected_manifest is None or args.fingerprints is None:
+            raise ValueError('Corrected cohort requires versioned manifest and frozen source fingerprints')
+        original, manifest, fingerprints, _, _ = load_amendment(manifest_path, args.fingerprints, args.corrected_manifest)
+        verify_original_bytes(original, fingerprints, args.raw_root)
+        manifest_path = args.corrected_manifest
+    else:
+        if getattr(args, 'corrected_manifest', None) is not None or getattr(args, 'fingerprints', None) is not None:
+            raise ValueError('Amended inputs require explicit --cohort corrected-v2')
+        manifest = validation_manifest(manifest_path)
+        if (len(manifest), manifest.image_uid.nunique(), manifest.patient_id.nunique()) != (405, 355, 183):
+            raise ValueError('Historical validation counts differ from 405 lesions / 355 images / 183 patients')
     weights = verify_checkpoints(args.artifact_root)
     images = []
     fingerprints = set()
@@ -100,7 +110,11 @@ def identity(args, manifest_path, weights, images):
         commit = 'unavailable'
     versions = {package: importlib.metadata.version(package)
                 for package in ('torch', 'torchvision', 'ultralytics', 'numpy', 'opencv-python')}
-    return {'experiment': '3b_tiled_validation_v1', 'git_commit': commit, 'sources': source,
+    return {'experiment': '3d_corrected_validation_v2' if getattr(args, 'cohort', 'original-v1') == 'corrected-v2' else '3b_tiled_validation_v1',
+            'cohort': getattr(args, 'cohort', 'original-v1'),
+            'original_manifest_sha256': sha256(args.prepared / 'manifest.csv'),
+            'source_fingerprints_sha256': sha256(args.fingerprints) if getattr(args, 'fingerprints', None) else None,
+            'git_commit': commit, 'sources': source,
             'config_sha256': sha256(args.config), 'manifest_sha256': sha256(manifest_path),
             'weights': {key: sha256(path) for key, path in weights.items()},
             'images': [{'uid': im['uid'], 'sha256': im['sha256']} for im in images],
@@ -173,7 +187,9 @@ def report(out, images):
         atomic_json(out / 'status.json', {'status': 'partial', 'completed': len(records), 'expected': len(images)})
         return
     metrics = summarize(records)
-    metrics.update(status='validation_complete', protocol='paired_raw_validation_v1', training=False,
+    cohort = json.loads((out / 'identity.json').read_text()).get('cohort', 'original-v1')
+    protocol = 'paired_raw_validation_corrected_v2' if cohort == 'corrected-v2' else 'paired_raw_validation_v1'
+    metrics.update(status='validation_complete', protocol=protocol, training=False,
                    final_test_image_access=False,
                    interpretation='Development comparison, not independent generalization or clinical validation')
     atomic_json(out / 'metrics.json', metrics)
@@ -257,6 +273,9 @@ def main():
     parser.add_argument('--max-passes', type=int, default=64)
     parser.add_argument('--max-minutes', type=float, default=90)
     parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--cohort', choices=['original-v1', 'corrected-v2'], default='original-v1')
+    parser.add_argument('--corrected-manifest', type=Path)
+    parser.add_argument('--fingerprints', type=Path)
     args = parse_args(parser)
     if args.config is None:
         parser.error('--config is required to record the experiment identity')

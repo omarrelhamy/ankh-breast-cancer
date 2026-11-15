@@ -115,6 +115,7 @@ def test_paired_execution_resume_and_full_report_without_real_models(tmp_path, m
     experiment.execute(args)
     result = json.loads((args.out / 'metrics.json').read_text())
     assert result['status'] == 'validation_complete'
+    assert result['protocol'] == 'paired_raw_validation_v1'
     assert result['baseline']['f1'] == result['tiled']['f1'] == 1
     assert result['baseline']['threshold'] == result['tiled']['threshold'] == .36
     assert result['final_test_image_access'] is False and result['training'] is False
