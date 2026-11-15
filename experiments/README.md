@@ -11,3 +11,11 @@ The completed sequence is recorded in [runs.csv](runs.csv). All metrics come fro
 | Frozen original-pipeline holdout | Complete once: detector mAP50 .2722, crop classifier F1 .6809, mammogram pipeline F1 .6284 |
 
 Use the [artifact index](../docs/README.md) for original logs, settings, figures, comparisons and selection records. The historical full-resolution pipeline and cached-proposal comparator use distinct crop protocols; their scores are not interchangeable. Threshold/model selection used validation only. The completed holdout must not become a tuning set.
+
+## Task 3 development preparation
+
+[Diagnosis/protocol](../docs/TASK3A_DIAGNOSIS_AND_3B_PROTOCOL.md),
+[commands/learning](../docs/TASK3_LEARNING_HANDOFF.md), and
+[verification](TASK3_VERIFICATION.md) describe the prepared zero-training tiled
+inference experiment. Its status is prepared, not executed; do not interpret its
+configuration or synthetic tests as new model-performance evidence.

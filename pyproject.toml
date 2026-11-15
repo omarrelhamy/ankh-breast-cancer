@@ -29,6 +29,7 @@ ankh-train-detector = "vision.train_detector:main"
 ankh-train-classifier = "vision.train_classifier:main"
 ankh-infer = "vision.pipeline:main"
 ankh-evaluate = "vision.evaluate:main"
+ankh-tiled-experiment = "vision.tiled_experiment:main"
 
 [tool.setuptools]
 packages = ["vision"]

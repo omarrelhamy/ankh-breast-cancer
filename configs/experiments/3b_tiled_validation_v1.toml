@@ -1,0 +1,13 @@
+# One candidate, zero training. Run preflight first. Paths relative to working directory.
+# Copy this config into private storage to supply mounted Drive paths. Freeze it before run.
+[options]
+prepared = "local/prepared"
+raw_root = "local/raw-cbis-ddsm"
+artifact_root = "local/Ankh_Grad_Project"
+out = "local/experiments/3b_tiled_validation_v1"
+stage = "preflight"
+device = "cpu"
+tile_size = 1024
+overlap = 0.25
+max_passes = 64
+max_minutes = 90

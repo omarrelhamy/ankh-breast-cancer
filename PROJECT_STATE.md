@@ -51,3 +51,20 @@ execution and comparisons with private saved predictions remain unverified.
 See [verification record](experiments/PYTHON_UV_MIGRATION.md) and
 [setup/learning handoff](docs/PYTHON_UV_GUIDE.md). The branch is prepared for review;
 M3 model conclusions and the academic next steps above are unchanged.
+
+## Task 3A / 3B preparation — 15 November 2026
+
+New imaging development scope: inspected repository and saved Drive training,
+validation, error, QA and comparative evidence. Saved B4 crop probabilities replayed
+exactly to historical validation F1/AUC. Historical holdout aggregate metrics verified
+as records only; no holdout image inference, retuning or retraining performed.
+
+Selected first experiment: paired original full-image vs full-image-plus-tile inference
+with fixed historical YOLO/B4 weights. Python modules, TOML, patient/hash guards,
+resumable paired caches, metrics/uncertainty and synthetic tests prepared. **Not executed
+on real artifacts or GPU; no improvement claimed.** PR #10 remains unmerged; work is
+stacked on its inspected branch with passing Linux/Windows CI. See
+[diagnosis/protocol](docs/TASK3A_DIAGNOSIS_AND_3B_PROTOCOL.md),
+[learning/commands](docs/TASK3_LEARNING_HANDOFF.md) and
+[actual verification](experiments/TASK3_VERIFICATION.md). No further experiment or
+expensive execution starts automatically. Existing M3 historical records remain intact.
