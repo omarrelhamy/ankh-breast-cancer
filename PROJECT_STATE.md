@@ -68,3 +68,14 @@ stacked on its inspected branch with passing Linux/Windows CI. See
 [learning/commands](docs/TASK3_LEARNING_HANDOFF.md) and
 [actual verification](experiments/TASK3_VERIFICATION.md). No further experiment or
 expensive execution starts automatically. Existing M3 historical records remain intact.
+
+## Task 3D execution audit — 15 November 2026
+
+Free Colab T4 and the locked GPU environment verified; 23 tests passed. Original
+validation JPEGs staged and manifest/checkpoint hashes matched. Maintained preflight
+failed closed: 355 validation UIDs map to 348 unique image-byte streams, including
+7 duplicate pairs and 3 pairs with conflicting UID-level image truths. No genuine
+paired inference occurred, no performance metrics exist, and Task 3D remains incomplete.
+A separate development-only corrected-manifest proposal is saved but unexecuted.
+Frozen manifest, holdout, weights and thresholds are unchanged. See
+[actual execution evidence and blocker](experiments/TASK3D_EXECUTION.md).

@@ -1,0 +1,94 @@
+{
+  "status": "blocked_data_integrity_before_inference",
+  "experiment_classification": "inconclusive_not_executed",
+  "task_complete": false,
+  "validation_uids": 355,
+  "unique_image_bytes": 348,
+  "duplicate_groups": 7,
+  "affected_uids": 14,
+  "affected_patients": 5,
+  "conflicting_image_truth_groups": 3,
+  "cross_patient_duplicate_groups": 0,
+  "completed_pairs": 0,
+  "model_inference": false,
+  "training": false,
+  "holdout_image_access": false,
+  "original_manifest_unchanged": true,
+  "prerequisites": {
+    "tests_passed": 23,
+    "test_seconds": 21.42,
+    "uv": "0.13.5",
+    "python": "3.11.17",
+    "gpu": "Tesla T4",
+    "torch": "2.14.1+cu130"
+  },
+  "maintained_preflight_exit_code": 2,
+  "preflight_error": "Experiment stopped: Duplicate original image bytes within validation",
+  "proposed_correction": {
+    "executed": false,
+    "lesions_preserved": 405,
+    "patients_preserved": 183,
+    "unique_mammograms": 348,
+    "benign_images_before": 192,
+    "malignant_images_before": 163,
+    "benign_images_after": 188,
+    "malignant_images_after": 160,
+    "rule": "Canonicalize identical-byte same-patient validation UIDs; union existing lesion rows; retain every lesion label and box; image truth remains any malignant lesion; new development-only manifest, never overwrite frozen manifest or holdout",
+    "manifest_sha256": "5f641d2cd7a73d25d15ab4aedd30653685fbc9db7cf12a5c9489723937b3fded"
+  },
+  "source_commit": "450dff8619221843567b05af671375f2e7a020b6",
+  "environment": {
+    "python": "3.11.17 (main, Oct 21 2026, 17:46:53) [Clang 23.1.3 ]",
+    "gpu": "Tesla T4",
+    "cuda": "13.0",
+    "torch": "2.14.1+cu130",
+    "source_commit": "450dff8619221843567b05af671375f2e7a020b6",
+    "lock_sha256": "8155342903ce9572d57e7cb4e42b7370b5009be0f3b5bc3890fdb0fb6dcb0e03"
+  },
+  "verified_input_metadata": {
+    "manifest_sha256": "c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925",
+    "archive_sha256": "d31a66f8bb5b52cd3c2025093d409c062fdd2f1abb54006737db8d17f3b2edb6",
+    "checkpoint_sha256": {
+      "detector": "108b5c818b4d211739309ed3ad386861dabe419cf1eb3216e8ae2b8cbb9e7ec5",
+      "classifier": "7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa"
+    },
+    "split_counts": {
+      "lesions": {
+        "test": 787,
+        "train": 2375,
+        "val": 405
+      },
+      "images": {
+        "test": 709,
+        "train": 2039,
+        "val": 355
+      },
+      "patients": {
+        "test": 349,
+        "train": 1034,
+        "val": 183
+      }
+    },
+    "patient_isolation": true,
+    "source_dataset": "awsaf49/cbis-ddsm-breast-cancer-image-dataset",
+    "source_trace": "Original training/validation notebooks use kagglehub.dataset_download; original JPEGs required, prepared detector images forbidden as substitutes"
+  },
+  "evidence_folder": "https://drive.google.com/drive/folders/1ywSpJVjhkmZRIDYTltf5wLJT94-4txy0",
+  "final_integrity_verification": {
+    "status": "BLOCKED_EVIDENCE_VERIFIED",
+    "source_selection_matches_maintained_preparation": true,
+    "verified_validation_uids": 355,
+    "unique_original_sha256": 348,
+    "local_and_drive_copies_verified": true,
+    "dimensions_verified": true,
+    "original_checkpoint_hashes_unchanged": true,
+    "original_manifest_unchanged": true,
+    "source_clean": true,
+    "maximum_tile_passes": 55,
+    "candidate_passes_uid_cohort": 10744,
+    "pass_budget_ok": true,
+    "prediction_pairs": 0,
+    "real_model_inference": false,
+    "holdout_image_access": false
+  }
+}
