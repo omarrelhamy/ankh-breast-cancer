@@ -37,3 +37,17 @@ Detector mAP@0.5: 0.2722. Historical validation classifier F1: 0.7268; historica
 **Next:** Write the Milestone 3 final academic report, create the presentation and defense notes, then obtain supervisor review. Do not rerun holdout, tune on test outcomes or restart training under this milestone. GitHub document updates are not a claim of supervisor acceptance.
 
 **Genomic phase:** no verified patient linkage exists between current CBIS-DDSM images and proposed TCGA-BRCA variant records. The next phase must begin with accessible variant data, explicit evidence semantics and scope approval.
+
+## Python / uv migration — 15 November 2026
+
+Task 2 packages the existing imaging modules with `pyproject.toml`, a resolved
+`uv.lock`, Python 3.11, installed preparation/training/inference/validation commands,
+and optional TOML configuration. Existing source behavior, checkpoint identities,
+split logic, thresholds and schema 1.0 are preserved. No retraining, checkpoint
+replacement or final holdout execution took place. The original 11 tests passed
+before migration; the expanded 14-test suite passed in a fresh locked Linux CPU
+environment. Windows CI and Colab CUDA guidance are provided; local Windows/GPU
+execution and comparisons with private saved predictions remain unverified.
+See [verification record](experiments/PYTHON_UV_MIGRATION.md) and
+[setup/learning handoff](docs/PYTHON_UV_GUIDE.md). The branch is prepared for review;
+M3 model conclusions and the academic next steps above are unchanged.

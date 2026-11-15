@@ -18,3 +18,8 @@ __pycache__/
 *.maf.gz
 .ipynb_checkpoints/
 .DS_Store
+
+local/
+*.egg-info/
+build/
+dist/

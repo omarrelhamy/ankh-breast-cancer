@@ -13,8 +13,14 @@ from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_
 from torch.utils.data import DataLoader
 from torchvision import datasets
 
-from cls_utils import CLASS_NAMES, IMG_SIZE, build_model, eval_transform, train_transform
-from losses import BinaryFocalLoss
+if __package__:
+    from .cls_utils import CLASS_NAMES, IMG_SIZE, build_model, eval_transform, train_transform
+else:
+    from cls_utils import CLASS_NAMES, IMG_SIZE, build_model, eval_transform, train_transform
+if __package__:
+    from .losses import BinaryFocalLoss
+else:
+    from losses import BinaryFocalLoss
 
 
 def seed_all(s):
@@ -73,7 +79,11 @@ def main():
     ap.add_argument("--patience", type=int, default=8)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--resume", type=Path, help="trusted last.pt from an interrupted run")
-    a = ap.parse_args()
+    if __package__:
+        from .config import parse_args
+    else:
+        from config import parse_args
+    a = parse_args(ap)
 
     seed_all(a.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

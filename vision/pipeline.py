@@ -17,8 +17,14 @@ import cv2
 import torch
 from PIL import Image
 
-from cls_utils import CLASS_NAMES, build_model, eval_transform
-from common import apply_clahe, load_gray, pad_box, to_3ch
+if __package__:
+    from .cls_utils import CLASS_NAMES, build_model, eval_transform
+else:
+    from cls_utils import CLASS_NAMES, build_model, eval_transform
+if __package__:
+    from .common import apply_clahe, load_gray, pad_box, to_3ch
+else:
+    from common import apply_clahe, load_gray, pad_box, to_3ch
 
 
 class MammogramPipeline:
@@ -98,7 +104,11 @@ def main():
     ap.add_argument("--out", type=Path, default=Path("results"))
     ap.add_argument("--det-conf", type=float, default=0.10)
     ap.add_argument("--imgsz", type=int, default=1024)
-    a = ap.parse_args()
+    if __package__:
+        from .config import parse_args
+    else:
+        from config import parse_args
+    a = parse_args(ap)
 
     a.out.mkdir(parents=True, exist_ok=True)
     pipe = MammogramPipeline(a.detector, a.classifier, det_conf=a.det_conf, imgsz=a.imgsz)

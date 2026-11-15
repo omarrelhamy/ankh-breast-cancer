@@ -10,9 +10,18 @@ import numpy as np
 import pandas as pd
 from PIL import Image, ImageDraw
 
-from baseline import MANIFEST_SHA256, restore_prepared, sha256
-from common import load_gray, mask_to_bbox
-from prepare_data import CASE_FILES, assign_splits, find_mask, list_images, load_cases, series_uid
+if __package__:
+    from .baseline import MANIFEST_SHA256, restore_prepared, sha256
+else:
+    from baseline import MANIFEST_SHA256, restore_prepared, sha256
+if __package__:
+    from .common import load_gray, mask_to_bbox
+else:
+    from common import load_gray, mask_to_bbox
+if __package__:
+    from .prepare_data import CASE_FILES, assign_splits, find_mask, list_images, load_cases, series_uid
+else:
+    from prepare_data import CASE_FILES, assign_splits, find_mask, list_images, load_cases, series_uid
 
 
 def main():

@@ -8,6 +8,10 @@ UPEI Cairo graduation project · Research prototype developed for Ankh Bio
 
 ANKH investigates a two-stage mammography pipeline for locating suspicious lesions and estimating their benign/malignant classification. A separate genomic variant interpretation module and combined clinician-facing research dashboard are planned. **ANKH is not a clinically validated diagnostic or screening device.**
 
+## Python and uv execution
+
+See [the setup and learning guide](docs/PYTHON_UV_GUIDE.md) for locked installation, standard commands, TOML configuration, Windows and Colab guidance. From the repository root: `uv sync --locked`, then `uv run --locked pytest -q`. This does not require data or checkpoints. Historical training and holdout execution remain closed.
+
 ## Project status — 14 November 2026
 
 | Academic milestone | Status |

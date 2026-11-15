@@ -18,7 +18,11 @@ def main():
     ap.add_argument("--name", default="yolov8s_lesion")
     ap.add_argument("--patience", type=int, default=20)
     ap.add_argument("--resume", type=Path, help="resume an interrupted last.pt checkpoint")
-    a = ap.parse_args()
+    if __package__:
+        from .config import parse_args
+    else:
+        from config import parse_args
+    a = parse_args(ap)
 
     # Historical YAML embeds a Colab-only absolute path. Resolve against the
     # file's location without editing the archived dataset configuration.
