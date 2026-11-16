@@ -18,7 +18,7 @@ jobs:
       - run: uv sync --locked
       - run: uv lock --check
       - name: Import smoke check (no models or data)
-        run: uv run --locked python -c "from vision import baseline, cls_utils, common, imaging_qa, losses, pipeline, prepare_data, train_classifier, train_detector, evaluate, evaluate_validation_baseline, tiling, experiment_metrics, tiled_experiment, cohort_amendment"
+        run: uv run --locked python -c "from vision import baseline, cls_utils, common, imaging_qa, losses, pipeline, prepare_data, train_classifier, train_detector, evaluate, evaluate_validation_baseline, tiling, experiment_metrics, tiled_experiment, cohort_amendment, classifier_data, classifier_experiment"
       - run: uv run --locked python -m compileall -q vision
       - run: uv run --locked pytest -q
       - run: uv run --locked ankh-infer --help
@@ -26,3 +26,4 @@ jobs:
       - run: uv run --locked ankh-tiled-experiment --help
       - run: uv run --locked python -m vision.experiment_metrics --help
       - run: uv run --locked python -m vision.cohort_amendment --help
+      - run: uv run --locked ankh-classifier-experiment --help

@@ -27,6 +27,7 @@ gpu = ["torch==2.14.1", "torchvision==0.29.1"]
 ankh-prepare = "vision.prepare_data:main"
 ankh-train-detector = "vision.train_detector:main"
 ankh-train-classifier = "vision.train_classifier:main"
+ankh-classifier-experiment = "vision.classifier_experiment:main"
 ankh-infer = "vision.pipeline:main"
 ankh-evaluate = "vision.evaluate:main"
 ankh-tiled-experiment = "vision.tiled_experiment:main"

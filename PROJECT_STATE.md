@@ -93,3 +93,16 @@ aliases before canonical348-image inference.32CPUtests passed. Current Colab acc
 failed (browser tunnel error / HTTP403); current raw-byte/GPU preflight and inference
 remain unexecuted, not passed. Zero corrected pairs; scientific status inconclusive.
 See [amendment, checks and commands](docs/TASK3D_COHORT_AMENDMENT_V2.md).
+
+## Task 4A classifier experiment preparation — 16 November 2026
+
+Prepared one EfficientNet-B4 training change: AdamW weight decay1e-4→1e-3, with
+original learning rate, initialization, augmentation, focal weighting, sampling,
+seed,30epoch budget and8epoch patience preserved. Reuses the maintained trainer.
+Added original-image/crop provenance and cross-split duplicate guards, fixed-.44
+paired405crop comparison, subtype/calibration/uncertainty reporting, logs and strict
+one-run/resume identity. Corrected348image grouping preserves405lesion labels and
+183validation patients; metadata patient separation verified, genuine pixel/crop
+preflight still unexecuted.42CPUtests passed; no real B4 training/new checkpoint or
+candidate metric. No local NVIDIA/connected GPU executor; known Colab403 route was
+not retried. See [protocol, commands and learning handoff](experiments/TASK4A_B4_WEIGHT_DECAY.md).
