@@ -1,32 +1,44 @@
-# ANKH academic milestone roadmap
+# ANKH — academic milestones and active execution roadmap
 
-Status recorded on 14 November 2026. Academic acceptance remains subject to supervisor/client review.
+**Updated: 17 November 2026.** This is the current *planning* view for the open experiment stack. Historical execution and metrics remain authoritative in [EXECUTION_STATE.md](EXECUTION_STATE.md) and [M3_RESULTS_AND_EVIDENCE.md](M3_RESULTS_AND_EVIDENCE.md). Engineering completion does not imply supervisor/client acceptance or clinical validation.
 
-| Milestone | Completed evidence | Remaining work |
+## Milestone register
+
+| Requirement | Evidence and status | Remaining gate |
 | --- | --- | --- |
-| **M1 — Literature review and learning** | Sprint 1 [DOCX](sprint-01/research_report.docx) / [PDF](sprint-01/sprint_report.pdf) covering computer vision, CNNs, model rationale, CBIS-DDSM and TCGA-BRCA dataset research | Confirm report submission/review; retain original report without retroactively changing historical claims |
-| **M2 — Data collection and preparation** | Prepared 3,103 mammograms / 3,567 lesions; corrected patient-isolated manifest; 80 resized-mask cases screened and engineering QA recorded | Select and verify accessible genomic variant records when M4 begins; clinician-level annotation acceptance not claimed |
-| **M3 — Model development and evaluation** | YOLOv8s and EfficientNet-B4 checkpoints; rejected detector fine-tuning trial; trained ResNet-50 comparator; real inference; one frozen independent holdout test; charts/predictions and reproducible record | Compile final academic report, presentation and defense notes; obtain review/acceptance |
-| **M4 — Genomic interpretation and implementation** | Scope and limitations identified | Confirm VCF versus MAF, accessible variant data, biological interpretation rules, integration semantics and dashboard; implementation not begun |
+| **Sprint 1 / M1 — foundations and dataset rationale** | Original [research DOCX](sprint-01/research_report.docx) and [Sprint report](sprint-01/sprint_report.pdf) are retained; YOLO/EfficientNet rationale and CBIS-DDSM/TCGA-BRCA feasibility documented | Confirm supervisor acceptance of Paper I/Sprint 1 deliverable |
+| **M2 — data collection and preparation** | Original CBIS-DDSM imaging dataset prepared (3,103 mammograms / 3,567 lesions), patient separation checked, 80-mask engineering screen performed | Corrected **development-evaluation** cohort in draft PR #12 must pass real image-byte preflight; genomic data availability and provenance remain to be verified for M4 |
+| **M3 — imaging baseline and comparison** | Original YOLOv8s and EfficientNet-B4 trained; ResNet-50 comparator evaluated; failed YOLO fine-tune archived; historical holdout executed once and frozen | Academic Paper II/presentation and supervisor review; no reuse of historical holdout for model selection |
+| **M3 — optional improvement campaign (ACTIVE)** | Python/uv migration in PR #10; tiled comparison prepared in PR #11; 348-image development-cohort amendment in PR #12; one EfficientNet-B4 weight-decay training candidate prepared in PR #13 | Obtain accessible **free/academic GPU**, verify actual image/crop bytes, execute paired validation and bounded training; no new performance results yet |
+| **M4 — genetic interpretation and final implementation** | Scope described in original client brief and project specification; **not implemented** | Obtain authorized variants, implement VCF reader/annotation/evidence rules, combine **independent** findings into a clearly limited report, implement dashboard and evaluate user journey |
 
-## Imaging milestone closure
+## Frozen historical imaging measurements
 
-Selected architecture: **original YOLOv8s + original EfficientNet-B4**, selected from validation evidence. Final holdout: **349 patients, 709 mammograms, 787 lesion crops**. Detector mAP@0.5 **0.2722**, classifier F1 **0.6809**, mammogram-level pipeline F1 **0.6284**. The 0.80/0.85 aspirations were not achieved. The final holdout is locked; no further tuning on these test labels.
+Historical holdout (349 patients / 709 mammograms / 787 lesions): YOLO mAP@0.5 **0.2722**, detector fixed-operating-point F1 **0.2120**, EfficientNet-B4 annotated-crop F1 **0.6809**, end-to-end mammogram F1 **0.6284**. Original classifier development-validation F1 **0.7268** (405 lesion crops). These are **different tasks/cohorts** and must not be directly compared. Historical holdout is not a fresh test for later improved candidates. Preserve all historical checkpoints, source manifests, thresholds and results.
 
-Navigation: [handoff index](README.md). Full details: [Milestone 3 evidence](M3_RESULTS_AND_EVIDENCE.md) and [frozen execution state](EXECUTION_STATE.md).
+## Open PR order — do not merge without review/approval
 
-## Submission sequence
+1. [PR #10](https://github.com/omarrelhamy/ankh-breast-cancer/pull/10): Python/uv migration; based on `main`.
+2. [PR #11](https://github.com/omarrelhamy/ankh-breast-cancer/pull/11): tiled-inference experiment; based on PR #10 branch.
+3. [PR #12](https://github.com/omarrelhamy/ankh-breast-cancer/pull/12): amended validation cohort, 355 source UIDs → 348 unique mammograms, **405 lesions and 183 patients preserved**; based on PR #11 branch; original manifest retained.
+4. [PR #13](https://github.com/omarrelhamy/ankh-breast-cancer/pull/13): bounded EfficientNet-B4 AdamW weight-decay experiment (1e-4 → 1e-3), prepared but **not trained**; based on PR #12 branch.
 
-1. Prepare a coherent M3 technical report grounded in frozen validation/holdout evidence, with the comparative literature review and genuine failure analysis.
-2. Create a presentation and concise defense notes consistent with the report; use saved original figures and annotated examples.
-3. Supervisor/client review of milestone outcomes, F1 acceptance target and any segmentation expectations.
-4. Start M4 only after identifying lawful accessible genomic datasets and defining what the combined display can, and cannot, prove.
+All four latest recorded PR source-check workflows were green when this roadmap was revised. This does not verify real-data GPU execution. Sequentially review/merge or rebase in dependency order; do not discard research provenance or commit mammograms, genetic records, private manifests or checkpoints.
 
-## Decisions requiring supervisor/client input
+## Execution sequence and exit criteria
 
-- Is the F1 >0.85 statement a strict acceptance threshold? If so, for which component and evaluation unit?
-- Is lesion bounding-box localization sufficient, or is **pixel-wise segmentation** required?
-- What qualifies as genetic “verification” when imaging (CBIS-DDSM) and genomic (TCGA-BRCA) sources have no established matched patients?
-- Is VCF required, or may authenticated public MAF data and explicitly labeled fixtures be used for an initial interpretation demonstration?
+1. **Free GPU/data gate:** Select an authorized free academic GPU route (university resources, Kaggle or reachable Colab); confirm the project environment works and stage/check genuine train/validation images, crop bytes, patient splits and checkpoint hashes. Avoid repeated attempts through the documented proxy CONNECT 403 route.
+2. **Run already prepared experiments:** Execute PR #13's one controlled EfficientNet-B4 training experiment and PR #12/#11's one paired original-versus-tiled YOLO inference experiment. Save new checkpoints, outputs, metrics, timing, reproducibility evidence and uncertainty intervals in private persistent storage. Do not claim improvement from passing tests alone.
+3. **Bounded follow-up:** Based on actual development evidence, prioritize classifier crop/augmentation/generalization and detector calcification recall; run only scientifically justified single-variable experiments within the agreed free-compute budget. Compare candidates on common development cohorts and fixed rules.
+4. **Select and freeze imaging:** Retain the strongest defensible detector/classifier combination; document classification F1, detection recall, end-to-end image F1, failure analysis, confidence intervals and reproducibility. Final independent evaluation requires a truly unused patient-disjoint test cohort or external dataset; **do not reuse the historical frozen holdout to tune new candidates**. If no new independent cohort is available, state that limitation and seek supervisor agreement.
+5. **Academic closure:** Reconcile Paper I and Paper II drafts with verified evidence; confirm required submission/presentation, segmentation expectations, acceptance threshold and supervisor review.
+6. **M4:** Scope and build VCF variant parsing, provenance/annotation and evidence-level reports, then integrate with imaging outputs and the web dashboard. **No established same-patient linkage exists between CBIS-DDSM mammograms and proposed TCGA-BRCA variants.** An unrelated VCF may illustrate an independent evidence channel, not validate the image prediction or identify a tumor subtype.
 
-The dashboard is planned, not delivered. Genetic risk variants are not diagnostic proof of an existing malignancy.
+## Scope decisions for Dr. Hisham and Eng. Paula
+
+- The formal project specification gives an **example** F1 above 85% on hidden validation; the client meeting notes do **not** establish a universal industry standard. Confirm the intended target **and evaluation unit** (lesion crop vs whole mammogram), and request the cited ~0.89 publication.
+- Confirm whether bounding boxes satisfy localization or if pixel segmentation is required.
+- Clarify whether the M4 prototype may use independently sourced VCFs with explicitly labeled limitations, or whether matched-patient evidence is mandatory for claims of verification.
+- Clarify approved VCF/MAF data source, gene/variant annotation standards, intended user report, and submission deadlines.
+
+**Stop rule:** When configured GPU access or verified inputs are unavailable, record the exact blocker without claiming training or requesting repeated planning-only PRs. A reproducible academic prototype is not a clinically approved diagnostic device.
