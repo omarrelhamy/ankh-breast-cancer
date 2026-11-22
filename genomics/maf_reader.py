@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from pathlib import Path
 import csv
+from contextlib import closing
 import json
 import sys
 import re
@@ -41,7 +42,8 @@ def parse_maf(path: str | Path, *, max_records: int = 10000) -> list[SomaticVari
     if isinstance(max_records, bool) or max_records < 1:
         raise MAFError("Invalid record limit")
     try:
-        return _parse_lines(text_lines(path), max_records)
+        with closing(text_lines(path)) as lines:
+            return _parse_lines(lines, max_records)
     except ValueError as exc:
         if isinstance(exc, MAFError):
             raise

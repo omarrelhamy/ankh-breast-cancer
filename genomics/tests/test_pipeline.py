@@ -156,3 +156,18 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(g['variants'][0]['normalization'], 'maf_indel_preserved_no_vcf_anchor')
         self.assertEqual(g['variants'][0]['clinical_significance'], 'unavailable')
         self.assertNotIn('sample_id', json.dumps(g))
+
+    def test_reader_closes_input_on_rejection(self):
+        from unittest.mock import patch
+        for reader, target in [(parse_maf, 'genomics.maf_reader.text_lines'), (parse_vcf, 'genomics.vcf_reader.text_lines')]:
+            state = []
+            def lines(path):
+                try:
+                    yield 'invalid\theader\n'
+                    yield 'invalid\trow\n'
+                finally:
+                    state.append('closed')
+            with patch(target, lines):
+                with self.assertRaises(ValueError):
+                    reader(self.path)
+            self.assertEqual(state, ['closed'])

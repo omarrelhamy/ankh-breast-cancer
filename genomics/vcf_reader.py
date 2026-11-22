@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import sys
 import math
+from contextlib import closing
 import re
 from .io_utils import text_lines
 
@@ -40,62 +41,63 @@ def read_vcf(path: str | Path, *, max_records: int = 10000) -> tuple[list[Varian
     metadata = {}
     saw_header = False
     try:
-        for number, raw in enumerate(text_lines(path), 1):
-            line = raw.rstrip("\r\n")
-            if not line:
-                continue
-            if line.startswith("##"):
-                if saw_header:
-                    raise VCFError("Metadata after column header")
-                key, sep, value = line[2:].partition("=")
-                if key in ("fileformat", "reference", "source", "fileDate"):
-                    if not sep or key in metadata:
-                        raise VCFError("Duplicate or malformed VCF metadata")
-                    metadata[key] = value
-                continue
-            if line.startswith("#"):
-                expected = ["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO"]
-                fields = line.split("\t")
-                if fields != expected:
-                    raise VCFError("Unsupported VCF header/sample genotype columns")
-                if saw_header:
-                    raise VCFError("Duplicate VCF header")
-                if not re.fullmatch(r"VCFv4\.[0-3]", metadata.get("fileformat", "")):
-                    raise VCFError("Missing/unsupported VCF version (4.0–4.3 only)")
-                saw_header = True
-                continue
-            if not saw_header:
-                raise VCFError("VCF version/header missing")
-            columns = line.split("\t")
-            if len(columns) != 8:
-                raise VCFError("Expected exactly eight columns; sample genotypes unsupported")
-            chrom, pos, rid, ref, alt, qual, filt, info_text = columns
-            if not chrom or any(c.isspace() for c in chrom) or chrom == ".":
-                raise VCFError("Invalid chromosome")
-            if not ref or not alt or alt == "." or "," in alt:
-                raise VCFError("unsupported or missing allele")
-            if not re.fullmatch("[ACGTNacgtn]+", ref + alt):
-                raise VCFError("Unsupported structural/symbolic allele")
-            if ref.upper() == alt.upper():
-                raise VCFError("REF equals ALT")
-            try:
-                position = int(pos)
-                quality = None if qual == "." else float(qual)
-            except ValueError as exc:
-                raise VCFError("invalid position or quality") from exc
-            if position < 1 or not filt or (quality is not None and (not math.isfinite(quality) or quality < 0)):
-                raise VCFError("invalid position, quality or FILTER")
-            info = {}
-            if info_text != ".":
-                for item in info_text.split(";"):
-                    key, sep, value = item.partition("=")
-                    if not key or key in info or (sep and not value):
-                        raise VCFError("Duplicate/empty INFO field")
-                    info[key] = value if sep else True
-            records.append(Variant(chrom, position, None if rid == "." else rid,
-                                   ref.upper(), alt.upper(), quality, filt, info))
-            if len(records) > max_records:
-                raise VCFError("VCF record limit exceeded")
+        with closing(text_lines(path)) as lines:
+            for number, raw in enumerate(lines, 1):
+                line = raw.rstrip("\r\n")
+                if not line:
+                    continue
+                if line.startswith("##"):
+                    if saw_header:
+                        raise VCFError("Metadata after column header")
+                    key, sep, value = line[2:].partition("=")
+                    if key in ("fileformat", "reference", "source", "fileDate"):
+                        if not sep or key in metadata:
+                            raise VCFError("Duplicate or malformed VCF metadata")
+                        metadata[key] = value
+                    continue
+                if line.startswith("#"):
+                    expected = ["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO"]
+                    fields = line.split("\t")
+                    if fields != expected:
+                        raise VCFError("Unsupported VCF header/sample genotype columns")
+                    if saw_header:
+                        raise VCFError("Duplicate VCF header")
+                    if not re.fullmatch(r"VCFv4\.[0-3]", metadata.get("fileformat", "")):
+                        raise VCFError("Missing/unsupported VCF version (4.0–4.3 only)")
+                    saw_header = True
+                    continue
+                if not saw_header:
+                    raise VCFError("VCF version/header missing")
+                columns = line.split("\t")
+                if len(columns) != 8:
+                    raise VCFError("Expected exactly eight columns; sample genotypes unsupported")
+                chrom, pos, rid, ref, alt, qual, filt, info_text = columns
+                if not chrom or any(c.isspace() for c in chrom) or chrom == ".":
+                    raise VCFError("Invalid chromosome")
+                if not ref or not alt or alt == "." or "," in alt:
+                    raise VCFError("unsupported or missing allele")
+                if not re.fullmatch("[ACGTNacgtn]+", ref + alt):
+                    raise VCFError("Unsupported structural/symbolic allele")
+                if ref.upper() == alt.upper():
+                    raise VCFError("REF equals ALT")
+                try:
+                    position = int(pos)
+                    quality = None if qual == "." else float(qual)
+                except ValueError as exc:
+                    raise VCFError("invalid position or quality") from exc
+                if position < 1 or not filt or (quality is not None and (not math.isfinite(quality) or quality < 0)):
+                    raise VCFError("invalid position, quality or FILTER")
+                info = {}
+                if info_text != ".":
+                    for item in info_text.split(";"):
+                        key, sep, value = item.partition("=")
+                        if not key or key in info or (sep and not value):
+                            raise VCFError("Duplicate/empty INFO field")
+                        info[key] = value if sep else True
+                records.append(Variant(chrom, position, None if rid == "." else rid,
+                                       ref.upper(), alt.upper(), quality, filt, info))
+                if len(records) > max_records:
+                    raise VCFError("VCF record limit exceeded")
     except ValueError as exc:
         if isinstance(exc, VCFError):
             raise

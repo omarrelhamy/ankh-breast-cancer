@@ -40,7 +40,7 @@ Important real example: Variation ID 2431091 has CLNSIG Pathogenic and ONC Uncer
 - Bounded gzip/plain ingestion; explicit caller-filter policy; minimal allele trimming; assembly validation; offline exact ClinVar lookup. Uploaded CLNSIG/GENEINFO do not create trusted clinical evidence.
 - Source conditions, review status, raw/normalized significance, conflicts, origins and separate somatic assertions retained. MAF consequences are not pathogenicity. Unmatched evidence remains unavailable/unresolved.
 - JSON schema and CLI with readable deterministic summaries; versioned imaging adapter and contract-compatible independent evidence report. No imaging source/checkpoint/threshold edits or inference/holdout runs.
-- Local genomic suite: **47 tests passed**, including **5 real public-data acceptance tests**; synthetic malformed-input fixtures are explicitly synthetic. Syntax compilation passes. GitHub Actions adds Linux/Windows Python 3.11/3.12 offline jobs and a Linux real-download/hash/schema job. Local unchanged vision tests could not collect because this environment lacks cv2/torch; the pre-existing vision CI job remains enabled. Final CI result is reported on PR #16.
+- Local genomic suite: **48 tests passed**, including **5 real public-data acceptance tests**; synthetic malformed-input fixtures are explicitly synthetic. Syntax compilation passes. GitHub Actions adds Linux/Windows Python 3.11/3.12 offline jobs and a Linux real-download/hash/schema job. Local unchanged vision tests could not collect because this environment lacks cv2/torch; the pre-existing vision CI job remains enabled. Final CI result is reported on PR #16.
 
 ## Public access and research use
 
