@@ -24,7 +24,7 @@ Issue #19. Separate stacked draft branch `feat/genomics-dashboard-integration`, 
 | Clinical boundaries | No matched cohorts/patients, diagnostic/subtype inference, or pathogenicity = current cancer rule |
 | Reproduction | [Run/API/test guide](../dashboard/README.md), API tests, Chromium workflow and CI |
 
-Local verification: **21 API integration tests passed** (including three public-data tests), **49 genomic tests passed** (including five public-data tests), syntax compilation passed. Local browser launch was blocked by executor socket restrictions; CI includes the real Chromium desktop/mobile workflow. Final CI outcomes are recorded on the integration PR and Issue #19.
+Local verification: **22 API integration tests passed** (including three public-data tests), **49 genomic tests passed** (including five public-data tests), syntax compilation passed. Local browser launch was blocked by executor socket restrictions; CI includes the real Chromium desktop/mobile workflow. Final CI outcomes are recorded on the integration PR and Issue #19.
 
 ## Remaining acceptance and scope
 

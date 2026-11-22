@@ -1,20 +1,22 @@
 """Real browser demonstration: synthetic imaging + verified public variants. No inference."""
 
 from __future__ import annotations
+
 import argparse
-from io import BytesIO
 import json
 import os
-from pathlib import Path
 import shutil
 import socket
 import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 from urllib.request import urlopen
+
 from PIL import Image
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import expect, sync_playwright
+
 from dashboard.demo import imaging_fixture
 
 
@@ -138,6 +140,21 @@ def run(url, data_dir, screenshots=None):
                 "horizontal_overflow": False,
                 "page_errors": errors,
             }
+        except Exception:
+            print(
+                json.dumps(
+                    {
+                        "browser_status": page.locator("#status").inner_text(),
+                        "browser_error": page.locator("#error").inner_text(),
+                    }
+                )
+            )
+            if screenshots:
+                Path(screenshots).mkdir(parents=True, exist_ok=True)
+                page.screenshot(
+                    path=str(Path(screenshots) / "failure.png"), full_page=True
+                )
+            raise
         finally:
             browser.close()
 

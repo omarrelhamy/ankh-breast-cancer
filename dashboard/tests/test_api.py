@@ -1,17 +1,17 @@
 """HTTP integration tests: synthetic imaging/invalid inputs plus genuine public genomics."""
 
-import copy
-from io import BytesIO
 import json
 import os
-from pathlib import Path
 import tempfile
 import unittest
+from io import BytesIO
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from PIL import Image
-from dashboard.app import create_app, strict_json, MANIFEST
+
+from dashboard.app import MANIFEST, create_app
 from dashboard.demo import imaging_fixture
 
 VCF = b"##fileformat=VCFv4.2\n##reference=GRCh38\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n17\t100\t.\tA\tG\t.\tPASS\t.\n"
@@ -96,6 +96,13 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.upload(source={}).status_code, 422)
         self.assertEqual(
             self.upload(source=dict(provenance(), sha256="0" * 64)).status_code, 422
+        )
+
+    def test_browser_vcf_mime_still_requires_variant_content(self):
+        self.assertEqual(self.upload(mime="text/vcard").status_code, 200)
+        self.assertEqual(
+            self.upload(raw=b"BEGIN:VCARD\nEND:VCARD", mime="text/vcard").status_code,
+            422,
         )
 
     def test_unsafe_names_mime_and_empty(self):

@@ -59,7 +59,16 @@ jobs:
           ANKH_PUBLIC_DEMO_DIR: data/genomics-public
         run: python -m unittest discover -s dashboard/tests -v
       - name: Desktop and mobile Chromium workflow
-        run: python -m dashboard.browser_smoke --data-dir data/genomics-public
+        run: python -m dashboard.browser_smoke --data-dir data/genomics-public --screenshots demo-screenshots
+
+      - name: Retain synthetic/public demonstration screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-dashboard-screenshots
+          path: demo-screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
 
   dashboard-api:
     runs-on: ${{ matrix.os }}

@@ -1,18 +1,20 @@
 """Validation at the HTTP boundary; the completed genomic engine stays unchanged."""
 
 from __future__ import annotations
+
 import copy
+import json
 from datetime import datetime
 from html import escape
-import json
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlparse
 
 from jsonschema import Draft202012Validator, ValidationError
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictFloat
-from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
+
 from genomics.pipeline import chromosome
-from genomics.report_builder import adapt_imaging_v1, build_report, DISCLAIMER
+from genomics.report_builder import DISCLAIMER, adapt_imaging_v1, build_report
 
 ROOT = Path(__file__).resolve().parents[1]
 GENOMIC_SCHEMA = json.loads(
@@ -119,7 +121,7 @@ def validate_genomic(value, catalog):
         raise ValueError("Unknown genomic sample type")
     if src["access"] != "synthetic" and not safe_url(src["download_url"]):
         raise ValueError("Genomic provenance requires an HTTPS source URL")
-    datetime.fromisoformat(src["retrieved_at"].replace("Z", "+00:00"))
+    datetime.fromisoformat(src["retrieved_at"])
     counts = value["counts"]
     if counts["retained"] != len(value["variants"]) or counts["input"] != counts[
         "retained"

@@ -1,16 +1,17 @@
 """Minimal local FastAPI application. No inference, database, outbound lookup or upload retention."""
 
 from __future__ import annotations
+
 import asyncio
 import base64
-from functools import partial
-from io import BytesIO
 import json
 import os
-from pathlib import Path
 import tempfile
-from typing import Annotated, Literal
 import warnings
+from functools import partial
+from io import BytesIO
+from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -22,6 +23,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from genomics.pipeline import ClinVarCatalog, process_variants
+
 from .demo import IMAGE_SVG, imaging_fixture
 from .integration import ROOT, adapt_imaging, combined_report, html_report
 
@@ -120,7 +122,7 @@ class InputBoundary:
                         break
             except ValueError:
                 return await reject(400, "Invalid Content-Length")
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 return await reject(408, "Upload timed out")
         body = b"".join(chunks)
         delivered = False
@@ -234,7 +236,7 @@ def create_app(data_dir=None):
     async def compute(function, *args, **kwargs):
         try:
             await asyncio.wait_for(gate.acquire(), timeout=1)
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             raise HTTPException(429, "Research processor busy; retry shortly") from exc
         try:
             return await run_in_threadpool(partial(function, *args, **kwargs))
@@ -300,6 +302,8 @@ def create_app(data_dir=None):
                     "text/vcf",
                     "text/x-vcf",
                     "application/vcf",
+                    "text/vcard",  # Browsers may associate .vcf with vCard MIME.
+                    "text/x-vcard",
                 },
             )
             source = strict_json(provenance)
