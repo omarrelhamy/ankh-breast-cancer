@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Independent imaging and genomic evidence for university research."
+    />
+    <title>ANKH · Research workspace</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="ANKH research workspace"
+        ><span class="mark">A</span>ANKH<span class="brand-sub"
+          >RESEARCH WORKSPACE</span
+        ></a
+      >
+      <div class="top-right">
+        <span class="local"><i></i> Local research prototype</span
+        ><button id="reset" class="quiet" type="button">Clear workspace</button>
+      </div>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">INDEPENDENT EVIDENCE · M4 FOUNDATION</p>
+          <h1>One view. Two evidence streams.</h1>
+          <p class="subtitle">
+            Review mammogram model outputs alongside independently sourced
+            genomic findings.
+          </p>
+        </div>
+        <span class="version">RESEARCH ONLY<br /><b>v0.1</b></span>
+      </section>
+      <aside class="notice">
+        <span class="notice-icon" aria-hidden="true">!</span>
+        <div>
+          <strong>Unpaired research evidence — not a clinical diagnosis</strong>
+          <p>
+            No shared patient identity is established. A pathogenic variant does
+            not prove current cancer. The five benign and five pathogenic/likely
+            pathogenic examples classify <b>variants, not patients.</b>
+          </p>
+        </div>
+      </aside>
+      <section class="toolbar" aria-label="Demonstration controls">
+        <div>
+          <label for="demo-source">VERIFIED PUBLIC EXAMPLES</label
+          ><select id="demo-source">
+            <option value="clinvar">
+              ClinVar GRCh38 · 10 variant interpretations
+            </option>
+            <option value="maf-1">TCGA-BRCA · 1 somatic mutation record</option>
+            <option value="maf-2">
+              TCGA-BRCA · 2 somatic mutation records
+            </option>
+          </select>
+        </div>
+        <button id="load-demo" class="primary" type="button">
+          Load demonstration <span aria-hidden="true">↗</span>
+        </button>
+        <p>
+          Synthetic imaging fixture<br /><span
+            >+ genuine public genomic records</span
+          >
+        </p>
+        <div class="exports">
+          <button id="download-html" type="button" disabled>
+            Download HTML</button
+          ><button id="download-json" type="button" disabled>JSON ↓</button>
+        </div>
+      </section>
+      <div id="status" class="status" role="status" aria-live="polite">
+        Checking local reference catalog…
+      </div>
+      <div id="error" class="error" role="alert" hidden></div>
+      <section class="evidence-grid" aria-label="Independent evidence panels">
+        <article class="panel imaging-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">STREAM 01</p>
+              <h2>Imaging evidence</h2>
+            </div>
+            <span id="image-kind" class="chip">No input</span>
+          </div>
+          <div class="image-stage" id="image-stage">
+            <div class="empty" id="image-empty">
+              <span class="empty-symbol" aria-hidden="true">◫</span>
+              <h3>No imaging output loaded</h3>
+              <p>
+                Import an existing prediction JSON and an optional PNG/JPEG
+                preview, or load the synthetic demonstration.
+              </p>
+            </div>
+            <svg
+              id="image-view"
+              xmlns="http://www.w3.org/2000/svg"
+              role="img"
+              aria-label="Imaging preview with model lesion boxes"
+              hidden
+            ></svg>
+          </div>
+          <div class="imaging-metrics">
+            <div>
+              <span>MODEL OUTPUT</span><strong id="probability">—</strong
+              ><small id="probability-label"
+                >Maximum detected-lesion probability</small
+              >
+            </div>
+            <div>
+              <span>LESION BOXES</span><strong id="lesion-count">—</strong
+              ><small id="detection-label">No inference runs in this app</small>
+            </div>
+          </div>
+          <p id="image-warning" class="panel-note">
+            Imaging and genomics remain independently interpretable.
+          </p>
+          <details id="imaging-provenance">
+            <summary>Imaging model & provenance</summary>
+            <dl id="image-source"></dl>
+          </details>
+        </article>
+        <article class="panel genomic-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">STREAM 02</p>
+              <h2>Genomic evidence</h2>
+            </div>
+            <span id="genome-kind" class="chip">No input</span>
+          </div>
+          <div class="genome-metrics">
+            <div>
+              <strong id="benign-count">—</strong
+              ><span>Benign / likely benign</span>
+            </div>
+            <div>
+              <strong id="pathogenic-count">—</strong
+              ><span>Pathogenic / likely pathogenic</span>
+            </div>
+            <div>
+              <strong id="uncertain-count">—</strong><span>Unresolved</span>
+            </div>
+          </div>
+          <div id="genome-empty" class="empty">
+            <span class="empty-symbol" aria-hidden="true">⌁</span>
+            <h3>No genomic evidence loaded</h3>
+            <p>
+              Upload VCF/MAF with its provenance, or use the verified public
+              examples.
+            </p>
+          </div>
+          <div id="variant-scroll" class="table-scroll" hidden>
+            <table id="variants">
+              <thead>
+                <tr>
+                  <th>Variant / gene</th>
+                  <th>Classification</th>
+                  <th>Clinical evidence</th>
+                </tr>
+              </thead>
+              <tbody id="variant-rows"></tbody>
+            </table>
+          </div>
+          <div id="genomic-footnote" class="panel-note">
+            Unavailable, uncertain and conflicting evidence remains unresolved.
+          </div>
+          <details id="genomic-provenance">
+            <summary>Source, assembly & verification</summary>
+            <dl id="genome-source"></dl>
+          </details>
+        </article>
+      </section>
+      <section class="panel imports">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">YOUR RESEARCH OUTPUTS</p>
+            <h2>Import evidence</h2>
+          </div>
+          <span class="muted"
+            >Uploads are processed temporarily · No database</span
+          >
+        </div>
+        <div class="import-grid">
+          <form id="imaging-form">
+            <h3>Existing imaging prediction</h3>
+            <p>
+              Accepts frozen imaging JSON 1.0. This app does not run or retrain
+              a model.
+            </p>
+            <label
+              >Prediction JSON<input
+                id="imaging-json"
+                type="file"
+                accept=".json"
+                required /></label
+            ><label
+              >Image preview <span class="optional">optional · PNG/JPEG</span
+              ><input id="image-file" type="file" accept="image/png,image/jpeg"
+            /></label>
+            <div class="two-fields">
+              <label
+                >Model name<input
+                  id="model-name"
+                  placeholder="YOLOv8s + EfficientNet-B4"
+                  maxlength="200"
+                  required /></label
+              ><label
+                >Model version<input
+                  id="model-version"
+                  placeholder="Version used for this output"
+                  maxlength="200"
+                  required
+              /></label>
+            </div>
+            <label
+              >Output source / accession<input
+                id="imaging-accession"
+                placeholder="Your experiment or output reference"
+                maxlength="200"
+                required
+            /></label>
+            <div class="two-fields">
+              <label
+                >Data kind<select id="data-kind">
+                  <option value="research_output">Research output</option>
+                  <option value="synthetic_fixture">Synthetic fixture</option>
+                </select></label
+              ><label
+                >Checkpoint SHA256 <span class="optional">optional</span
+                ><input
+                  id="checkpoint-hash"
+                  pattern="[0-9a-f]{64}"
+                  maxlength="64"
+                  placeholder="64 lowercase hex characters"
+              /></label>
+            </div>
+            <button type="submit">Load imaging evidence</button>
+          </form>
+          <form id="genomic-form">
+            <h3>Genomic variants</h3>
+            <p>
+              Clinical assertions use the reviewed local ClinVar catalog.
+              Unknown alleles remain unresolved.
+            </p>
+            <div class="two-fields">
+              <label
+                >Format<select id="genomic-format">
+                  <option>VCF</option>
+                  <option>MAF</option>
+                </select></label
+              ><label
+                >Variant file<input
+                  id="genomic-file"
+                  type="file"
+                  accept=".vcf,.vcf.gz,.maf,.maf.gz"
+                  required
+              /></label>
+            </div>
+            <label
+              >Provenance JSON<input
+                id="genomic-provenance-file"
+                type="file"
+                accept=".json"
+                required /></label
+            ><label class="check"
+              ><input id="allow-unfiltered" type="checkbox" />Retain records
+              with missing / unapplied FILTER</label
+            >
+            <p class="hint">
+              Explicit opt-in for reference catalogs and masked MAF files;
+              failed filters stay excluded. Maximum 20 MB
+              compressed/decompressed and 1,000 displayed variants.
+            </p>
+            <button type="submit">Parse genomic evidence</button>
+            <hr />
+            <label
+              >Or import an existing genomic report<input
+                id="genomic-json"
+                type="file"
+                accept=".json" /></label
+            ><button id="import-genomic-json" type="button">
+              Validate genomic JSON
+            </button>
+          </form>
+        </div>
+      </section>
+      <footer>
+        <span>ANKH · UPEI Cairo research prototype</span
+        ><span id="linkage"
+          >linkage_status: unpaired_demo · patient_specific_confirmation:
+          false</span
+        >
+      </footer>
+    </main>
+  </body>
+</html>
