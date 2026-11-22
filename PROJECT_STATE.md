@@ -1,6 +1,6 @@
 # ANKH — Project state
 
-**Recorded:** 14 November 2026  
+**Recorded:** 22 November 2026  
 **Current milestone:** M3 imaging — technical evaluation completed; academic report/presentation and supervisor review pending.
 
 ## Verified imaging status
@@ -8,7 +8,7 @@
 - **M1:** Computer vision and dataset-selection literature review prepared as a separate Sprint 1 report.
 - **M2:** CBIS-DDSM prepared as 3,103 mammograms and 3,567 lesion instances. Patient split overlaps corrected, cleaned manifest hashed, 80 resized-mask cases screened (one unusable mask excluded).
 - **M3:** Original YOLOv8s and EfficientNet-B4 trained and evaluated. ResNet-50 comparator trained and archived. One detector fine-tuning candidate rejected. Model checkpoints and evaluation settings frozen before one independent holdout run.
-- **M4:** VCF/MAF interpretation, matched-data investigation, evidence integration and dashboard are not yet implemented.
+- **M4:** Genomic VCF/MAF research module implemented on draft PR #16 with verified public examples and tests; dashboard/API and matched-data clinical validation remain unimplemented.
 
 ## Frozen M3 test results
 
@@ -37,3 +37,7 @@ Detector mAP@0.5: 0.2722. Historical validation classifier F1: 0.7268; historica
 **Next:** Write the Milestone 3 final academic report, create the presentation and defense notes, then obtain supervisor review. Do not rerun holdout, tune on test outcomes or restart training under this milestone. GitHub document updates are not a claim of supervisor acceptance.
 
 **Genomic phase:** no verified patient linkage exists between current CBIS-DDSM images and proposed TCGA-BRCA variant records. The next phase must begin with accessible variant data, explicit evidence semantics and scope approval.
+
+## Genomic engineering update — 22 November 2026
+
+Verified ClinVar GRCh38 release 20261115 and two open TCGA-BRCA masked somatic MAFs. Ten provisional ClinVar variant interpretations (5 benign, 5 pathogenic/likely pathogenic) and three genuine MAF mutation rows processed. Provenance, hashes, schema, allele-exact offline evidence, uncertainty handling, summary CLI and contract adapter are implemented. Local genomic suite: 47 passed including 5 real-data tests. No patient matching/diagnosis claims. [Execution evidence and remaining decisions](docs/GENOMICS_EXECUTION_2026-11-22.md). Imaging artifacts/metrics remain frozen.

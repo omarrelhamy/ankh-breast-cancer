@@ -8,8 +8,13 @@ VARIANT = {
     "reference_build": "GRCh38", "clinical_significance": "unavailable",
     "evidence_source": None, "warning": "synthetic variant only",
 }
+SOURCE = {"source_accession": "synthetic_demo_only", "reference_build": "GRCh38",
+          "provider": "synthetic", "download_url": "synthetic://test", "version": "1",
+          "format_version": "VCFv4.2", "sha256": "a" * 64, "retrieved_at": "2026-11-22",
+          "access": "synthetic", "file_format": "VCF", "sample_type": "synthetic"}
 GENOMIC = {"source_accession": "synthetic_demo_only", "reference_build": "GRCh38",
-           "variants": [VARIANT]}
+           "source": SOURCE, "variants": [VARIANT]}
+
 
 
 class ReportBuilderTests(unittest.TestCase):
@@ -55,7 +60,7 @@ class ReportBuilderTests(unittest.TestCase):
     def test_vus_stays_unresolved(self):
         variant = dict(VARIANT, clinical_significance="uncertain_significance",
                        evidence_source="synthetic-test-only", condition="test condition",
-                       review_status="synthetic-review")
+                       review_status="synthetic-review", evidence_provenance=SOURCE)
         r = build_report(IMAGING, dict(GENOMIC, variants=[variant]))
         self.assertEqual(r["genomics"]["variants"][0]["clinical_significance"], "uncertain_significance")
 

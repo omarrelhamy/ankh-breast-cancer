@@ -1,5 +1,7 @@
 # ANKH — Genomic variant methodology and accelerated delivery plan
 
+**Implementation update:** See [verified genomic execution](GENOMICS_EXECUTION_2026-11-22.md) and [current module usage](../genomics/README.md). The sections below preserve the morning planning baseline; implementation status and real access claims are superseded by the execution record.
+
 **Date:** 22 November 2026. **Stage:** scoped educational research prototype; candidate data sources verified by public documentation; no project genomic sample or real patient linkage verified. See [genomic issue #6](https://github.com/omarrelhamy/ankh-breast-cancer/issues/6).
 
 ## Rationale and scientific scope

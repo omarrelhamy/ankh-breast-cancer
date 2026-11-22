@@ -18,3 +18,9 @@ __pycache__/
 *.maf.gz
 .ipynb_checkpoints/
 .DS_Store
+
+# Generated genomic reports and local source extracts
+genomics/local/
+*.genomics.json
+*.report.json
+*.provenance.json
