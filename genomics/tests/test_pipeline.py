@@ -171,3 +171,9 @@ class PipelineTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     reader(self.path)
             self.assertEqual(state, ['closed'])
+
+    def test_forged_clinvar_provenance_rejected(self):
+        p = provenance(self.path, provider='ClinVar', access='open',
+                       download_url='https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar_20261115.vcf.gz')
+        with self.assertRaisesRegex(GenomicsError, 'registered'):
+            ClinVarCatalog(self.path, p)

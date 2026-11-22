@@ -96,6 +96,10 @@ class ClinVarCatalog:
         host = urlparse(self.source['download_url']).hostname
         if self.source['provider'] != 'ClinVar' or host != 'ftp.ncbi.nlm.nih.gov' or self.source['access'] != 'open':
             raise GenomicsError('Catalog must identify official open ClinVar provenance')
+        trusted = json.loads((Path(__file__).parent / 'sources/public_demo_manifest.json').read_text(encoding='utf-8'))['clinvar_subset']
+        fields = ('source_accession', 'provider', 'download_url', 'version', 'format_version', 'reference_build', 'sha256', 'access', 'sample_type')
+        if any(self.source.get(key) != trusted.get(key) for key in fields):
+            raise GenomicsError('ClinVar catalog is not registered in the reviewed source manifest')
         records, metadata = read_vcf(path)
         if metadata.get('source') != 'ClinVar' or metadata.get('reference') != self.source['reference_build']:
             raise GenomicsError('ClinVar header/source assembly mismatch')
