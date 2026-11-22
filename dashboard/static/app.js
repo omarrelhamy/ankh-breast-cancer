@@ -110,7 +110,7 @@ function dl(id, entries) {
 function drawImage(image) {
   const svg = $("image-view");
   svg.replaceChildren();
-  svg.hidden = !image;
+  svg.toggleAttribute("hidden", !image);
   $("image-empty").hidden = !!image;
   if (!image) return;
   const info = image.original_output.image;
@@ -333,8 +333,11 @@ $("load-demo").addEventListener("click", () =>
 $("imaging-form").addEventListener("submit", (event) => {
   event.preventDefault();
   task(async () => {
-    state.imaging = null; state.provenance = null; state.preview = null;
-    state.report = null; render();
+    state.imaging = null;
+    state.provenance = null;
+    state.preview = null;
+    state.report = null;
+    render();
     const form = new FormData();
     form.append("imaging_json", $("imaging-json").files[0]);
     if ($("image-file").files[0])
@@ -363,7 +366,9 @@ $("imaging-form").addEventListener("submit", (event) => {
 $("genomic-form").addEventListener("submit", (event) => {
   event.preventDefault();
   task(async () => {
-    state.genomic = null; state.report = null; render();
+    state.genomic = null;
+    state.report = null;
+    render();
     const p = $("genomic-provenance-file").files[0];
     if (p.size > 100000) throw Error("Provenance JSON exceeds 100 KB");
     const form = new FormData();
@@ -383,7 +388,9 @@ $("genomic-form").addEventListener("submit", (event) => {
 });
 $("import-genomic-json").addEventListener("click", () =>
   task(async () => {
-    state.genomic = null; state.report = null; render();
+    state.genomic = null;
+    state.report = null;
+    render();
     const f = $("genomic-json").files[0];
     if (!f) throw Error("Select an existing genomic JSON report");
     if (f.size > 4000000) throw Error("Genomic JSON exceeds 4 MB");

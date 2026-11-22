@@ -47,6 +47,8 @@ def run(url, data_dir, screenshots=None):
             expect(page.locator("#benign-count")).to_have_text("5")
             expect(page.locator("#lesion-count")).to_have_text("1")
             expect(page.locator("#image-kind")).to_have_text("Synthetic fixture")
+            expect(page.locator("#image-view")).to_be_visible()
+            expect(page.locator("#image-view rect.box")).to_be_visible()
             expect(page.locator("#image-view rect.box")).to_have_attribute("x", "265")
             expect(page.locator("#status")).to_contain_text("not patient diagnoses")
             for format in ["html", "json"]:
