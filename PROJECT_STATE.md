@@ -46,3 +46,7 @@ Verified ClinVar GRCh38 release 20261115 and two open TCGA-BRCA masked somatic M
 ## Genomic validation update — 23 November 2026
 
 PR #16 extended with single-sample biallelic GT/quality handling, optional QUAL/DP/GQ exclusion policies, authentic VUS/conflict catalog and explicit subtype non-evaluability. Original ClinVar/TCGA sources and passing tests preserved. **65 local tests passed**, including pinned public data/schema and paired-source audit. TCIA metadata: 84 MR/PAM50 overlaps, one MG/PAM50 overlap; existing MAF cases overlap neither. Complex SV/multiallelic VCF, authentic sample-genotype benchmark and patient-level subtype validation remain unmet. [Methodology and integration rules](docs/GENOMICS_VALIDATION_2026-11-23.md). Imaging and dashboard PR #22 unchanged.
+
+## Thursday genomic handoff — prepared 23 November for 26 November 2026
+
+[Student-friendly methodology and defense handoff](docs/THURSDAY_VCF_HANDOFF_2026-11-26.md) maps DA Sections 01–04 and the supplied client brief to actual evidence, explains ClinVar/TCGA semantics, records supported processing and prioritizes complex-VCF and paired-cohort gaps. Fresh official-source acquisition, hashes, TCIA audit and all 65 genomic tests passed with zero skips on 23 November. No new clinical-performance claim, genomic training, dashboard redesign or merge. Existing scientific method and implementation retained.
