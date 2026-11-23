@@ -1,9 +1,11 @@
 # ANKH — Thursday imaging handoff
-Prepared 23 November 2026 for Thursday 26 November. **Working handoff: final improvement selection is blocked, not completed.**
+Prepared 23 November 2026 for Thursday 26 November. **Final development selection completed 23 November: original YOLOv8s+B4 frozen; candidate rejected; >=80% target unmet.**
+
+Authoritative completion evidence: [completed paired evaluation and freeze](../experiments/IMAGING_SELECTION_COMPLETED_2026_11_23.md). The run resumed at15, early-stopped at17, best epoch9. Fixed-.44 candidate F1 .726316/AUC .829262/accuracy74.32%; original .726790/.835019/74.57%. Patient-bootstrap delta interval[-.023341,.021104]. All42 tests passed in51.20s. Drive authorization is complete.
 
 ## What I can tell my supervisor
 
-“We built a two-stage mammography research pipeline. YOLOv8s proposes suspicious regions, and EfficientNet-B4 classifies the cropped regions as benign or malignant. We split patients between training, validation and test so images from the same person do not cross those groups. Original B4 achieved validation crop F1 72.68% and AUC 0.8350. ResNet-50 reached historical crop F1 75.47%, but its matched complete-pipeline improvement was negligible. A tiled detector experiment reduced complete-pipeline F1, so we rejected it. A controlled B4 regularization experiment has a saved resumable epoch-14 checkpoint, but its final paired comparison is unfinished. We have not reached the 80% target and will not reuse the already-evaluated holdout to improve the score.”
+“We built a two-stage mammography research pipeline. YOLOv8s proposes suspicious regions, and EfficientNet-B4 classifies the cropped regions as benign or malignant. We split patients between training, validation and test so images from the same person do not cross those groups. Original B4 achieved validation crop F1 72.68% and AUC 0.8350. ResNet-50 reached historical crop F1 75.47%, but its matched complete-pipeline improvement was negligible. A tiled detector experiment reduced complete-pipeline F1, so we rejected it. The controlled B4 regularization experiment resumed from its saved checkpoint, early-stopped at epoch17, and failed the paired acceptance gates. We have not reached the 80% target and will not reuse the already-evaluated holdout to improve the score.”
 
 ## What each component does
 
@@ -29,10 +31,10 @@ Images are read in grayscale and enhanced with CLAHE. Boxes receive10% context, 
 | --- | --- | --- |
 | Original YOLOv8s | Historical50-epoch detector training | Retained |
 | YOLO fine-tuning candidate | Historical5-epoch trial | Rejected |
-| Original EfficientNet-B4 | ImageNet transfer learning; best epoch9, early stop17 | Provisional retained classifier |
+| Original EfficientNet-B4 | ImageNet transfer learning; best epoch9, early stop17 | Selected and frozen classifier |
 | ResNet-50 comparator | Same2,375 train/405 validation crops; historical epoch budget differed | Better observed crop F1; insufficient matched pipeline gain |
 | Tiled inference | Existing weights, fixed thresholds; no retraining | Completed and rejected |
-| Regularized B4 | New controlled run; only AdamW decay .0001→.001 | Interrupted after epoch14; final comparison pending |
+| Regularized B4 | New controlled run; only AdamW decay .0001→.001 | Completed through early stop17; best9; rejected |
 
 The regularized B4 recipe preserves learning rate .0001, cosine schedule, batch16, seed42, focal-loss gamma2 with automatic alpha, two frozen-backbone epochs, dropout .4, maximum30 epochs and early-stop patience8. It started from the same ImageNet initialization recipe, rather than extending original B4's best checkpoint. Resuming now must restore its existing optimizer, scheduler, AMP and random-number states, not begin a new run.
 
@@ -50,7 +52,7 @@ All development scores below are used for research selection; they are not indep
 | Original complete pipeline |348 corrected development mammograms, .36 |57.47% |.645933 |.711503 |
 | Tiled complete pipeline |Same348 mammograms, .36 |47.13% |.632000 |.662733 |
 
-Candidate numbers are stored training-checkpoint metrics, **not a completed fresh fixed-threshold paired comparison**. Original crop numbers were independently recomputed from saved baseline probabilities. Candidate accuracy is derived from its stored confusion counts. Corrected pipeline numbers come from completed paired GPU evaluation.
+Candidate numbers are now confirmed by the completed fresh fixed-threshold paired comparison. Original crop numbers were independently recomputed from saved baseline probabilities. Candidate accuracy is derived from its stored confusion counts. Corrected pipeline numbers come from completed paired GPU evaluation.
 
 Keep historical cached-proposal pipeline results separate: B4 F1 .6302/AUC .7057 versus ResNet F1 .6313/AUC .6923 on355 UID records. These are not the corrected348-image protocol. ResNet's crop advantage did not establish a meaningful pipeline improvement or statistically certain superiority.
 
@@ -83,12 +85,10 @@ Execution revision2e0cca40d80511967f34c1a006ce07aa398cb3e5; classifier config SH
 
 The exact inference contract, provenance, error counts and machine-readable audit are in [the recovery evidence](../experiments/IMAGING_RECOVERY_2026_11_23.md). Generic CLI defaults do not reproduce the measured .36 mammogram operating point; use the recorded contract.
 
-## What remains before claiming Thursday model delivery
+## Final delivery status and what remains
 
-The latest verified checkpoint ends at epoch14, with bad5/patience8; next epoch15. No completed paired candidate report or final improvement freeze is established. Original YOLO+B4 remains provisional; no improved model is claimed.
+Completed: explicit Drive authorization, exact checkpoint/runtime identity verification, same-claim resume at15, normal early stop17, fresh paired fixed-.44 evaluation, patient-bootstrap gates, saved error review and model freeze. No extra experiment was selected. Original YOLO+B4 is retained; the80%/85% aspiration is unmet.
 
-This continuation opened the existing notebook disconnected and observed its saved “mount failed” error. Dataset access and training remain gated on verified Colab Drive authorization. The earlier automatic approval review rejected granting notebook code broad Drive read/modify access; “verify authorization” does not itself grant that scope. No dataset was accessed in this continuation before authorization.
+Candidate last.pt now hashes to e81b72674dfb18c0fd695c253646983f6c2680d81e4e7f4163fb40328174fe78 (epoch17); the epoch14 hash above is historical recovery provenance. Best checkpoint is unchanged. The private selection-freeze JSON hash is f96b4e5dd9e6f317f2edf3fb3062066f1ef36bc0ff8ecbedcd8ceb5b992ea8ff.
 
-Once access is granted, verify exact run identity/current hashes and absence of an active duplicate process, resume the same claim, complete paired evaluation, then decide whether one additional controlled development experiment has adequate evidence, authorization and time. Do not invent a completion marker or silently change packages to force a resume.
-
-The80%/85% goal remains unmet. This file is an honest working handoff, not evidence of completed improvement, supervisor acceptance or clinical readiness.
+Remaining: supervisor acceptance, discussion of the unmet target and a separately justified future detector experiment/new independent evaluation cohort. The already-used holdout stays closed. The project is a research prototype, not clinical validation. See the [completed report](../experiments/IMAGING_SELECTION_COMPLETED_2026_11_23.md) for exact metrics, evidence and inference contract.
