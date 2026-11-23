@@ -76,3 +76,8 @@ For MVP avoid open internet mutation-annotation calls at inference time; curate 
 - [QA and handoff #20](https://github.com/omarrelhamy/ankh-breast-cancer/issues/20)
 
 The source-specific `patient_linkage` field may only change from `unpaired_demo` to a verified paired state if an independently verified, permitted patient/sample identifier linkage actually exists.
+
+
+## Additive genomic contract update — 23 November 2026
+
+VCF processing supports one sample, biallelic haploid/diploid calls and validated GT/DP/GQ/AD/PL/PS/FT fields; optional `quality` and `sample_call` fields are typed in the existing genomic JSON schema. Calls establish neither origin nor patient identity. `build_report` now adds `subtype_validation: {status: "not_evaluable", subtype: null, patient_linkage_verified: false, reason_codes: [...]}`. Existing unpaired status/false confirmation and imaging 1.0 remain unchanged. No request flag can enable subtype confirmation. [Exact API, later paired-engine gates and unresolved requirements](GENOMICS_VALIDATION_2026-11-23.md).

@@ -145,6 +145,14 @@ def build_report(
         "linkage_status": "unpaired_demo",
         "imaging": copy.deepcopy(imaging),
         "genomics": copy.deepcopy(genomic),
+        "subtype_validation": {
+            "status": "not_evaluable",
+            "subtype": None,
+            "patient_linkage_verified": False,
+            "reason_codes": ["no_verified_patient_tumor_linkage",
+                             "imaging_model_has_no_subtype_output",
+                             "variant_catalog_is_not_a_subtype_assay"],
+        },
         "conclusion": {
             "type": "independent_research_evidence_summary",
             "patient_specific_confirmation": False,
@@ -175,3 +183,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

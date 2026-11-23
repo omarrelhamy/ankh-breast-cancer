@@ -41,3 +41,8 @@ Detector mAP@0.5: 0.2722. Historical validation classifier F1: 0.7268; historica
 ## Genomic engineering update — 22 November 2026
 
 Verified ClinVar GRCh38 release 20261115 and two open TCGA-BRCA masked somatic MAFs. Ten provisional ClinVar variant interpretations (5 benign, 5 pathogenic/likely pathogenic) and three genuine MAF mutation rows processed. Provenance, hashes, schema, allele-exact offline evidence, uncertainty handling, summary CLI and contract adapter are implemented. Local genomic suite: 49 passed including 5 real-data tests. No patient matching/diagnosis claims. [Execution evidence and remaining decisions](docs/GENOMICS_EXECUTION_2026-11-22.md). Imaging artifacts/metrics remain frozen.
+
+
+## Genomic validation update — 23 November 2026
+
+PR #16 extended with single-sample biallelic GT/quality handling, optional QUAL/DP/GQ exclusion policies, authentic VUS/conflict catalog and explicit subtype non-evaluability. Original ClinVar/TCGA sources and passing tests preserved. **65 local tests passed**, including pinned public data/schema and paired-source audit. TCIA metadata: 84 MR/PAM50 overlaps, one MG/PAM50 overlap; existing MAF cases overlap neither. Complex SV/multiallelic VCF, authentic sample-genotype benchmark and patient-level subtype validation remain unmet. [Methodology and integration rules](docs/GENOMICS_VALIDATION_2026-11-23.md). Imaging and dashboard PR #22 unchanged.

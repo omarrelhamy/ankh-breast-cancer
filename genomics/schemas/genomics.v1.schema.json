@@ -136,6 +136,23 @@
               "string",
               "null"
             ]
+          },
+          "quality": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "sample_call": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/sample_call"
+              }
+            ]
           }
         },
         "allOf": [
@@ -271,6 +288,92 @@
             "synthetic",
             "user_authorized"
           ]
+        }
+      }
+    },
+    "sample_call": {
+      "type": "object",
+      "required": [
+        "genotype",
+        "phased",
+        "ploidy",
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "genotype": {
+          "type": "string",
+          "pattern": "^[01.](?:[/|][01.])?$"
+        },
+        "phased": {
+          "type": "boolean"
+        },
+        "ploidy": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "state": {
+          "enum": [
+            "alternate_present",
+            "reference_only",
+            "no_call"
+          ]
+        },
+        "DP": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "GQ": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "PS": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "FT": {
+          "type": "string"
+        },
+        "AD": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "PL": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
         }
       }
     }

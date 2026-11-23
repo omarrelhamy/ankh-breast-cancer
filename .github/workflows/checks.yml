@@ -48,7 +48,11 @@ jobs:
       - run: python -m pip install jsonschema==4.23.0
       - name: Acquire pinned official public data (no uploads)
         run: python -m genomics.acquire_public_demo --out-dir data/genomics-public
+      - name: Audit pinned paired-source metadata (aggregate counts only)
+        run: python -m genomics.audit_paired_sources --data-dir data/genomics-public
       - name: Real public examples, schema and regression tests
         env:
           ANKH_PUBLIC_DEMO_DIR: data/genomics-public
+          ANKH_PAIRED_SOURCE_DIR: data/genomics-public
         run: python -m unittest discover -s genomics/tests -v
+
