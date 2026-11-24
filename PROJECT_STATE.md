@@ -54,3 +54,7 @@ PR #16 extended with single-sample biallelic GT/quality handling, optional QUAL/
 ## Genomic execution — 24 November 2026
 
 Added frozen uv/pysam runtime, explicit sample selection, bcftools multiallelic preprocessing and optional reference validation. Acquired authentic GIAB CMRG VCF (technical germline benchmark, no diagnosis). Parsed 27,939 input records; prepared 1,000; 958 overlapping original biallelic GT comparisons agree, zero disagree. Unsupported/budget counts recorded. Original 65 tests plus seven HTS checks passed locally. GDC query: 15,234 TCGA-BRCA VCFs, all controlled; unauthenticated download 403. No diagnosed 5+5 VCF cohort obtained; alternative demonstration requires Paula's approval. Real GRCh38 reference normalization and SV interpretation remain gaps. [Methodology, results and student explanation](docs/GENOMICS_DELIVERY_2026-11-24.md). No imaging/dashboard changes or merge.
+
+## Real-reference acceptance — 24 November 2026
+
+Added authentic hg38 chr1-prefix normalization acceptance: 20/20 REF, haplotype-equivalence and genotype checks pass independently using Python strings. Added SEQC2 cell-line consensus VCF acquisition and explicit whole-file rejection evidence (nonstandard combined FILTER); no diagnosed patient labels fabricated. 76 local checks pass (original 65 + 11 HTS checks). [Final methods, source-by-source label audit and Thursday handoff](docs/GENOMICS_FINAL_ACCEPTANCE_2026-11-24.md). 5+5 diagnosed patient VCFs remain unavailable; no subtype validation, dashboard changes or merge.

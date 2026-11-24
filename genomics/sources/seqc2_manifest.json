@@ -1,0 +1,25 @@
+{
+  "source_accession": "SEQC2-HCC1395-indel-v1.2.1",
+  "provider": "SEQC2 NCBI",
+  "download_url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/seqc/Somatic_Mutation_WG/release/v1.2.1/high-confidence_sINDEL_in_HC_regions_v1.2.1.vcf.gz",
+  "version": "v1.2.1",
+  "reference_build": "GRCh38",
+  "format_version": "VCFv4.1",
+  "file_format": "VCF",
+  "sample_type": "somatic",
+  "access": "open",
+  "retrieved_at": "2026-11-24",
+  "sha256": "db7dc8be2ec04bab830ff1411146c7d538c217ff684e874b85d98a3dbbda91cf",
+  "size_bytes": 269761,
+  "clinical_label": null,
+  "source_material": "TNBC-derived HCC1395 cell-line consensus; not diagnosed patient files",
+  "label_source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8532138/",
+  "permitted_use": "Public reference benchmark; cite SEQC2 publication; no clinical validation inferred",
+  "sample_count": 0,
+  "record_count": 1625,
+  "ankh_error": {
+    "type": "VCFError",
+    "message": "Invalid FILTER value",
+    "status": "whole_file_rejected_no_partial_success"
+  }
+}

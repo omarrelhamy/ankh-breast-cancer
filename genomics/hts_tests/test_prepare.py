@@ -53,3 +53,32 @@ class ArchiveDownloadTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp, patch('genomics.acquire_public_demo.urlopen',side_effect=[HTTPError(url,404,'gone',None,None),io.BytesIO(content)]) as request:
    self.assertEqual(download(source,tmp).read_bytes(),content)
    self.assertEqual(request.call_args.args[0],'https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/archive_2.0/2026/clinvar_20261115.vcf.gz')
+
+class AdditionalAcceptanceTests(unittest.TestCase):
+ setUp=PrepareTests.setUp
+ run_input=PrepareTests.run_input
+ def test_multiallelic_ad_pl_known_projection(self):
+  text=self.path.read_text().replace('#CHROM','##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Depth">\n##FORMAT=<ID=PL,Number=G,Type=Integer,Description="Likelihood">\n#CHROM').replace('\tGT\t1/2\t0/0','\tGT:AD:PL\t1/2:10,4,6:0,10,20,30,40,50\t0/0:10,0,0:0,10,20,30,40,50')
+  self.path.write_text(text)
+  rows=self.run_input()['genomics']['variants']
+  self.assertEqual([r['sample_call']['AD'] for r in rows],[[10,4],[10,6]])
+  self.assertEqual([r['sample_call']['PL'] for r in rows],[[0,10,20],[0,30,50]])
+  self.assertEqual([r['sample_call']['genotype'] for r in rows],['1/0','0/1'])
+
+class ReferencePrefixAcceptanceTests(unittest.TestCase):
+ @unittest.skipUnless(__import__('os').environ.get('ANKH_HTS_DATA'),'Real reference source not configured')
+ def test_real_reference_prefix(self):
+  import os
+  from genomics.verify_reference_prefix import verify
+  result=verify(os.environ['ANKH_HTS_DATA'])
+  self.assertTrue(all(v==20 for v in result['counts'].values()))
+
+class SEQC2AcceptanceTests(unittest.TestCase):
+ @unittest.skipUnless(__import__('os').environ.get('ANKH_HTS_DATA'),'SEQC2 source not configured')
+ def test_real_nonstandard_filter_is_not_silently_passed(self):
+  import os
+  from genomics.verify_seqc2 import verify
+  result=verify(os.environ['ANKH_HTS_DATA'])
+  self.assertEqual(result['pysam_parsed_records'],1625)
+  self.assertEqual(result['ankh_status'],'whole_file_rejected')
+  self.assertEqual(result['error'],'Invalid FILTER value')
