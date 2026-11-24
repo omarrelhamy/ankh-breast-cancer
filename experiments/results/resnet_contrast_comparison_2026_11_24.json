@@ -1,0 +1,143 @@
+{
+  "groups": {
+    "all": {
+      "reference": {
+        "n": 405,
+        "threshold": 0.48,
+        "f1": 0.7547169811320755,
+        "accuracy": 0.7753086419753087,
+        "auc": 0.85729662077597,
+        "precision": 0.6965174129353234,
+        "recall": 0.8235294117647058,
+        "confusion_TN_FP_FN_TP": [
+          174,
+          61,
+          30,
+          140
+        ]
+      },
+      "candidate": {
+        "n": 405,
+        "threshold": 0.48,
+        "f1": 0.7303370786516854,
+        "accuracy": 0.762962962962963,
+        "auc": 0.8484605757196496,
+        "precision": 0.6989247311827957,
+        "recall": 0.7647058823529411,
+        "confusion_TN_FP_FN_TP": [
+          179,
+          56,
+          40,
+          130
+        ]
+      }
+    },
+    "mass": {
+      "reference": {
+        "n": 208,
+        "threshold": 0.48,
+        "f1": 0.7549019607843137,
+        "accuracy": 0.7596153846153846,
+        "auc": 0.8510119940029985,
+        "precision": 0.6875,
+        "recall": 0.8369565217391305,
+        "confusion_TN_FP_FN_TP": [
+          81,
+          35,
+          15,
+          77
+        ]
+      },
+      "candidate": {
+        "n": 208,
+        "threshold": 0.48,
+        "f1": 0.7525773195876289,
+        "accuracy": 0.7692307692307693,
+        "auc": 0.8667541229385307,
+        "precision": 0.7156862745098039,
+        "recall": 0.7934782608695652,
+        "confusion_TN_FP_FN_TP": [
+          87,
+          29,
+          19,
+          73
+        ]
+      }
+    },
+    "calc": {
+      "reference": {
+        "n": 197,
+        "threshold": 0.48,
+        "f1": 0.7544910179640718,
+        "accuracy": 0.7918781725888325,
+        "auc": 0.8617754794225382,
+        "precision": 0.7078651685393258,
+        "recall": 0.8076923076923077,
+        "confusion_TN_FP_FN_TP": [
+          93,
+          26,
+          15,
+          63
+        ]
+      },
+      "candidate": {
+        "n": 197,
+        "threshold": 0.48,
+        "f1": 0.7037037037037037,
+        "accuracy": 0.7563451776649747,
+        "auc": 0.8269769446240034,
+        "precision": 0.6785714285714286,
+        "recall": 0.7307692307692307,
+        "confusion_TN_FP_FN_TP": [
+          92,
+          27,
+          21,
+          57
+        ]
+      }
+    }
+  },
+  "patient_bootstrap": {
+    "replicates": 1000,
+    "seed": 42,
+    "patients": 183,
+    "reference_f1_95": [
+      0.6937472904624278,
+      0.8142586650190341
+    ],
+    "candidate_f1_95": [
+      0.6666666666666666,
+      0.7911648395817261
+    ],
+    "paired_f1_delta_95": [
+      -0.0727137136613234,
+      0.02168586231392947
+    ],
+    "selection_bias_removed": false
+  },
+  "acceptance_gates": {
+    "f1_at_least_080": false,
+    "paired_f1_lower_bound_positive": false,
+    "auc_drop_at_most_001": true,
+    "recall_drop_at_most_002": false,
+    "subgroup_f1_drop_at_most_002": false
+  },
+  "decision": "retain_original_pipeline",
+  "training_complete": true,
+  "best_epoch": 7,
+  "contract": {
+    "protocol_sha256": "60989f034f5ee21dc2173f1c0b20132b5959c2f505bbbf5ecd9d5caf18034f39",
+    "source_sha256": "3a3c67c48acea014a63b93c669ca5f2c125d77723b8b8ed03fd00ced7ebfbbe3",
+    "identity_sha256": "445e713a7d70ffd8584405bb21e306aa1fe7a462cc46a33042e5cf89ec47e432",
+    "archive_sha256": "d31a66f8bb5b52cd3c2025093d409c062fdd2f1abb54006737db8d17f3b2edb6",
+    "reference_sha256": "43c0be1f74435f1d0db016b65db102d491e7500feaf7156cfae67caa56fa1fc7",
+    "threshold": 0.48,
+    "epochs": 20,
+    "patience": 5,
+    "seed": 42,
+    "torch": "2.14.1+cu130"
+  },
+  "weights_sha256": "8ed787337104e89f607b761d823b9018d2297f46253906d5b34dc82657906d49",
+  "last_sha256": "87a9c2fc67f1958996e6087529a97c733fcef44874dfc2b537a7cf60607d957c",
+  "holdout_access": false
+}
