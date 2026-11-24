@@ -50,3 +50,7 @@ PR #16 extended with single-sample biallelic GT/quality handling, optional QUAL/
 ## Thursday genomic handoff — prepared 23 November for 26 November 2026
 
 [Student-friendly methodology and defense handoff](docs/THURSDAY_VCF_HANDOFF_2026-11-26.md) maps DA Sections 01–04 and the supplied client brief to actual evidence, explains ClinVar/TCGA semantics, records supported processing and prioritizes complex-VCF and paired-cohort gaps. Fresh official-source acquisition, hashes, TCIA audit and all 65 genomic tests passed with zero skips on 23 November. No new clinical-performance claim, genomic training, dashboard redesign or merge. Existing scientific method and implementation retained.
+
+## Genomic execution — 24 November 2026
+
+Added frozen uv/pysam runtime, explicit sample selection, bcftools multiallelic preprocessing and optional reference validation. Acquired authentic GIAB CMRG VCF (technical germline benchmark, no diagnosis). Parsed 27,939 input records; prepared 1,000; 958 overlapping original biallelic GT comparisons agree, zero disagree. Unsupported/budget counts recorded. Original 65 tests plus seven HTS checks passed locally. GDC query: 15,234 TCGA-BRCA VCFs, all controlled; unauthenticated download 403. No diagnosed 5+5 VCF cohort obtained; alternative demonstration requires Paula's approval. Real GRCh38 reference normalization and SV interpretation remain gaps. [Methodology, results and student explanation](docs/GENOMICS_DELIVERY_2026-11-24.md). No imaging/dashboard changes or merge.

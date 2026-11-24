@@ -1,0 +1,57 @@
+{
+  "schema_version": "ankh.genomics.preprocessing.v1",
+  "input_source": {
+    "source_accession": "GIAB-HG002-CMRG-v1.00",
+    "provider": "NIST GIAB",
+    "download_url": "https://ftp-trace.ncbi.nlm.nih.gov/giab/ftp/release/AshkenazimTrio/HG002_NA24385_son/CMRG_v1.00/GRCh38/SmallVariant/HG002_GRCh38_CMRG_smallvar_v1.00.vcf.gz",
+    "version": "CMRG v1.00",
+    "format_version": "VCFv4.2",
+    "reference_build": "GRCh38",
+    "sha256": "80f18efa283d953cfc615d30dd01b1ff80debcc46f52042b942da783acd48da2",
+    "retrieved_at": "2026-11-24",
+    "access": "open",
+    "file_format": "VCF",
+    "sample_type": "germline",
+    "size_bytes": 231237,
+    "diagnosis": null,
+    "clinical_label": null,
+    "label_provenance": "Not supplied: technical germline benchmark, not benign breast diagnosis",
+    "unit": "one public benchmark sample",
+    "permitted_use": "Public NIST GIAB research benchmark; cite NIST CMRG dataset DOI 10.18434/mds2-2475; no patient diagnosis inferred"
+  },
+  "input_vcf_version": "VCFv4.2",
+  "input_sample_count": 1,
+  "input_records": 27939,
+  "decomposed_records": 29333,
+  "prepared_records": 1000,
+  "rejected_records": {
+    "structural_symbolic_or_missing_allele": 765,
+    "processing_budget_exceeded": 27568
+  },
+  "reference_sha256": null,
+  "normalization": "multiallelic_split_no_reference_validation",
+  "tool_versions": {
+    "pysam": "0.23.3",
+    "samtools": "1.21"
+  },
+  "warnings": [
+    "No clinical diagnosis/subtype inferred",
+    "Non-selected ALT GT maps to REF under bcftools default split policy; inspect original record for compound genotypes",
+    "Input INFO is omitted from derived file; trusted classification comes only from reviewed catalog",
+    "Sample identifier omitted from report"
+  ],
+  "original_biallelic_gt_comparison": {
+    "compared": 958,
+    "agree": 958,
+    "disagree": 0,
+    "scope": "pysam original calls versus ANKH output; shared HTSlib, not independent biological validation"
+  },
+  "evidence_counts": {
+    "input": 1000,
+    "retained": 1000,
+    "excluded": {}
+  },
+  "classification_counts": {
+    "unavailable": 1000
+  }
+}
