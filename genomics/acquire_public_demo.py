@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import tempfile
 from urllib.request import urlopen
+from urllib.error import HTTPError
 from urllib.parse import urlparse
 from .pipeline import sha256, ClinVarCatalog, process_variants, research_summary
 from .report_builder import build_report
@@ -31,7 +32,21 @@ def download(source, directory):
     with tempfile.NamedTemporaryFile(dir=directory, delete=False) as f:
         temp = Path(f.name)
         try:
-            with urlopen(url, timeout=90) as response:
+            try:
+                response = urlopen(url, timeout=90)
+            except HTTPError as exc:
+                # NCBI moves dated releases into its official archive. Retain
+                # the exact release and all original checksum requirements.
+                prefix = 'https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/'
+                if exc.code != 404 or not url.startswith(prefix) or source.get('provider') != 'ClinVar':
+                    raise
+                name_in_url = url.removeprefix(prefix)
+                import re
+                if not re.fullmatch(r'clinvar_[0-9]{8}\.vcf\.gz', name_in_url):
+                    raise
+                year = name_in_url[8:12]
+                response = urlopen(prefix + 'archive_2.0/' + year + '/' + name_in_url, timeout=90)
+            with response:
                 total = 0
                 while block := response.read(1024 * 1024):
                     total += len(block)

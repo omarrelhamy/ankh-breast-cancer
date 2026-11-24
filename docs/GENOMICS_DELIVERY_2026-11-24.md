@@ -40,7 +40,7 @@ Full measurements: `GIAB_VALIDATION_2026-11-24.json`. All 1,000 processed GIAB r
 
 Existing real annotation tests still exercise ten ClinVar variants (5 benign, 3 likely pathogenic, 2 pathogenic), two VUS/conflict records (unresolved), and three somatic MAF rows (unmatched). They are not a clinically labelled patient cohort.
 
-**Local tests:** 65 original tests passed with zero skips; seven new HTS tests passed with zero skips. Total 72. Six new synthetic tests cover splitting, selection/reference-only sample, missing sample, matching/mismatching FASTA and budget accounting; one authentic-file test checks GIAB counts, GT comparison and wrapper JSON schema. No original test was removed. New Linux CI workflow repeats acquisition, frozen uv installation and HTS checks. Original CI remains enabled. New HTS Windows behavior is unverified.
+**Local tests:** 65 original tests passed with zero skips; eight new HTS tests passed with zero skips. Total 73. Seven new synthetic tests cover splitting, selection/reference-only sample, missing sample, matching/mismatching FASTA and budget accounting; one authentic-file test checks GIAB counts, GT comparison and wrapper JSON schema. No original test was removed. New Linux CI workflow repeats acquisition, frozen uv installation and HTS checks. Original CI remains enabled. New HTS Windows behavior is unverified.
 
 ## Output and integration
 
@@ -76,3 +76,7 @@ Standard `.py` scripts, `genomics/runtime/pyproject.toml` and frozen `uv.lock` i
 5. Audit a matched mammography/genomic/independent-subtype cohort and define its endpoint; current imaging predicts malignancy, not subtype.
 
 No clinical validation, genomic classifier, dashboard redesign, imaging-model change or merge occurred.
+
+## Pinned-release availability repair
+
+Fresh CI exposed HTTP 404 at the old rolling ClinVar URL. The exact 20261115 release was located in the official NCBI archive. Acquisition now retries only a dated official ClinVar 404 at archive_2.0/2026, with the same original SHA256 and publisher MD5 checks. No release, catalog fingerprint or label was substituted. A regression test covers the archive URL and checksums.

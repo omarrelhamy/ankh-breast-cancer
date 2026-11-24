@@ -40,3 +40,16 @@ class RealBenchmarkTests(unittest.TestCase):
   report=json.loads((root/'HG002.processing.json').read_text())
   schema=json.loads((Path(__file__).resolve().parents[1]/'schemas/preprocessing.v1.schema.json').read_text())
   jsonschema.validate(report,schema)
+
+class ArchiveDownloadTests(unittest.TestCase):
+ def test_archive_fallback_preserves_hash_checks(self):
+  import hashlib,io
+  from unittest.mock import patch
+  from urllib.error import HTTPError
+  from genomics.acquire_public_demo import download
+  content=b'pinned-byte-fixture'
+  url='https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar_20261115.vcf.gz'
+  source={'provider':'ClinVar','download_url':url,'file_name':'test.gz','sha256':hashlib.sha256(content).hexdigest(),'md5':hashlib.md5(content).hexdigest()}
+  with tempfile.TemporaryDirectory() as tmp, patch('genomics.acquire_public_demo.urlopen',side_effect=[HTTPError(url,404,'gone',None,None),io.BytesIO(content)]) as request:
+   self.assertEqual(download(source,tmp).read_bytes(),content)
+   self.assertEqual(request.call_args.args[0],'https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/archive_2.0/2026/clinvar_20261115.vcf.gz')
