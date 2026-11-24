@@ -1,4 +1,6 @@
 # ANKH — Thursday imaging handoff
+
+**Latest last-sprint outcome:** fixed ensemble F1 **.757835**, below.80; promotion rejected. Original selections unchanged. This update supersedes earlier best-observed/scope statements below. [Completed last-sprint evidence](../experiments/LAST_IMAGING_SPRINT_2026_11_24.md).
 Updated24 November2026 for Thursday26 November. **The authorized GPU work is complete. The0.80 crop-F1 goal remains unmet.** Original ResNet-50 is the strongest verified crop reference; original YOLOv8s+B4 remains the complete-pipeline selection.
 
 ## What to tell Dr Hisham and Paula
@@ -75,3 +77,15 @@ The final holdout was already used once and stays closed. No new model has an in
 PR21 stays draft/unmerged; Issue15 stays open for the unmet objective. Dashboard and VCF work were not changed.
 
 Evidence: [completed report](../experiments/RESNET_MODEL_DELIVERY_2026_11_24.md) · [preregistered protocol](../experiments/RESNET_CONTRAST_PREREG_2026_11_24.md) · [exact metrics](../experiments/results/resnet_contrast_comparison_2026_11_24.json) · [all-metric uncertainty](../experiments/results/resnet_contrast_uncertainty_2026_11_24.json) · [machine-readable freeze](../experiments/results/imaging_model_freeze_2026_11_24.json) · [private run,logs and weights](https://drive.google.com/drive/folders/1JlPhwIUOL9MI9RSAlIw4X8xtL3OOtDed).
+
+## Last controlled imaging sprint — 24 November continuation
+
+Last controlled sprint completed on T4: fixed equal-mean B4+ResNet ensemble, preregistered at3ea3308 before scoring. No network retraining, learned combination weights or threshold search. Geometry audit verified405 validation JPEGs; no crops below64pixels and no aspect>2 among ResNet false negatives. Complementary original errors46 vs34 motivated combination.
+
+Ensemble at fixed.48: F1 .7578347578,accuracy .7901234568,AUC .8672590738,precision .7348066298,recall .7823529412. ResNet .7547169811/.7753086420/.8572966208/.6965174129/.8235294118. Paired patient-bootstrap1000seed42 delta95%[-.0270146,.0346470]. Four of five gates fail; reject promotion. Ensemble has highest observed combination F1 but has NOT reached.80 and is NOT selected. Original ResNet remains retained single-model crop reference; original YOLO+B4 complete pipeline remains F1 .645933 on348 corrected mammograms. No pipeline rerun after failed crop gates. Holdout untouched; previous weights preserved.
+
+Fresh baseline probability replay errors ResNet4.77e-7/B42.98e-7. Independently downloaded CSV reproduces all9 common-threshold model/subgroup metric rows,formula,hash and patient alignment; bootstrap independently replayed. Source syntax passed. Prior42-test result remains historical,not rerun in this inference-only sprint.
+
+[Completed report](https://github.com/omarrelhamy/ankh-breast-cancer/blob/audit/imaging-sprint-2026-11-22/experiments/LAST_IMAGING_SPRINT_2026_11_24.md) · [aggregate audit,exact hashes and final selection](https://github.com/omarrelhamy/ankh-breast-cancer/blob/audit/imaging-sprint-2026-11-22/experiments/results/last_ensemble_audit_2026_11_24.json) · [private predictions/result](https://drive.google.com/drive/folders/1BRYDS_6OFZe9gbj8-gM7fe8bSTyxi1Ra). No execution blocker remains; unmet target and independent-validation limits remain. PR21 stays draft/unmerged; Issue15 stays open.
+
+Student explanation: “We combined the already-trained models because they made different mistakes. Combining them required no new training. It slightly improved observed F1 but missed more cancers and weakened calcification performance, so we kept the original models. A crop score and a whole-mammogram score measure different tasks.”
