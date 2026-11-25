@@ -82,3 +82,35 @@ class SEQC2AcceptanceTests(unittest.TestCase):
   self.assertEqual(result['pysam_parsed_records'],1625)
   self.assertEqual(result['ankh_status'],'whole_file_rejected')
   self.assertEqual(result['error'],'Invalid FILTER value')
+
+class FinalIntegrationTests(unittest.TestCase):
+ def root(self):
+  import os
+  if not os.environ.get('ANKH_HTS_DATA'):self.skipTest('Real source data unavailable')
+  return Path(os.environ['ANKH_HTS_DATA'])
+ def test_confidence_policies_real_source(self):
+  from genomics.seqc2_policy import process
+  for policy,n in [('high_only',1467),('high_and_medium',1625)]:
+   r=process(self.root()/'SEQC2-indel.vcf.gz',policy=policy)
+   self.assertEqual(r['genomics']['counts']['retained'],n)
+   self.assertTrue(all(v['source_filter'].startswith('PASS;') for v in r['genomics']['variants']))
+ def test_unregistered_source_rejected(self):
+  from genomics.seqc2_policy import process
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'fake.vcf';p.write_text('fake bytes')
+   with self.assertRaises(ValueError):process(p,policy='high_only')
+ def test_frozen_real_workflows(self):
+  from genomics.final_acceptance import run
+  r=run(self.root());self.assertEqual(len(r['results']),8)
+ def test_assembly_mismatch_rejected(self):
+  import json
+  from genomics.integration import freeze
+  payload=json.loads((self.root()/'HG002.processing.json').read_text());payload['input_source']['reference_build']='GRCh37'
+  with self.assertRaises(ValueError):freeze(payload)
+ def test_stable_identifier_and_no_subtype(self):
+  import json
+  from genomics.integration import freeze
+  result=freeze(json.loads((self.root()/'clinvar_demo.genomics.json').read_text()))
+  self.assertTrue(result['genomics']['variants'][0]['normalized_variant_id'].startswith('GRCh38:'))
+  self.assertEqual(result['subtype_validation']['status'],'not_evaluable')
+  self.assertFalse(result['patient_specific_confirmation'])

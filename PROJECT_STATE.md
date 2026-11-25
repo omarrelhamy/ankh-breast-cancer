@@ -58,3 +58,7 @@ Added frozen uv/pysam runtime, explicit sample selection, bcftools multiallelic 
 ## Real-reference acceptance — 24 November 2026
 
 Added authentic hg38 chr1-prefix normalization acceptance: 20/20 REF, haplotype-equivalence and genotype checks pass independently using Python strings. Added SEQC2 cell-line consensus VCF acquisition and explicit whole-file rejection evidence (nonstandard combined FILTER); no diagnosed patient labels fabricated. 76 local checks pass (original 65 + 11 HTS checks). [Final methods, source-by-source label audit and Thursday handoff](docs/GENOMICS_FINAL_ACCEPTANCE_2026-11-24.md). 5+5 diagnosed patient VCFs remain unavailable; no subtype validation, dashboard changes or merge.
+
+## Genomic interface freeze — 25 November 2026
+
+Frozen ankh.genomics.integration.v1 envelope and schema, opt-in exact-source SEQC2 HighConf/MedConf policy, eight genuine-source integration examples and consolidated developer/Thursday handoff. 81 local checks pass (65 originals + 16 HTS). Strict SEQC2 rejection preserved; opt-in high_only retains 1467/1625 and high_and_medium retains 1625/1625. Final scoped data audit still leaves diagnosed 5+5 VCFs outstanding; no approved substitution or clinical/subtype validation. [Frozen handoff](docs/GENOMICS_FROZEN_HANDOFF_2026-11-25.md). No dashboard rewrite, imaging change or merge.

@@ -15,6 +15,7 @@ jobs:
       - run: uv sync --project genomics/runtime --frozen
       - run: uv run --project genomics/runtime python -m genomics.acquire_public_demo --out-dir data/genomics-hts
       - run: uv run --project genomics/runtime python -m genomics.verify_giab --data-dir data/genomics-hts
+      - run: uv run --project genomics/runtime python -m genomics.final_acceptance --data-dir data/genomics-hts
       - name: HTS adapter and real GIAB checks
         env:
           ANKH_HTS_DATA: data/genomics-hts
