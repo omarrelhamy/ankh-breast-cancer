@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import tempfile
 from urllib.request import urlopen
+from urllib.error import HTTPError
 from urllib.parse import urlparse
 from .pipeline import sha256, ClinVarCatalog, process_variants, research_summary
 from .report_builder import build_report
@@ -31,7 +32,21 @@ def download(source, directory):
     with tempfile.NamedTemporaryFile(dir=directory, delete=False) as f:
         temp = Path(f.name)
         try:
-            with urlopen(url, timeout=90) as response:
+            try:
+                response = urlopen(url, timeout=90)
+            except HTTPError as exc:
+                # NCBI moves dated releases into its official archive. Retain
+                # the exact release and all original checksum requirements.
+                prefix = 'https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/'
+                if exc.code != 404 or not url.startswith(prefix) or source.get('provider') != 'ClinVar':
+                    raise
+                name_in_url = url.removeprefix(prefix)
+                import re
+                if not re.fullmatch(r'clinvar_[0-9]{8}\.vcf\.gz', name_in_url):
+                    raise
+                year = name_in_url[8:12]
+                response = urlopen(prefix + 'archive_2.0/' + year + '/' + name_in_url, timeout=90)
+            with response:
                 total = 0
                 while block := response.read(1024 * 1024):
                     total += len(block)
@@ -55,6 +70,8 @@ def acquire(directory):
     manifest = json.loads(MANIFEST.read_text())
     full = download(manifest['clinvar'], directory)
     wanted = {r['variation_id'] for r in manifest['selection']}
+    uncertainty_ids = set(manifest.get('uncertainty_selection', []))
+    wanted |= uncertainty_ids
     headers, lines, found = [], [], set()
     with gzip.open(full, 'rt', encoding='utf-8') as f:
         for line in f:
@@ -73,13 +90,21 @@ def acquire(directory):
         raise ValueError('Pinned ClinVar IDs missing')
     # newline="" preserves exact pinned subset bytes on Windows too.
     subset = directory / manifest['clinvar_subset']['file_name']
-    content = ''.join(headers + lines).encode('utf-8')
+    content = ''.join(headers + [line for line in lines if line.split('\t')[2] not in uncertainty_ids]).encode('utf-8')
     if hashlib.sha256(content).hexdigest() != manifest['clinvar_subset']['sha256']:
         raise ValueError('Extracted ClinVar subset SHA256 mismatch')
     if subset.exists() and subset.read_bytes() != content:
         raise ValueError('Refusing to replace differing subset')
     subset.write_bytes(content)
     catalog = ClinVarCatalog(subset, manifest['clinvar_subset'])
+    for extra in manifest.get('additional_catalogs', []):
+        extra_content = ''.join(headers + [line for line in lines if line.split('\t')[2] in uncertainty_ids]).encode('utf-8')
+        if hashlib.sha256(extra_content).hexdigest() != extra['sha256']:
+            raise ValueError('Uncertainty subset SHA256 mismatch')
+        extra_path = directory / extra['file_name']
+        if extra_path.exists() and extra_path.read_bytes() != extra_content:
+            raise ValueError('Refusing to replace differing uncertainty subset')
+        extra_path.write_bytes(extra_content)
     reports = []
     for source, path in [(manifest['clinvar_subset'], subset)] + [(s, download(s, directory)) for s in manifest['gdc_mafs']]:
         current_source = dict(source, retrieved_at=datetime.now(timezone.utc).isoformat())
@@ -91,6 +116,12 @@ def acquire(directory):
         (directory / (name + '.report.json')).write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
         (directory / (name + '.summary.txt')).write_text(research_summary(genomic))
         reports.append({'source_accession': source['source_accession'], 'counts': genomic['counts']})
+    for extra in manifest.get('additional_catalogs', []):
+        extra_path = directory / extra['file_name']
+        extra_catalog = ClinVarCatalog(extra_path, extra)
+        genomic = process_variants(extra_path, extra, file_format='VCF', catalog=extra_catalog, allow_unfiltered=True)
+        (directory / 'uncertainty.genomics.json').write_text(json.dumps(genomic, indent=2) + '\n')
+        reports.append({'source_accession': extra['source_accession'], 'counts': genomic['counts']})
     verification = {'verified_at': datetime.now(timezone.utc).isoformat(), 'sources': reports,
                     'manifest_sha256': sha256(MANIFEST), 'patient_specific_confirmation': False}
     (directory / 'verification.json').write_text(json.dumps(verification, indent=2) + '\n')
@@ -109,3 +140,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

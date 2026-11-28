@@ -1,0 +1,36 @@
+{
+  "sources": {
+    "labels": {
+      "url": "https://www.cancerimagingarchive.net/wp-content/uploads/Perou-TCGA-BRCA-MRIsPAM50GHI21NKI70-MAILED.xlsx",
+      "sha256": "ca9746b5241269d6d495a64c798098e682e361f312fbea21edb1e1c14501aafe"
+    },
+    "images": {
+      "url": "https://www.cancerimagingarchive.net/wp-content/uploads/doiJNLP-I50pw3G-nbia-digest.xlsx",
+      "sha256": "cf82e9fa5bbb2774d3449043d8c3881570c259024018f61f9caf729ca3db6304"
+    }
+  },
+  "label_rows": 100,
+  "pam50_counts": {
+    "LumA": 61,
+    "Normal": 5,
+    "LumB": 13,
+    "Basal": 13,
+    "Her2": 8
+  },
+  "image_series": 1129,
+  "imaged_patients": 91,
+  "patients_by_modality": {
+    "MR": 91,
+    "MG": 1
+  },
+  "labelled_patients_by_modality": {
+    "MR": 84,
+    "MG": 1
+  },
+  "pinned_maf_cases_available": 2,
+  "pinned_maf_cases_with_images_and_labels": {
+    "MR": 0,
+    "MG": 0
+  },
+  "scope": "Metadata overlap only; no VCF acquisition, image acquisition, clinical validation or model evaluation"
+}

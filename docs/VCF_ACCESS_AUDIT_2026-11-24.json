@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-24",
+  "gdc_query_url": "https://api.gdc.cancer.gov/files?filters=%7B%22op%22%3A+%22and%22%2C+%22content%22%3A+%5B%7B%22op%22%3A+%22in%22%2C+%22content%22%3A+%7B%22field%22%3A+%22cases.project.project_id%22%2C+%22value%22%3A+%5B%22TCGA-BRCA%22%5D%7D%7D%2C+%7B%22op%22%3A+%22in%22%2C+%22content%22%3A+%7B%22field%22%3A+%22data_format%22%2C+%22value%22%3A+%5B%22VCF%22%5D%7D%7D%5D%7D&size=5&fields=file_id%2Cfile_name%2Caccess%2Cdata_format&facets=access",
+  "vcf_total": 15234,
+  "access_facets": {
+    "buckets": [
+      {
+        "doc_count": 15234,
+        "key": "controlled"
+      }
+    ]
+  },
+  "diagnosis_labels_acquired": {
+    "benign": 0,
+    "malignant": 0
+  },
+  "scope": "GDC query establishes access state only, not universal unavailability",
+  "unauthenticated_download_status": 403,
+  "tested_download_url": "https://api.gdc.cancer.gov/data/9408f1ee-f2cf-4278-9e7a-b39edfc83aee",
+  "benign_candidate": {
+    "url": "https://zenodo.org/records/5084116",
+    "title": "Benign Breast Tumor Dataset",
+    "files": [
+      "Metadata_v2.pdf",
+      "Dataset.zip",
+      "Clinical_Histopathological attributes_v2.xlsx"
+    ],
+    "note": "Not accepted as a VCF patient cohort; no sample genotype/diagnosis linkage verified"
+  }
+}

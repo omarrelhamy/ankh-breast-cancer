@@ -60,3 +60,105 @@ Set `ANKH_PUBLIC_DEMO_DIR` for all genuine-data acceptance tests; missing public
 Local API integration: 22 passed, including three public-data tests. Existing genomic suite: 49 passed, including five public-data tests. Syntax compilation passes. Local Chromium launch was blocked by the executor's socket restrictions, so live browser verification runs in the GitHub public-data CI job. Final CI/browser evidence and remaining acceptance gaps are tracked in [Issue #19](https://github.com/omarrelhamy/ankh-breast-cancer/issues/19) and the integration PR.
 
 No real model inference, external matched-cohort validation, subtype confirmation or diagnostic performance claim is made. Archived imaging-output acceptance and client approval of the variant-level demonstration remain separate follow-ups; no holdout was accessed or rerun.
+
+
+## Final integration additions — 28 November 2026
+
+`POST /api/analyze` accepts `mammogram` (PNG/JPEG) and/or `file` (VCF/MAF,
+including gzip), genomic `provenance` JSON, `file_format` and
+`allow_unfiltered`. Both branches run concurrently with bounded ingress and
+processing capacity. Temporary files are removed after both jobs settle.
+No patient match is inferred. With no checkpoints configured, mammogram uploads
+return 503; genomic-only uploads and existing imaging JSON remain usable.
+
+The UI retains the existing layout and adds a joint-upload form, research
+synthesis and optional segmentation polygon JSON. Existing imaging `1.0` is
+unchanged. Imported polygons must include `status`, `polygons` (pixel-coordinate
+point lists) and `model_version`; unavailable segmentation is explicit. This
+branch does not train or manufacture a segmentation model.
+
+`GET /api/schema` serves the authoritative `ankh.multimodal.v1` schema in
+`dashboard/schemas/multimodal.v1.schema.json`. Existing report `ankh.research.v0.1`
+fields remain compatible; its additive `integration` field carries imaging,
+`ankh.genomics.integration.v1`, segmentation, deterministic evidence comparison
+and limitations. Server validation preserves sample calls and verifies clinical
+assertions against the registered local ClinVar catalogs. Imported integration
+JSON is revalidated; server processing trust is never inferred from its wrapper.
+HTML/JSON export includes the narrative, independent findings and segmentation.
+
+### Genomic upload policy
+
+The legacy `/api/parse-variants` keeps strict parsing by default. Set the form
+field `allow_complex=true` to expand up to 16 ALT alleles per record and preserve
+supported structural calls. Joint upload and the UI opt in. Original single-sample
+haploid/diploid GT and original AD/PL arrays are preserved with explicit ALT
+indices; they are not recoded as independent biallelic likelihoods. Counts refer
+to expanded allele records. No-call/nonselected ALT calls are excluded.
+
+Symbolic DEL/DUP/INV/INS/CNV and standard breakends remain unresolved, with
+original coordinates and no inferred dosage, reference validation, clinical
+pathogenicity or subtype. Interval SVs require END (except INS). Multisample,
+polyploid, gVCF and spanning-deletion input still requires explicit preprocessing;
+unsupported formats fail closed. The 20 MB compressed/decompressed budgets and
+2000 retained-variant dashboard cap apply. Offline reference-aware preprocessing
+continues through the existing `genomics.prepare_sample_vcf` implementation.
+
+### Local imaging configuration
+
+Mount trusted checkpoints read-only and set `ANKH_IMAGING_CONFIG` to a JSON file:
+
+```json
+{"model_version":"operator-verified-checkpoint-release","device":"cpu",
+ "detector":{"path":"/models/detector.pt","sha256":"<actual SHA256>"},
+ "classifier":{"path":"/models/classifier.pt","sha256":"<actual SHA256>"}}
+```
+
+Both hashes are checked before loading the existing `MammogramPipeline` at 1024.
+No checkpoint upload or automatic model download is offered. This adapter uses
+existing pipeline defaults and checkpoint threshold; it is not a claim of
+reproducing the separate frozen M3 evaluation wrapper or Agent 1's newer research
+configuration. Review deployment configuration against the selected release
+before calling it a validated model deployment. Actual weights were unavailable
+in the implementation environment, so only labelled stub inference was tested.
+
+### Optional constrained LLM reporting
+
+Set `ANKH_LLM_URL` (HTTPS chat-completion-compatible endpoint), `ANKH_LLM_MODEL`
+and `ANKH_LLM_API_KEY` on the server. No new SDK is required. The provider receives
+only approved sentences and aggregate classification counts. It orders the full
+approved sentence set through a strict JSON response; arbitrary clinical prose,
+missing/extra clauses and provider failures trigger deterministic fallback.
+Identifiers, raw alleles, sources and images are never sent. This is constrained
+LLM synthesis, not free-form diagnostic generation. Exports carry the generation
+mode. Live provider execution requires operator credentials and was not tested.
+
+### Containers and upload protection
+
+`docker compose up --build` builds the default research target and exposes it only
+at `127.0.0.1:8000`. The container runs as UID 10001, read-only, with a bounded
+256 MB temporary filesystem, dropped capabilities and no access logging.
+`docker build --target vision .` additionally installs existing vision dependencies.
+To enable imaging, bind-mount the configuration and checkpoints read-only and
+provide `ANKH_IMAGING_CONFIG`; mount verified public examples and set
+`ANKH_PUBLIC_DEMO_DIR` to enable local catalog annotation. These mounts are not
+included by default. Never bake data, weights or credentials into the image.
+
+For access outside localhost, configure exact `ANKH_ALLOWED_HOSTS` and a strong
+`ANKH_ACCESS_TOKEN`; nonlocal host configuration without a token is rejected.
+The API accepts Bearer auth; browsers can use HTTP Basic with any username and
+the token as password. Use a TLS reverse proxy for remote access. Default compose
+is local-only. No hosted deployment or clinical security certification is claimed.
+Docker was unavailable locally; the build/runtime smoke test runs in CI.
+
+### Verification
+
+```bash
+python -m unittest discover -s genomics/tests -v
+python -m unittest discover -s dashboard/tests -v
+python -m unittest discover -s genomics/hts_tests -v
+```
+
+Real-data checks require `ANKH_PUBLIC_DEMO_DIR`, `ANKH_HTS_DATA` and
+`ANKH_FINAL_EXAMPLES` pointing to verified public files and the eight existing
+`genomics.final_acceptance` outputs. Raw data stays outside Git. Tests using a
+synthetic inference stub are explicitly named and are not real model validation.

@@ -179,5 +179,28 @@
     "tag": "8.5.0",
     "version": 1
   },
-  "scope": "Ten variant interpretations; not ten patient cases. Provisional demonstration semantics pending client decision. No matched CBIS-DDSM/TCGA patients."
+  "scope": "Ten variant interpretations; not ten patient cases. Provisional demonstration semantics pending client decision. No matched CBIS-DDSM/TCGA patients.",
+  "additional_catalogs": [
+    {
+      "reference_build": "GRCh38",
+      "retrieved_at": "2026-11-23",
+      "access": "open",
+      "provider": "ClinVar",
+      "source_accession": "ClinVar-GRCh38-20261115-uncertainty-subset",
+      "file_format": "VCF",
+      "format_version": "VCFv4.1",
+      "sample_type": "reference_catalog",
+      "version": "2026-11-15",
+      "download_url": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar_20261115.vcf.gz",
+      "sha256": "9fd017734a0e35a2ef138cc17ffc690e16701bfbaf17ebb889be3fe676154350",
+      "file_name": "clinvar_uncertainty.vcf",
+      "size_bytes": 7871,
+      "original_sha256": "a0984d79c24a6735c6c709142e81672d41c673e3011cafb3ce16d8d5390d6d68",
+      "derivation": "Original complete header and two unchanged single-ALT SNV lines selected by Variation ID in source order"
+    }
+  ],
+  "uncertainty_selection": [
+    "2174981",
+    "882070"
+  ]
 }

@@ -6,6 +6,7 @@ import asyncio
 import base64
 import json
 import os
+import secrets
 import tempfile
 import warnings
 from functools import partial
@@ -24,6 +25,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from genomics.pipeline import ClinVarCatalog, process_variants
 
+from .inference import LocalInference
 from .demo import IMAGE_SVG, imaging_fixture
 from .integration import ROOT, adapt_imaging, combined_report, html_report
 
@@ -73,8 +75,21 @@ class InputBoundary:
 
     def __init__(self, app):
         self.app = app
+        self.ingress = asyncio.Semaphore(4)
 
     async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http':
+            return await self.app(scope, receive, send)
+        try:
+            await asyncio.wait_for(self.ingress.acquire(), timeout=1)
+        except TimeoutError:
+            return await JSONResponse({'detail': 'Upload capacity reached'}, status_code=429)(scope, receive, send)
+        try:
+            return await self._call(scope, receive, send)
+        finally:
+            self.ingress.release()
+
+    async def _call(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         headers = dict(scope["headers"])
@@ -89,6 +104,18 @@ class InputBoundary:
                 415,
                 "Encoded HTTP request bodies are unsupported; upload a .gz file normally",
             )
+        token = os.environ.get('ANKH_ACCESS_TOKEN')
+        if token and scope['path'] != '/health':
+            auth = headers.get(b'authorization', b'').decode('latin1')
+            supplied = auth.removeprefix('Bearer ') if auth.startswith('Bearer ') else ''
+            if auth.startswith('Basic '):
+                try:
+                    supplied = base64.b64decode(auth[6:], validate=True).decode().split(':', 1)[1]
+                except (ValueError, UnicodeError, IndexError):
+                    supplied = ''
+            if not secrets.compare_digest(supplied.encode(), token.encode()):
+                return await JSONResponse({'detail': 'Authentication required'}, status_code=401,
+                    headers={'WWW-Authenticate': 'Basic realm="ANKH research"', 'Cache-Control': 'no-store'})(scope, receive, send)
         origin = headers.get(b"origin")
         host = headers.get(b"host", b"")
         if (
@@ -98,7 +125,9 @@ class InputBoundary:
         ):
             return await reject(403, "Cross-origin research uploads are not allowed")
         limit = (
-            21_000_000
+            42_000_000
+            if scope["path"] == "/api/analyze"
+            else 21_000_000
             if scope["path"] == "/api/parse-variants"
             else 25_000_000
             if scope["path"] == "/api/imaging"
@@ -204,17 +233,17 @@ def preview_image(data, expected):
         raise ValueError("Invalid or oversized PNG/JPEG preview") from exc
 
 
-def create_app(data_dir=None):
+def create_app(data_dir=None, *, imaging_runner=None):
     app = FastAPI(
         title="ANKH independent research evidence",
         version="0.1.0",
         docs_url=None,
         redoc_url=None,
     )
-    app.add_middleware(
-        TrustedHostMiddleware,
-        allowed_hosts=["localhost", "127.0.0.1", "[::1]", "testserver"],
-    )
+    hosts = os.getenv('ANKH_ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1],testserver').split(',')
+    if any(h not in ('localhost', '127.0.0.1', '[::1]', 'testserver') for h in hosts) and not os.getenv('ANKH_ACCESS_TOKEN'):
+        raise ValueError('Nonlocal hosts require ANKH_ACCESS_TOKEN')
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
     app.add_middleware(InputBoundary)
     directory = (
         Path(data_dir or os.environ["ANKH_PUBLIC_DEMO_DIR"]).resolve()
@@ -229,6 +258,24 @@ def create_app(data_dir=None):
         if directory
         else None
     )
+    runner = imaging_runner or LocalInference()
+    app.state.imaging_runner = runner
+    if catalog:
+        primary = catalog
+        catalogs = [primary]
+        for source in MANIFEST.get('additional_catalogs', []):
+            path = directory / source['file_name']
+            if path.exists():
+                catalogs.append(ClinVarCatalog(path, source))
+        class CatalogSet:
+            source = primary.source
+            def lookup(self, *args):
+                matches = [c.lookup(*args) for c in catalogs]
+                matches = [v for v in matches if v is not None]
+                if len(matches) > 1 and any(v != matches[0] for v in matches[1:]):
+                    raise ValueError('Conflicting local catalog evidence requires curation')
+                return matches[0] if matches else None
+        catalog = CatalogSet()
     app.state.catalog = catalog
     app.state.data_dir = directory
     gate = asyncio.Semaphore(2)
@@ -269,6 +316,7 @@ def create_app(data_dir=None):
             "status": "ok",
             "scope": "research_only",
             "catalog_ready": catalog is not None,
+            "imaging_ready": bool(imaging_runner or getattr(runner, "configured", False)),
             "demo_ready": directory is not None,
             "linkage_status": "unpaired_demo",
             "patient_specific_confirmation": False,
@@ -284,6 +332,7 @@ def create_app(data_dir=None):
         provenance: Annotated[str, Form(max_length=MAX_PROVENANCE)],
         file_format: Annotated[Literal["VCF", "MAF"], Form()],
         allow_unfiltered: Annotated[bool, Form()] = False,
+        allow_complex: Annotated[bool, Form()] = False,
     ):
         try:
             suffixes = (
@@ -320,9 +369,10 @@ def create_app(data_dir=None):
                         file_format=file_format,
                         catalog=catalog,
                         allow_unfiltered=allow_unfiltered,
+                        allow_complex=allow_complex,
                     )
-                    if len(result["variants"]) > 1000:
-                        raise ValueError("Dashboard limit is 1000 retained variants")
+                    if len(result["variants"]) > 2000:
+                        raise ValueError("Dashboard limit is 2000 retained variants")
                     result["verification"] = {
                         "original_input_bytes": "sha256_verified_during_this_request",
                         "reference_assertions": "checked_against_local_catalog"
@@ -334,6 +384,73 @@ def create_app(data_dir=None):
             return await compute(parse)
         finally:
             await file.close()
+
+    @app.get('/api/schema')
+    def contract():
+        return JSONResponse(json.loads((ROOT / 'dashboard/schemas/multimodal.v1.schema.json').read_text()))
+
+    @app.post('/api/analyze')
+    async def analyze(
+        mammogram: Annotated[UploadFile | None, File()] = None,
+        file: Annotated[UploadFile | None, File()] = None,
+        provenance: Annotated[str | None, Form(max_length=MAX_PROVENANCE)] = None,
+        file_format: Annotated[Literal['VCF', 'MAF'], Form()] = 'VCF',
+        allow_unfiltered: Annotated[bool, Form()] = False,
+    ):
+        try:
+            if not mammogram and not file:
+                raise HTTPException(422, 'Supply a mammogram and/or VCF/MAF')
+            if mammogram and not (imaging_runner or getattr(runner, 'configured', False)):
+                raise HTTPException(503, 'Imaging inference unavailable: operator must mount verified checkpoints')
+            if file and not provenance:
+                raise HTTPException(422, 'Genomic provenance is required')
+            raw = await upload_bytes(mammogram, max_bytes=MAX_FILE, types={'image/png', 'image/jpeg'}, suffixes=('.png', '.jpg', '.jpeg')) if mammogram else None
+
+            def infer():
+                # Decode and strip metadata before any model sees the image.
+                try:
+                    with warnings.catch_warnings():
+                        warnings.simplefilter('error', Image.DecompressionBombWarning)
+                        with Image.open(BytesIO(raw)) as image:
+                            expected = {'width': image.width, 'height': image.height}
+                except (OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+                    raise ValueError('Invalid or oversized PNG/JPEG mammogram') from exc
+                preview = preview_image(raw, expected)
+                with tempfile.TemporaryDirectory(prefix='ankh-image-') as tmp:
+                    path = Path(tmp) / 'input.png'
+                    path.write_bytes(base64.b64decode(preview.split(',', 1)[1]))
+                    # Retain original pixel dimensions for model coordinate accuracy.
+                    with Image.open(BytesIO(raw)) as original:
+                        original.convert('RGB').save(path, format='PNG')
+                    original, source = runner(path)
+                    if (original['image']['width'], original['image']['height']) != (expected['width'], expected['height']):
+                        raise ValueError('Imaging processor returned inconsistent dimensions')
+                    original['image']['path'] = 'temporary-upload'
+                    adapt_imaging(original, source)
+                return original, source, preview
+
+            genomic_task = parse_variants(file, provenance, file_format, allow_unfiltered, True) if file else asyncio.sleep(0, result=None)
+            image_task = compute(infer) if raw else asyncio.sleep(0, result=None)
+            outcomes = await asyncio.gather(genomic_task, image_task, return_exceptions=True)
+            # Wait for both jobs (and temporary cleanup) before returning failures.
+            for result in outcomes:
+                if isinstance(result, Exception):
+                    if isinstance(result, (HTTPException, ValueError)):
+                        raise result
+                    raise HTTPException(503, 'Configured imaging processor failed; inspect operator configuration')
+            genomic, image_result = outcomes
+            payload = {'genomics': genomic}
+            preview = None
+            if image_result:
+                payload['imaging'], payload['imaging_provenance'], preview = image_result
+            result = await compute(combined_report, payload, catalog)
+            return {'request': payload, 'report': result, 'preview': preview,
+                    'warning': 'Unverified patient pairing; no clinical diagnosis or subtype confirmation'}
+        finally:
+            if mammogram:
+                await mammogram.close()
+            if file:
+                await file.close()
 
     @app.post("/api/imaging")
     async def imaging(
@@ -452,3 +569,4 @@ def create_app(data_dir=None):
 
 
 app = create_app()
+

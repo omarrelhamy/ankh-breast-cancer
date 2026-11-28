@@ -1,6 +1,6 @@
 # ANKH — Integration contract v0.1 (22 November 2026)
 
-**Status:** Original v0.1 contract retained; implemented local API/dashboard foundation is documented in [the execution record](INTEGRATION_EXECUTION_2026-11-22.md) and [API guide](../dashboard/README.md). All data below is *synthetic*, not clinical or patient-associated.
+**Status:** design contract for the 6–10 Dec dashboard sprint. Not an implemented REST server. All data below is *synthetic*, not clinical or patient-associated.
 
 ## Design principle
 
@@ -50,7 +50,7 @@ Keep imaging and genetics independently verifiable. Input pairing in a demo does
 
 **Do not use these values as model results or as real ClinVar identifiers.** Preserve existing imaging JSON 1.0; transform it via a versioned adapter rather than changing the original inference output.
 
-## Core API endpoints
+## API endpoints (planned)
 
 - `POST /api/parse-variants`: receive a local research VCF and return parsed variant records plus explicit warnings. Size/count limits; no assumption of clinical significance.
 - `POST /api/report`: accept previously verified imaging JSON and independently sourced variant report, validate each, and generate a combined **independent evidence** report.
@@ -77,6 +77,7 @@ For MVP avoid open internet mutation-annotation calls at inference time; curate 
 
 The source-specific `patient_linkage` field may only change from `unpaired_demo` to a verified paired state if an independently verified, permitted patient/sample identifier linkage actually exists.
 
-## Implemented HTTP boundary
 
-The current HTTP API accepts raw imaging schema 1.0 plus explicit model/output provenance and `ankh.genomics.v1` as report inputs; the envelope remains `ankh.research.v0.1`. The abbreviated synthetic payload above documents the display envelope only, not a valid provenance-bearing ingestion request. See the API guide for multipart field names, the imaging upload adapter, download routes, source verification states and limits. No model schema migration or patient linkage is introduced.
+## Additive genomic contract update — 23 November 2026
+
+VCF processing supports one sample, biallelic haploid/diploid calls and validated GT/DP/GQ/AD/PL/PS/FT fields; optional `quality` and `sample_call` fields are typed in the existing genomic JSON schema. Calls establish neither origin nor patient identity. `build_report` now adds `subtype_validation: {status: "not_evaluable", subtype: null, patient_linkage_verified: false, reason_codes: [...]}`. Existing unpaired status/false confirmation and imaging 1.0 remain unchanged. No request flag can enable subtype confirmation. [Exact API, later paired-engine gates and unresolved requirements](GENOMICS_VALIDATION_2026-11-23.md).

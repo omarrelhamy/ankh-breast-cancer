@@ -173,6 +173,7 @@
           </details>
         </article>
       </section>
+      <section class="panel"><h2>Research synthesis</h2><p id="report-narrative">Load evidence to generate a report.</p><small id="report-mode"></small><p id="segmentation-status">Segmentation unavailable.</p></section>
       <section class="panel imports">
         <div class="panel-head">
           <div>
@@ -183,6 +184,18 @@
             >Uploads are processed temporarily · No database</span
           >
         </div>
+        <details>
+          <summary>Upload mammogram and VCF/MAF together</summary>
+          <form id="simultaneous-form">
+            <label>Mammogram (PNG/JPEG)<input id="joint-image" type="file" accept="image/png,image/jpeg" required></label>
+            <label>VCF/MAF (gzip accepted)<input id="joint-genomic" type="file" accept=".vcf,.vcf.gz,.maf,.maf.gz" required></label>
+            <label>Genomic provenance JSON<input id="joint-provenance" type="file" accept=".json" required></label>
+            <label>Format<select id="joint-format"><option>VCF</option><option>MAF</option></select></label>
+            <label><input id="joint-unfiltered" type="checkbox">Retain records without FILTER (explicit research policy)</label>
+            <p>Files do not establish patient pairing. Live imaging requires configured model checkpoints.</p>
+            <button type="submit">Analyze both files</button>
+          </form>
+        </details>
         <div class="import-grid">
           <form id="imaging-form">
             <h3>Existing imaging prediction</h3>
@@ -200,6 +213,7 @@
               >Image preview <span class="optional">optional · PNG/JPEG</span
               ><input id="image-file" type="file" accept="image/png,image/jpeg"
             /></label>
+            <label>Segmentation polygons JSON <span class="optional">optional</span><input id="segmentation-json" type="file" accept=".json"></label>
             <div class="two-fields">
               <label
                 >Model name<input
@@ -297,3 +311,4 @@
     </main>
   </body>
 </html>
+

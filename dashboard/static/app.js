@@ -1,6 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const state = {
+  segmentation: null,
   imaging: null,
   provenance: null,
   genomic: null,
@@ -51,6 +52,7 @@ async function request(url, options = {}) {
 function body() {
   return {
     case_id: "unpaired-research-workspace",
+    segmentation: state.segmentation,
     imaging: state.imaging,
     imaging_provenance: state.provenance,
     genomics: state.genomic,
@@ -131,6 +133,14 @@ function drawImage(image) {
     text.setAttribute("font-size", info.width * 0.028);
     svg.append(text);
   }
+  for (const points of state.report?.integration?.segmentation?.polygons || []) {
+    const polygon = document.createElementNS(ns, 'polygon');
+    polygon.setAttribute('points', points.map(p => p.join(',')).join(' '));
+    polygon.setAttribute('fill', 'rgba(96,200,185,0.15)');
+    polygon.setAttribute('stroke', '#60c8b9');
+    polygon.setAttribute('stroke-width', Math.max(2, info.width / 260));
+    svg.append(polygon);
+  }
   for (let i = 0; i < image.boxes.length; i++) {
     const b = image.boxes[i],
       box = document.createElementNS(ns, "rect");
@@ -157,6 +167,9 @@ function drawImage(image) {
   }
 }
 function render() {
+  $('report-narrative').textContent = state.report?.narrative?.text || 'Load evidence to generate a report.';
+  $('report-mode').textContent = readable(state.report?.narrative?.mode || 'No report');
+  $('segmentation-status').textContent = 'Segmentation: ' + readable(state.report?.integration?.segmentation?.status || 'unavailable');
   const image = state.report?.imaging || null,
     g = state.report?.genomics || null;
   drawImage(image);
@@ -321,6 +334,7 @@ $("load-demo").addEventListener("click", () =>
         "/api/demo?source=" + encodeURIComponent($("demo-source").value),
       )
     ).json();
+    state.segmentation = null;
     state.imaging = value.request.imaging;
     state.provenance = value.request.imaging_provenance;
     state.genomic = value.request.genomics;
@@ -356,6 +370,9 @@ $("imaging-form").addEventListener("submit", (event) => {
     const v = await (
       await request("/api/imaging", { method: "POST", body: form })
     ).json();
+    const segmentFile = $('segmentation-json').files[0];
+    if (segmentFile && segmentFile.size > 4000000) throw Error('Segmentation JSON exceeds 4 MB');
+    state.segmentation = segmentFile ? JSON.parse(await segmentFile.text()) : null;
     state.imaging = v.imaging.original_output;
     state.provenance = v.imaging.provenance;
     state.preview = v.preview;
@@ -376,6 +393,7 @@ $("genomic-form").addEventListener("submit", (event) => {
     form.append("provenance", await p.text());
     form.append("file_format", $("genomic-format").value);
     form.append("allow_unfiltered", $("allow-unfiltered").checked);
+    form.append("allow_complex", "true");
     status("Checking provenance, input hash and variant evidence…");
     state.genomic = await (
       await request("/api/parse-variants", { method: "POST", body: form })
@@ -435,6 +453,7 @@ for (const format of ["html", "json"])
 $("reset").addEventListener("click", () => {
   Object.assign(state, {
     imaging: null,
+    segmentation: null,
     provenance: null,
     genomic: null,
     report: null,
@@ -453,6 +472,7 @@ for (const [form, key] of [
   $(form).addEventListener("change", () => {
     state[key] = null;
     if (key === "imaging") {
+      state.segmentation = null;
       state.provenance = null;
       state.preview = null;
     }
@@ -471,3 +491,35 @@ request("/health")
   )
   .catch((e) => error(e.message));
 render();
+
+
+$('simultaneous-form').addEventListener('submit', event => {
+  event.preventDefault();
+  task(async () => {
+    Object.assign(state, {segmentation: null, imaging: null, provenance: null, genomic: null, report: null, preview: null});
+    render();
+    const p = $('joint-provenance').files[0];
+    if (p.size > 100000) throw Error('Provenance JSON exceeds 100 KB');
+    const form = new FormData();
+    form.append('mammogram', $('joint-image').files[0]);
+    form.append('file', $('joint-genomic').files[0]);
+    form.append('provenance', await p.text());
+    form.append('file_format', $('joint-format').value);
+    form.append('allow_unfiltered', $('joint-unfiltered').checked);
+    status('Processing imaging and genomic evidence…');
+    const value = await (await request('/api/analyze', {method: 'POST', body: form})).json();
+    state.segmentation = null;
+    state.imaging = value.request.imaging;
+    state.provenance = value.request.imaging_provenance;
+    state.genomic = value.request.genomics;
+    state.report = value.report;
+    state.preview = value.preview;
+    render();
+    status(value.warning);
+  });
+});
+$('simultaneous-form').addEventListener('change', () => {
+  Object.assign(state, {segmentation: null, imaging: null, provenance: null, genomic: null, report: null, preview: null});
+  render();
+  status('Inputs changed. Analyze before exporting.');
+});

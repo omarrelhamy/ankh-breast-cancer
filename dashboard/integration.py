@@ -13,6 +13,8 @@ from urllib.parse import urlparse
 from jsonschema import Draft202012Validator, ValidationError
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
 
+from genomics.integration import freeze
+from .reporting import compare, narrative
 from genomics.pipeline import chromosome
 from genomics.report_builder import DISCLAIMER, adapt_imaging_v1, build_report
 
@@ -60,6 +62,7 @@ class ImagingProvenance(StrictModel):
     model_version: str = Field(min_length=1, max_length=200)
     source_accession: str = Field(min_length=1, max_length=200)
     data_kind: Literal["research_output", "synthetic_fixture"]
+    detector_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     checkpoint_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
@@ -101,12 +104,19 @@ def adapt_imaging(value, provenance):
 
 def validate_genomic(value, catalog):
     """Recheck reference assertions. JSON alone cannot reverify the original input hash."""
+    if isinstance(value, dict) and value.get('schema_version') == 'ankh.genomics.integration.v1':
+        schema = json.loads((ROOT / 'genomics/schemas/integration.v1.schema.json').read_text())
+        try:
+            Draft202012Validator(schema).validate(value)
+        except ValidationError as exc:
+            raise ValueError('Invalid genomic integration envelope') from exc
+        value = value['genomics']
     try:
         VALIDATOR.validate(value)
     except ValidationError as exc:
         raise ValueError("Genomic JSON does not conform to ankh.genomics.v1") from exc
-    if len(value["variants"]) > 1000:
-        raise ValueError("Dashboard limit is 1000 retained variants")
+    if len(value["variants"]) > 2000:
+        raise ValueError("Dashboard limit is 2000 retained variants")
     src = value["source"]
     for key in ("reference_build", "source_accession", "file_format", "sample_type"):
         if value[key] != src[key]:
@@ -168,6 +178,18 @@ def validate_genomic(value, catalog):
         result["filter_policy"] = copy.deepcopy(value["filter_policy"])
     for entry in result["variants"]:
         chromosome(entry["chromosome"])
+        call = entry.get('sample_call')
+        if call:
+            from genomics.vcf_reader import sample_call
+            fields = ['GT'] + [k for k in ('DP', 'GQ', 'AD', 'PL', 'PS', 'FT') if k in call]
+            def encoded(v):
+                if isinstance(v, list):
+                    return ','.join(encoded(n) for n in v)
+                return '.' if v is None else str(v)
+            canonical = sample_call(':'.join(fields), ':'.join([call['genotype']] + [encoded(call[k]) for k in fields[1:]]),
+                                    allele_count=call.get('original_allele_count', 2), selected_alt=call.get('selected_alt_index', 1))
+            if canonical != call or call['state'] != 'alternate_present':
+                raise ValueError('Inconsistent retained genotype semantics')
         if entry["reference_build"] != value["reference_build"]:
             raise ValueError("Variant/reference assembly mismatch")
         if entry["clinical_significance"] != "unavailable":
@@ -194,7 +216,7 @@ def validate_genomic(value, catalog):
                 )
             declared = entry.get("evidence_provenance", {})
             if any(
-                declared.get(k) != catalog.source.get(k)
+                declared.get(k) != evidence["evidence_provenance"].get(k)
                 for k in (
                     "sha256",
                     "download_url",
@@ -206,7 +228,7 @@ def validate_genomic(value, catalog):
                 raise ValueError(
                     "Clinical evidence provenance differs from trusted catalog"
                 )
-            entry["evidence_provenance"] = copy.deepcopy(catalog.source)
+            entry["evidence_provenance"] = copy.deepcopy(evidence["evidence_provenance"])
         elif entry["interpretation_status"] != "unresolved":
             raise ValueError("Unavailable evidence must remain unresolved")
         # Only known engine fields leave the HTTP boundary; no arbitrary diagnostic extensions.
@@ -239,7 +261,7 @@ def validate_genomic(value, catalog):
             "somatic_consequence",
             "variant_type",
             "end_position",
-            "interpretation_status",
+            "interpretation_status", "sample_call", "quality", "normalized_variant_id",
         }
         for key in list(entry):
             if key not in allowed:
@@ -257,6 +279,7 @@ def validate_genomic(value, catalog):
 def combined_report(payload, catalog):
     if not isinstance(payload, dict) or set(payload) - {
         "case_id",
+        "segmentation",
         "imaging",
         "imaging_provenance",
         "genomics",
@@ -272,9 +295,19 @@ def combined_report(payload, catalog):
         if payload.get("genomics") is not None
         else None
     )
-    return build_report(
-        imaging, genomic, case_id=payload.get("case_id", "unpaired-research-demo")
-    )
+    result = build_report(imaging, genomic, case_id=payload.get("case_id", "unpaired-research-demo"))
+    comparison = compare(imaging, genomic)
+    result['integration'] = {
+        'schema_version': 'ankh.multimodal.v1',
+        'imaging': imaging,
+        'genomics': freeze(genomic) if genomic else None,
+        'segmentation': validate_segmentation(payload.get('segmentation'), payload.get('imaging')),
+        'evidence_comparison': comparison,
+        'limitations': ['Unverified patient pairing', 'No clinical validation', 'No combined malignancy probability'],
+    }
+    result['narrative'] = narrative(comparison)
+    Draft202012Validator(json.loads((ROOT / 'dashboard/schemas/multimodal.v1.schema.json').read_text())).validate(result['integration'])
+    return result
 
 
 def safe_url(value):
@@ -399,8 +432,32 @@ def html_report(report):
     else:
         parts.append("<p>No genomic evidence supplied.</p>")
     parts += [
-        "<h2>Conclusion</h2><p>"
+        "<h2>Research synthesis</h2><p>" + e(report.get("narrative", {}).get("text", "")) + "</p><h2>Segmentation</h2><pre>" + e(json.dumps(report.get("integration", {}).get("segmentation"))) + "</pre><h2>Conclusion</h2><p>"
         + e(report["conclusion"]["disclaimer"])
         + "</p><small>Schema: ankh.research.v0.1 · linkage_status: unpaired_demo</small></html>"
     ]
     return "".join(parts)
+
+
+
+def validate_segmentation(value, imaging):
+    if value is None:
+        return {'status': 'unavailable', 'polygons': [], 'model_version': None}
+    if not imaging or not isinstance(value, dict) or set(value) != {'status', 'polygons', 'model_version'}:
+        raise ValueError('Segmentation requires imaging and the versioned polygon contract')
+    if value['status'] not in ('available', 'unavailable') or not isinstance(value['polygons'], list) or len(value['polygons']) > 100:
+        raise ValueError('Invalid segmentation status/polygon budget')
+    if value['status'] == 'unavailable':
+        if value['polygons'] or value['model_version'] is not None:
+            raise ValueError('Unavailable segmentation cannot contain outputs')
+        return copy.deepcopy(value)
+    if not isinstance(value['model_version'], str) or not 1 <= len(value['model_version']) <= 200 or not value['polygons']:
+        raise ValueError('Available segmentation requires model provenance and polygons')
+    width, height = imaging['image']['width'], imaging['image']['height']
+    for polygon in value['polygons']:
+        if not isinstance(polygon, list) or not 3 <= len(polygon) <= 1000:
+            raise ValueError('Invalid segmentation polygon')
+        for point in polygon:
+            if not isinstance(point, list) or len(point) != 2 or any(type(n) not in (int, float) for n in point) or not (0 <= point[0] <= width and 0 <= point[1] <= height):
+                raise ValueError('Segmentation point outside imaging dimensions')
+    return copy.deepcopy(value)

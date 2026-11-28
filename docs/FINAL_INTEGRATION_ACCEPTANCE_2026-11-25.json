@@ -1,0 +1,93 @@
+{
+  "integration_schema": "ankh.genomics.integration.v1",
+  "results": [
+    {
+      "name": "SEQC2-high_only",
+      "input": 1625,
+      "retained": 1467,
+      "excluded": {
+        "confidence_not_selected": 158
+      },
+      "source_filters": {
+        "PASS;MedConf": 158,
+        "PASS;HighConf": 1467
+      }
+    },
+    {
+      "name": "SEQC2-high_and_medium",
+      "input": 1625,
+      "retained": 1625,
+      "excluded": {},
+      "source_filters": {
+        "PASS;MedConf": 158,
+        "PASS;HighConf": 1467
+      }
+    },
+    {
+      "name": "GIAB",
+      "counts": {
+        "input": 1000,
+        "retained": 1000,
+        "excluded": {}
+      },
+      "linkage_status": "unpaired_demo",
+      "subtype_status": "not_evaluable"
+    },
+    {
+      "name": "GIAB-reference20",
+      "counts": {
+        "input": 20,
+        "retained": 20,
+        "excluded": {}
+      },
+      "linkage_status": "unpaired_demo",
+      "subtype_status": "not_evaluable"
+    },
+    {
+      "name": "ClinVar",
+      "counts": {
+        "input": 10,
+        "retained": 10,
+        "excluded": {}
+      },
+      "linkage_status": "unpaired_demo",
+      "subtype_status": "not_evaluable"
+    },
+    {
+      "name": "ClinVar-uncertainty",
+      "counts": {
+        "input": 2,
+        "retained": 2,
+        "excluded": {}
+      },
+      "linkage_status": "unpaired_demo",
+      "subtype_status": "not_evaluable"
+    },
+    {
+      "name": "ae4e23d8-78a4-474f-9ccb-4242fff41438",
+      "counts": {
+        "input": 1,
+        "retained": 1,
+        "excluded": {}
+      },
+      "linkage_status": "unpaired_demo",
+      "subtype_status": "not_evaluable"
+    },
+    {
+      "name": "2fbe34fd-cea9-4d4e-90f3-2f7afc54c5c6",
+      "counts": {
+        "input": 2,
+        "retained": 2,
+        "excluded": {}
+      },
+      "linkage_status": "unpaired_demo",
+      "subtype_status": "not_evaluable"
+    }
+  ],
+  "clinical_case_vcf_requirement": {
+    "benign": 0,
+    "malignant": 0,
+    "status": "outstanding"
+  },
+  "clinical_validation": false
+}

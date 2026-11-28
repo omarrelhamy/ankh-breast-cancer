@@ -79,7 +79,7 @@
           },
           "alt": {
             "type": "string",
-            "pattern": "^[ACGTN]+$|^-$"
+            "pattern": "^[ACGTN]+$|^-$|^<(DEL|DUP|INV|INS|CNV)>$|^[ACGTN]*[\\[\\]][A-Z0-9a-z:]+[\\[\\]][ACGTN]*$"
           },
           "reference_build": {
             "enum": [
@@ -135,6 +135,23 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "quality": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "sample_call": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/sample_call"
+              }
             ]
           }
         },
@@ -271,6 +288,102 @@
             "synthetic",
             "user_authorized"
           ]
+        }
+      }
+    },
+    "sample_call": {
+      "type": "object",
+      "required": [
+        "genotype",
+        "phased",
+        "ploidy",
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "genotype": {
+          "type": "string",
+          "pattern": "^(?:[0-9]+|[.])(?:[/|](?:[0-9]+|[.]))?$"
+        },
+        "phased": {
+          "type": "boolean"
+        },
+        "ploidy": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "state": {
+          "enum": [
+            "alternate_present",
+            "reference_only",
+            "no_call"
+          ]
+        },
+        "DP": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "GQ": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "PS": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "FT": {
+          "type": "string"
+        },
+        "AD": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 2,
+          "maxItems": 17,
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "PL": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 2,
+          "maxItems": 153,
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "selected_alt_index": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "original_allele_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 17
         }
       }
     }

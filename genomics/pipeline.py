@@ -96,9 +96,10 @@ class ClinVarCatalog:
         host = urlparse(self.source['download_url']).hostname
         if self.source['provider'] != 'ClinVar' or host != 'ftp.ncbi.nlm.nih.gov' or self.source['access'] != 'open':
             raise GenomicsError('Catalog must identify official open ClinVar provenance')
-        trusted = json.loads((Path(__file__).parent / 'sources/public_demo_manifest.json').read_text(encoding='utf-8'))['clinvar_subset']
+        manifest = json.loads((Path(__file__).parent / 'sources/public_demo_manifest.json').read_text(encoding='utf-8'))
+        trusted_catalogs = [manifest['clinvar_subset']] + manifest.get('additional_catalogs', [])
         fields = ('source_accession', 'provider', 'download_url', 'version', 'format_version', 'reference_build', 'sha256', 'access', 'sample_type')
-        if any(self.source.get(key) != trusted.get(key) for key in fields):
+        if not any(all(self.source.get(key) == trusted.get(key) for key in fields) for trusted in trusted_catalogs):
             raise GenomicsError('ClinVar catalog is not registered in the reviewed source manifest')
         records, metadata = read_vcf(path)
         if metadata.get('source') != 'ClinVar' or metadata.get('reference') != self.source['reference_build']:
@@ -145,10 +146,14 @@ class ClinVarCatalog:
         return self.index.get((build,) + normalize(chrom, pos, ref, alt))
 
 
-def process_variants(path, provenance, *, file_format, catalog=None, genes=None, allow_unfiltered=False):
+def process_variants(path, provenance, *, file_format, catalog=None, genes=None, allow_unfiltered=False,
+                     min_qual=None, min_dp=None, min_gq=None, allow_complex=False):
     """Dashboard-ready independent evidence. No online annotation at inference time."""
     if not isinstance(allow_unfiltered, bool):
         raise GenomicsError('allow_unfiltered must be boolean')
+    for value in (min_qual, min_dp, min_gq):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value < 0):
+            raise GenomicsError('Quality thresholds must be nonnegative integers or None')
     if file_format not in ('VCF', 'MAF'):
         raise GenomicsError('Unsupported format: VCF and MAF only')
     source = validate_provenance(path, provenance, file_format)
@@ -156,7 +161,7 @@ def process_variants(path, provenance, *, file_format, catalog=None, genes=None,
     if catalog and catalog.source['reference_build'] != build:
         raise GenomicsError('Input and ClinVar assembly mismatch; liftover unsupported')
     if file_format == 'VCF':
-        rows, metadata = read_vcf(path)
+        rows, metadata = read_vcf(path, allow_samples=True, allow_complex=allow_complex)
         if metadata.get('reference') != build:
             raise GenomicsError('VCF header assembly missing or mismatched')
         if metadata.get('fileformat') != source['format_version']:
@@ -175,6 +180,8 @@ def process_variants(path, provenance, *, file_format, catalog=None, genes=None,
             raise GenomicsError('MAF adapter requires explicit somatic source context')
         if any(r.reference_build != build for r in rows):
             raise GenomicsError('MAF row assembly missing or mismatched')
+        if any(v is not None for v in (min_qual, min_dp, min_gq)):
+            raise GenomicsError('VCF quality thresholds are unsupported for MAF')
     retained, excluded = [], Counter()
     for row in rows:
         filt = row.filters
@@ -182,14 +189,41 @@ def process_variants(path, provenance, *, file_format, catalog=None, genes=None,
         if filt != 'PASS' and not (unfiltered and allow_unfiltered):
             excluded['unfiltered' if unfiltered else 'failed_filter'] += 1
             continue
+        call = row.call if file_format == 'VCF' else None
+        if file_format == 'VCF':
+            if min_qual is not None and (row.quality is None or row.quality < min_qual):
+                excluded['missing_or_low_qual'] += 1
+                continue
+            if call:
+                if call['state'] != 'alternate_present':
+                    excluded[call['state']] += 1
+                    continue
+                if call.get('FT') not in (None, 'PASS'):
+                    excluded['sample_filter_not_pass'] += 1
+                    continue
+            failed = next((name for name, threshold in [('DP', min_dp), ('GQ', min_gq)]
+                           if threshold is not None and (not call or call.get(name) is None or call[name] < threshold)), None)
+            if failed:
+                excluded['missing_or_low_' + failed.lower()] += 1
+                continue
         pos = row.position if file_format == 'VCF' else row.start
         ref = row.reference
         alt = row.alternate if file_format == 'VCF' else row.tumor_allele
         original = {'chromosome': row.chromosome, 'position': pos, 'ref': ref, 'alt': alt}
         warnings = []
+        if file_format == 'VCF' and row.quality is None:
+            warnings.append('Site QUAL unavailable; no call quality established by catalog annotation')
+        if file_format == 'VCF' and not call:
+            warnings.append('Site-only VCF; no sample genotype or carrier status established')
         if unfiltered:
             warnings.append('Caller FILTER unavailable/not applied; explicitly retained by policy')
-        if file_format == 'MAF' and '-' in (ref, alt):
+        structural = file_format == 'VCF' and not re.fullmatch('[ACGTN]+', alt)
+        if structural:
+            chrom = chromosome(row.chromosome)
+            normalization = 'structural_coordinates_preserved_not_sequence_normalized'
+            evidence = None
+            warnings.append('Structural allele parsed only; no CNV dosage, breakpoint validation, clinical classification or subtype inferred')
+        elif file_format == 'MAF' and '-' in (ref, alt):
             chrom = chromosome(row.chromosome)
             normalization = 'maf_indel_preserved_no_vcf_anchor'
             evidence = None
@@ -212,6 +246,15 @@ def process_variants(path, provenance, *, file_format, catalog=None, genes=None,
                 'review_status': None, 'evidence_source': None,
                 'original_variant': original, 'normalization': normalization,
                 'filter': filt, 'warnings': warnings}
+        if file_format == 'VCF':
+            item['quality'] = row.quality
+            item['sample_call'] = call
+            if row.original_alternates:
+                item['original_variant']['alternates'] = row.original_alternates
+                warnings.append('Multiallelic ALT expanded; original GT, AD and PL use original allele indices; counts are allele records')
+            if structural:
+                item['variant_type'] = 'structural'
+                item['end_position'] = int(row.info['END']) if isinstance(row.info.get('END'), str) and row.info['END'].isdigit() else None
         if evidence:
             item.update(evidence)
         else:
@@ -227,7 +270,8 @@ def process_variants(path, provenance, *, file_format, catalog=None, genes=None,
             'reference_build': build, 'source_accession': source['source_accession'],
             'sample_type': source['sample_type'], 'source': source,
             'variants': retained, 'counts': {'input': len(rows), 'retained': len(retained), 'excluded': dict(excluded)},
-            'filter_policy': {'allow_unfiltered': allow_unfiltered, 'genes': sorted(genes) if genes else None},
+            'filter_policy': {'allow_unfiltered': allow_unfiltered, 'genes': sorted(genes) if genes else None,
+                              'min_qual': min_qual, 'min_dp': min_dp, 'min_gq': min_gq},
             'warnings': [WARNING, 'No matched patient validation; public sample identifiers omitted from dashboard output']}
 
 
@@ -254,7 +298,11 @@ def main(argv=None):
     ap.add_argument('--catalog', type=Path)
     ap.add_argument('--catalog-provenance', type=Path)
     ap.add_argument('--allow-unfiltered', action='store_true')
+    ap.add_argument('--allow-complex', action='store_true', help='Expand ALT alleles and preserve unresolved structural calls')
     ap.add_argument('--genes', nargs='+')
+    ap.add_argument('--min-qual', type=int)
+    ap.add_argument('--min-dp', type=int)
+    ap.add_argument('--min-gq', type=int)
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--summary', type=Path)
     args = ap.parse_args(argv)
@@ -266,7 +314,8 @@ def main(argv=None):
                 raise GenomicsError('Output exists; refusing to overwrite')
         catalog = ClinVarCatalog(args.catalog, json.loads(args.catalog_provenance.read_text())) if args.catalog else None
         result = process_variants(args.input, json.loads(args.provenance.read_text()), file_format=args.format,
-                                  catalog=catalog, genes=args.genes, allow_unfiltered=args.allow_unfiltered)
+                                  catalog=catalog, genes=args.genes, allow_unfiltered=args.allow_unfiltered,
+                                  min_qual=args.min_qual, min_dp=args.min_dp, min_gq=args.min_gq, allow_complex=args.allow_complex)
         build_report(None, result)  # exercise contract validation before emitting JSON
         args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n')
         if args.summary:
@@ -278,3 +327,5 @@ def main(argv=None):
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
+

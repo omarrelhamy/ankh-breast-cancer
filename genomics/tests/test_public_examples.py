@@ -58,3 +58,50 @@ class PublicExamplesTests(unittest.TestCase):
         for s in [self.cv] + self.manifest['gdc_mafs']:
             g = process_variants(self.root / s['file_name'], s, file_format=s['file_format'], catalog=self.catalog, allow_unfiltered=True)
             jsonschema.validate(g, schema)
+
+    def test_authentic_uncertain_and_conflicting_benchmark(self):
+        source = self.manifest['additional_catalogs'][0]
+        path = self.root / source['file_name']
+        catalog = ClinVarCatalog(path, source)
+        g = process_variants(path, source, file_format='VCF', catalog=catalog, allow_unfiltered=True)
+        self.assertEqual([v['clinical_significance'] for v in g['variants']], ['uncertain_significance', 'conflicting'])
+        self.assertTrue(all(v['interpretation_status'] == 'unresolved' for v in g['variants']))
+        self.assertTrue(all(v['gene'].startswith('BRCA2:675') for v in g['variants']))
+        self.assertTrue(all(v['review_status'] and v['condition'] for v in g['variants']))
+        import jsonschema
+        jsonschema.validate(g, json.loads((MANIFEST.parent.parent / 'schemas/genomics.v1.schema.json').read_text()))
+
+    def test_pinned_selection_matches_source_assertions(self):
+        from genomics.vcf_reader import read_vcf
+        rows, metadata = read_vcf(self.root / self.cv['file_name'])
+        self.assertEqual(metadata['reference'], 'GRCh38')
+        self.assertEqual(metadata['source'], 'ClinVar')
+        self.assertEqual(metadata['fileformat'], self.cv['format_version'])
+        self.assertTrue(all(r.quality is None and r.filters == '.' and r.call is None for r in rows))
+        selected = {v['variation_id']: v for v in self.manifest['selection']}
+        for row in rows:
+            expected = selected[row.record_id]
+            for key, field in [('GENEINFO', 'gene'), ('CLNSIG', 'classification'), ('CLNDN', 'condition'),
+                               ('CLNREVSTAT', 'review_status'), ('ORIGIN', 'reported_origins')]:
+                self.assertEqual(row.info[key], expected[field])
+
+    def test_sample_call_json_schema(self):
+        from test_sample_calls import SampleCallTests
+        import jsonschema
+        fixture = SampleCallTests()
+        fixture.setUp()
+        try:
+            fixture.write()
+            jsonschema.validate(fixture.run_input(), json.loads((MANIFEST.parent.parent / 'schemas/genomics.v1.schema.json').read_text()))
+        finally:
+            fixture.doCleanups()
+
+    @unittest.skipUnless(os.environ.get('ANKH_PAIRED_SOURCE_DIR'), 'Paired-source workbooks not acquired')
+    def test_paired_source_metadata_overlap(self):
+        from genomics.audit_paired_sources import audit
+        result = audit(os.environ['ANKH_PAIRED_SOURCE_DIR'])
+        self.assertEqual(result['imaged_patients'], 91)
+        self.assertEqual(result['label_rows'], 100)
+        self.assertEqual(result['labelled_patients_by_modality'], {'MR': 84, 'MG': 1})
+        self.assertNotRegex(json.dumps(result), r'TCGA-[A-Z0-9]{2}-[A-Z0-9]{4}')
+

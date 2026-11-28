@@ -6,7 +6,7 @@ UPEI Cairo graduation project · Research prototype developed for Ankh Bio
 **University supervisor:** Dr. Hisham Hussein  
 **Client representative:** Eng. Paula Kamel
 
-ANKH investigates a two-stage mammography pipeline for locating suspicious lesions and estimating their benign/malignant classification. A genomic variant evidence module is implemented in draft PR #16; a [local FastAPI/dashboard foundation](dashboard/README.md) is implemented on a separate stacked draft branch. **ANKH is not a clinically validated diagnostic or screening device.**
+ANKH investigates a two-stage mammography pipeline for locating suspicious lesions and estimating their benign/malignant classification. A genomic variant evidence module is implemented in draft PR #16; the combined research dashboard remains planned. **ANKH is not a clinically validated diagnostic or screening device.**
 
 ## Project status — 14 November 2026
 
@@ -15,7 +15,7 @@ ANKH investigates a two-stage mammography pipeline for locating suspicious lesio
 | M1 — Literature review and dataset selection | Research report prepared; supervisor submission/acceptance to confirm |
 | M2 — Imaging data preparation and quality assurance | Imaging engineering QA complete; genomic data access deferred |
 | M3 — Imaging model development, comparative study and evaluation | **Technical evaluation complete**; academic report and presentation pending |
-| M4 — Genomic variant interpretation and integration | [VCF/MAF research module](genomics/README.md) implemented in draft PR #16; dashboard/API foundation in a separate stacked draft PR |
+| M4 — Genomic variant interpretation and integration | [VCF/MAF research module](genomics/README.md) implemented in draft PR #16; dashboard pending |
 
 ## Imaging architecture
 

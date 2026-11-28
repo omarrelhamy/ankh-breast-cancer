@@ -3,3 +3,5 @@ uvicorn==0.52.1
 python-multipart==0.0.32
 jsonschema==4.23.0
 Pillow==13.0.0
+
+httpx==0.28.1
