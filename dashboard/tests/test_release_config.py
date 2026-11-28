@@ -23,7 +23,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_hash_and_relative_path(self):
         r = release_config(self.path)
-        self.assertEqual(r['detector']['path'],str(self.root/'weight.pt'))
+        self.assertEqual(Path(r['detector']['path']).resolve(), (self.root/'weight.pt').resolve())
         (self.root/'weight.pt').write_bytes(b'altered')
         with self.assertRaisesRegex(ValueError,'hash mismatch'):release_config(self.path)
 
