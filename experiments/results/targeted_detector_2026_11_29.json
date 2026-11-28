@@ -1,0 +1,41 @@
+{
+  "images": 48,
+  "device": "cpu",
+  "confidence": 0.05,
+  "iou": 0.5,
+  "candidate_sha256": "e365741e399626aabcc13b79e8f3f8c29322c0d6d2b5daf7f6478c9c5aa74388",
+  "arms": {
+    "baseline": {
+      "tp": 22,
+      "fp": 121,
+      "fn": 34,
+      "localized": {
+        "calc": 6,
+        "mass": 16
+      },
+      "total": {
+        "calc": 32,
+        "mass": 24
+      },
+      "f1": 0.22110552763819097,
+      "precision": 0.15384615384615385,
+      "recall": 0.39285714285714285
+    },
+    "candidate": {
+      "tp": 20,
+      "fp": 141,
+      "fn": 36,
+      "localized": {
+        "calc": 6,
+        "mass": 14
+      },
+      "total": {
+        "calc": 32,
+        "mass": 24
+      },
+      "f1": 0.18433179723502305,
+      "precision": 0.12422360248447205,
+      "recall": 0.35714285714285715
+    }
+  }
+}

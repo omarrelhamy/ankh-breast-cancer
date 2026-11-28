@@ -168,3 +168,8 @@ Executed frozen B4 embeddings on exactly2375train/405development crops locally;6
 ## November 29 supervisor meeting evidence
 
 Replayed 348 mammograms and 405 annotated crops. Completed grouped calibration, detector proposal filtering and fresh B4 margin comparisons on 48 fingerprinted originals. Zero margin raised pilot pipeline F1 from 0.6667 to 0.7097. The detector filter raised F1 to 0.2932 but retained only four calcification matches. No candidate promoted. Added schema 1.0 frozen inference and documented remaining training and mask blockers in [the meeting brief](experiments/IMAGING_MEETING_2026_11_29.md).
+
+
+## Full-cohort and targeted training follow-up
+
+Recovered exactly 348 fingerprinted development originals. Zero-margin full pipeline F1 .621810 versus baseline .645933. Patient-grouped original/CLAHE B4 fusion F1 .724638 versus frozen B4 .777070 on 165 matched crops. CPU YOLOv8s detection-head fine-tune completed on 40 training patients. Paired 48-image detector F1 .184332 versus .221106, with calcification hits unchanged at 6/32. All candidates rejected. See [follow-up evidence](experiments/IMAGING_FOLLOWUP_2026_11_29.md).
