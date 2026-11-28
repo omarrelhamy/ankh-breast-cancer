@@ -163,3 +163,8 @@ BCE metadata/predictions/history independently recovered from Drive; Git aggrega
 ## Final feature optimization — 28 November 2026
 
 Executed frozen B4 embeddings on exactly2375train/405development crops locally;60 standardized grouped-training KNN/PCA settings. Selected PCA64/cosine/distance/k15:development F1 .677215 vs originalB4 .726790;reject. Cached detector72-setting search:best exploratory348-imageF1 .649038;grouped selectionOOF .644231 vs original .645933;reject promotion. Original YOLO1024+B4 frozen settings preserved;ResNet crop reference unchanged.47tests pass; no holdout scoring or failed-experiment repeat. Lightweight supervised segmenter and schema1.0 KNN adapter implemented;segmenter remains untrained because prepared archive has zero pixel masks. Original/enhanced fusion and targeted calcification fine-tuning not executed:missing exact method/original training pixels/masks,local CUDA unavailable,and Colab data upload rejected by automatic approval review. Local CPU extraction avoided external transfer. See [completed results and remaining blockers](experiments/FINAL_IMAGING_OPTIMIZATION_2026_11_28.md).
+
+
+## November 29 supervisor meeting evidence
+
+Replayed 348 mammograms and 405 annotated crops. Completed grouped calibration, detector proposal filtering and fresh B4 margin comparisons on 48 fingerprinted originals. Zero margin raised pilot pipeline F1 from 0.6667 to 0.7097. The detector filter raised F1 to 0.2932 but retained only four calcification matches. No candidate promoted. Added schema 1.0 frozen inference and documented remaining training and mask blockers in [the meeting brief](experiments/IMAGING_MEETING_2026_11_29.md).
