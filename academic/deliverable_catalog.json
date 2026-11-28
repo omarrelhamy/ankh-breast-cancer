@@ -1,0 +1,264 @@
+{
+  "schema_version": "ankh.academic-catalog.v1",
+  "date": "2026-11-28",
+  "original_manifest_sha256": "2b122de497ab09bf6139aae157c7e5363c0539ac4aa5ffc734179656d6a07172",
+  "original_manifest_files": 18,
+  "originals_preserved": true,
+  "supervisor_acceptance_claimed": false,
+  "entries": [
+    {
+      "name": "ANKH_Paper_I_Foundations.docx",
+      "id": "1QXL_orNRKsXYYpkxyC-2KSA0RfL90uWZ",
+      "url": "https://docs.google.com/document/d/1QXL_orNRKsXYYpkxyC-2KSA0RfL90uWZ/edit?usp=drivesdk&ouid=110226513602983034985&rtpof=true&sd=true",
+      "bytes": 101290,
+      "sha256": "b98d1fb4e991a258cd3a733d5906908b6f462b4043c99ee87c75301fba456c2a",
+      "categories": [
+        "research",
+        "methodology"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Paper_I_Foundations.pdf",
+      "id": "1MqgVDlckrvzXvGkNpbMhcKBaYLmTm3Sj",
+      "url": "https://drive.google.com/file/d/1MqgVDlckrvzXvGkNpbMhcKBaYLmTm3Sj/view?usp=drivesdk",
+      "bytes": 296252,
+      "sha256": "521fa25c76bfe6057e2f00189a7bf598b0061cff5af60aa43869eeafd2763c92",
+      "pages": 17,
+      "categories": [
+        "research",
+        "methodology"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Paper_II_Experiments.docx",
+      "id": "1GsUWcTdxwR5w3XnPkVSNS5EV3LE9sskc",
+      "url": "https://docs.google.com/document/d/1GsUWcTdxwR5w3XnPkVSNS5EV3LE9sskc/edit?usp=drivesdk&ouid=110226513602983034985&rtpof=true&sd=true",
+      "bytes": 1499180,
+      "sha256": "6c34918fd428ef3244ea960e8ae65df3e69718e2b8f9624f24c2b4de8f67b024",
+      "categories": [
+        "methodology",
+        "results"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Paper_II_Experiments.pdf",
+      "id": "1td8Xp6oIIK4QETjH9kvWqhSDrlbqftxa",
+      "url": "https://drive.google.com/file/d/1td8Xp6oIIK4QETjH9kvWqhSDrlbqftxa/view?usp=drivesdk",
+      "bytes": 1376035,
+      "sha256": "ab1d92d448e6eb7301cfe17ad16666d39883226f0aa0c9bdef8ba0c7f04bf167",
+      "pages": 20,
+      "categories": [
+        "methodology",
+        "results"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Academic_Presentation.pptx",
+      "id": "1ZRnwanbk-cNtidtWxntWEzSq55WuhEtw",
+      "url": "https://docs.google.com/presentation/d/1ZRnwanbk-cNtidtWxntWEzSq55WuhEtw/edit?usp=drivesdk&ouid=110226513602983034985&rtpof=true&sd=true",
+      "bytes": 9359343,
+      "sha256": "02713ec104708bac606f8e476cd829113a55fef233f431f7d1f2918041d9204a",
+      "categories": [
+        "academic_support"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Academic_Presentation.pdf",
+      "id": "1Yi95Lj3Q-2mLZsuAn3_atkDqPerUXJFO",
+      "url": "https://drive.google.com/file/d/1Yi95Lj3Q-2mLZsuAn3_atkDqPerUXJFO/view?usp=drivesdk",
+      "bytes": 880904,
+      "sha256": "8b3e4f830c9486412265604494517b3a5f3a0eff164994da681004efab2143db",
+      "pages": 30,
+      "categories": [
+        "academic_support"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Defense_Notes.docx",
+      "id": "1pzJM3_iQh8Ike1cMXwQIzx4UGGvs79Is",
+      "url": "https://docs.google.com/document/d/1pzJM3_iQh8Ike1cMXwQIzx4UGGvs79Is/edit?usp=drivesdk&ouid=110226513602983034985&rtpof=true&sd=true",
+      "bytes": 48575,
+      "sha256": "79d8a8721c0c616cd2c057a46f2e9eb820d6a8f8d222100c74283cc1db5f8644",
+      "categories": [
+        "academic_support"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Defense_Notes.pdf",
+      "id": "1izhONu2mrPtSaOfYmJXx_WTPt_Pe8gi6",
+      "url": "https://drive.google.com/file/d/1izhONu2mrPtSaOfYmJXx_WTPt_Pe8gi6/view?usp=drivesdk",
+      "bytes": 135008,
+      "sha256": "fbde7ab13ce2e01237ce74af1dc7a70126f4a22ebd85f4cdb95387cde352de5c",
+      "pages": 10,
+      "categories": [
+        "academic_support"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Milestone_Compliance.docx",
+      "id": "1WL2dtPZtIObbP8DVY1IMzGBCzU5L6ujg",
+      "url": "https://docs.google.com/document/d/1WL2dtPZtIObbP8DVY1IMzGBCzU5L6ujg/edit?usp=drivesdk&ouid=110226513602983034985&rtpof=true&sd=true",
+      "bytes": 41025,
+      "sha256": "dec0950aa2ed19532b2d9c1be347ed97bef9eb2b78fb17488f3efd4150425ecb",
+      "categories": [
+        "academic_support"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Milestone_Compliance.pdf",
+      "id": "17482Wa51WpjC88-GUvtfYof8xqU-Uxty",
+      "url": "https://drive.google.com/file/d/17482Wa51WpjC88-GUvtfYof8xqU-Uxty/view?usp=drivesdk",
+      "bytes": 109199,
+      "sha256": "753f79efd72f921024ca270ee9aec3efb3939d9d503d2e9dba5f23393f612398",
+      "pages": 6,
+      "categories": [
+        "academic_support"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Evidence_Verification_Log.docx",
+      "id": "1cCvTllSCCtTt96Ide3lunUjywPEEZZK0",
+      "url": "https://docs.google.com/document/d/1cCvTllSCCtTt96Ide3lunUjywPEEZZK0/edit?usp=drivesdk&ouid=110226513602983034985&rtpof=true&sd=true",
+      "bytes": 50222,
+      "sha256": "e991188b6965608aaaedee26e9e09e5b6b4b5e63c750a585cdf2b30782de0106",
+      "categories": [
+        "results"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Evidence_Verification_Log.pdf",
+      "id": "1pVE7XP8Pb7VvCuScb8OSQs8kGV9pIfhy",
+      "url": "https://drive.google.com/file/d/1pVE7XP8Pb7VvCuScb8OSQs8kGV9pIfhy/view?usp=drivesdk",
+      "bytes": 188927,
+      "sha256": "c3acb1da6fdc38cf3113cecd5cb454917bf564befcbe2286fa086b838bdf89b6",
+      "pages": 16,
+      "categories": [
+        "results"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Milestone_Compliance.csv",
+      "id": "1AkgYW3hOLBhaK6-zM1GwWrAEbtUtTWwR",
+      "url": "https://drive.google.com/file/d/1AkgYW3hOLBhaK6-zM1GwWrAEbtUtTWwR/view?usp=drivesdk",
+      "bytes": 5819,
+      "sha256": "544e29746a45826d227f488db7dcf5577226e534adb7e3959ea82d9138cdd93c",
+      "categories": [
+        "academic_support"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Citation_Verification.csv",
+      "id": "1LLr1cD1UWLCs-zyYaKjaSPYIIEoI0Ohe",
+      "url": "https://drive.google.com/file/d/1LLr1cD1UWLCs-zyYaKjaSPYIIEoI0Ohe/view?usp=drivesdk",
+      "bytes": 16933,
+      "sha256": "3028c1dc3d9548b9ec2417dadbf6ab0ea34d002a058f93abb4db2d06a32adfe8",
+      "categories": [
+        "research"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Bibliography.json",
+      "id": "1K-bczVLL48z5sEKjsSwvSm-nvX08Ohqu",
+      "url": "https://drive.google.com/file/d/1K-bczVLL48z5sEKjsSwvSm-nvX08Ohqu/view?usp=drivesdk",
+      "bytes": 15518,
+      "sha256": "3cae1455acfcb7569637eaa6391c50d71cff2bcb987987c625aab583d393eef0",
+      "categories": [
+        "research"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Figure_Provenance.json",
+      "id": "1hrXWG-uQQe1UrRpRhyGU9i3MTpJPzm7J",
+      "url": "https://drive.google.com/file/d/1hrXWG-uQQe1UrRpRhyGU9i3MTpJPzm7J/view?usp=drivesdk",
+      "bytes": 3926,
+      "sha256": "be244e23e2ba4857bad820006fc2049dc80e707870fc2dcc3ddcfa78961eee13",
+      "categories": [
+        "results"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Submission_Index.docx",
+      "id": "1fkmrX9iQcWp1yRaO9jhGkfiDCQb9ggiT",
+      "url": "https://docs.google.com/document/d/1fkmrX9iQcWp1yRaO9jhGkfiDCQb9ggiT/edit?usp=drivesdk&ouid=110226513602983034985&rtpof=true&sd=true",
+      "bytes": 42271,
+      "sha256": "2ad7c3f8617220403f6d9d203cb0adf45fe7501700843ce5b61eba001792565f",
+      "categories": [
+        "academic_support"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "ANKH_Submission_Index.pdf",
+      "id": "12Q_m4o1nctxs5o7QzEiFuB9VALapfT56",
+      "url": "https://drive.google.com/file/d/12Q_m4o1nctxs5o7QzEiFuB9VALapfT56/view?usp=drivesdk",
+      "bytes": 95286,
+      "sha256": "86805d14c4c41ed168068cc4ee247308d1abec9d9f1e8a7341f62a7043a9daf4",
+      "pages": 5,
+      "categories": [
+        "academic_support"
+      ],
+      "kind": "original_historical_review_material"
+    },
+    {
+      "name": "Original Sprint 1 research report",
+      "repository_path": "docs/sprint-01/research_report.docx",
+      "git_blob": "a18d1927d7fcaa8285c99be08d67a1569077e674",
+      "categories": [
+        "research",
+        "sprint_reports"
+      ],
+      "kind": "original_repository_deliverable"
+    },
+    {
+      "name": "Original Sprint 1 report",
+      "repository_path": "docs/sprint-01/sprint_report.pdf",
+      "git_blob": "58a965d4975251c5cb81293eb6efb981db9bb59e",
+      "categories": [
+        "sprint_reports"
+      ],
+      "kind": "original_repository_deliverable"
+    },
+    {
+      "name": "Genomic research, methodology and frozen handoff",
+      "repository_path": "docs/GENOMICS_FROZEN_HANDOFF_2026-11-25.md",
+      "categories": [
+        "genomics"
+      ],
+      "kind": "existing_genomic_deliverable"
+    },
+    {
+      "name": "Genomic VCF methodology",
+      "repository_path": "docs/GENOMICS_VCF_METHODOLOGY_2026-11-22.md",
+      "categories": [
+        "genomics",
+        "methodology"
+      ],
+      "kind": "existing_genomic_deliverable"
+    },
+    {
+      "name": "Genomic validation results",
+      "repository_path": "docs/FINAL_INTEGRATION_ACCEPTANCE_2026-11-25.json",
+      "categories": [
+        "genomics",
+        "results"
+      ],
+      "kind": "existing_genomic_deliverable"
+    }
+  ]
+}

@@ -23,3 +23,5 @@ No test commands above initiate training or repeat the final holdout. The live
 release check is a software demonstration on a clearly labelled synthetic image;
 it is not an accuracy evaluation. Current measured outcomes are recorded in
 [results](../results/consolidation_verification_2026-11-28.json).
+
+For the supervisor's real-mammogram check, add `--research-image local/meeting-inputs/real-mammogram/mammogram.jpg` to the live demonstration command. It uses separate report filenames and preserves the synthetic-test receipt.

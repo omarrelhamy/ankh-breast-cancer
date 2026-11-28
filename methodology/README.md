@@ -18,3 +18,5 @@ The supplied project documents differ on segmentation emphasis. The DA brief
 requests it; the client minutes emphasize classification. The repository contains
 an untrained supervised-segmentation foundation and polygon interface. Neither
 bounding boxes nor resized annotation masks establish a trained segmentation model.
+
+[Complete original academic catalog by topic](../academic/DELIVERABLES_BY_TOPIC.md).

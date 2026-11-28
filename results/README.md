@@ -24,3 +24,7 @@ The detector's historical mAP50 and fixed-threshold F1 are distinct endpoints.
 Failure analyses, rejected trials, bootstrap uncertainty and data-availability
 limitations remain linked through [experiments](../experiments/README.md). Raw
 predictions, medical images and weights remain outside Git.
+
+[Complete original academic catalog by topic](../academic/DELIVERABLES_BY_TOPIC.md).
+
+[Real-mammogram joint endpoint verification](real_mammogram_demonstration_2026-11-28.json): actual selected weights, unannotated development image, authentic ClinVar and both exports; independent pairing, no clinical accuracy claim.

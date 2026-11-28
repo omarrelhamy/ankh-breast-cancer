@@ -74,7 +74,7 @@ def serve(out, port):
     uvicorn.run('dashboard.app:app', host='127.0.0.1', port=port, access_log=False, limit_concurrency=8)
 
 
-def check(out, url):
+def check(out, url, research_image=None):
     import httpx
     from urllib.parse import urlparse
     parsed = urlparse(url)
@@ -83,17 +83,22 @@ def check(out, url):
     out = Path(out).resolve()
     setup = json.loads((out/'setup.json').read_text())
     source = json.loads((out/'genomic-provenance.json').read_text())
+    if research_image and not setup['imaging_config']:
+        raise ValueError('Real mammogram check requires configured checkpoints')
+    input_kind = 'research_image' if research_image else 'synthetic_fixture'
+    prefix = 'real-mammogram-' if research_image else ''
     headers = {'Authorization':'Bearer '+os.environ['ANKH_ACCESS_TOKEN']} if os.getenv('ANKH_ACCESS_TOKEN') else {}
     with httpx.Client(base_url=url, timeout=180, headers=headers, trust_env=False) as client:
         health = client.get('/health');health.raise_for_status()
         with (out/source['file_name']).open('rb') as genomic:
             files = {'file':(source['file_name'],genomic,'text/plain')}
-            image = (out/'synthetic-test.png').open('rb') if setup['imaging_config'] else None
+            image_path = Path(research_image) if research_image else out/'synthetic-test.png'
+            image = image_path.open('rb') if setup['imaging_config'] else None
             try:
                 if image:
-                    files['mammogram'] = ('synthetic-test.png', image, 'image/png')
+                    files['mammogram'] = ('research-mammogram.jpg' if research_image else 'synthetic-test.png', image, 'image/jpeg' if research_image else 'image/png')
                 response = client.post('/api/analyze', files=files, data={
-                    'provenance':json.dumps(source), 'allow_unfiltered':'true', 'input_kind':'synthetic_fixture'})
+                    'provenance':json.dumps(source), 'allow_unfiltered':'true', 'input_kind':input_kind})
             finally:
                 if image:image.close()
         response.raise_for_status()
@@ -105,16 +110,16 @@ def check(out, url):
         assert report['subtype_validation']['status'] == 'not_evaluable'
         assert report['integration']['evidence_comparison']['combined_probability'] is None
         if image:
-            assert report['imaging']['provenance']['input_kind'] == 'synthetic_fixture'
-        write_json(out/'demonstration-response.json', value)
+            assert report['imaging']['provenance']['input_kind'] == input_kind
+        write_json(out/(prefix+'demonstration-response.json'), value)
         for format in ('html','json'):
             response = client.post('/api/report/download?format='+format, json=value['request'])
             response.raise_for_status()
             if image and format == 'html':
-                assert 'synthetic_fixture' in response.text
-            (out/('unpaired-demonstration.'+format)).write_bytes(response.content)
+                assert input_kind in response.text
+            (out/(prefix+'unpaired-demonstration.'+format)).write_bytes(response.content)
         archived_ok = False
-        if setup.get('archived_imaging'):
+        if setup.get('archived_imaging') and not research_image:
             archived = client.get('/api/demo?source=archived-clinvar');archived.raise_for_status()
             archived = archived.json()
             assert archived['report']['linkage_status'] == 'unpaired_demo'
@@ -125,10 +130,13 @@ def check(out, url):
                 (out/('archived-unpaired-report.'+format)).write_bytes(exported.content)
             archived_ok = True
         receipt = {'archived_mammogram_demo':archived_ok, 'status':'passed' , 'endpoint':'/api/analyze', 'real_checkpoint_inference':bool(image),
-            'synthetic_image':bool(image), 'genomic_classifications':classes,
+            'synthetic_image':bool(image) and not bool(research_image), 'real_mammogram_input':bool(image) and bool(research_image), 'genomic_classifications':classes,
             'patient_pairing_verified':False, 'clinical_validation':False,
             'export_formats':['html','json'], 'model_scores_are_not_accuracy_metrics':True}
-        write_json(out/'demo-receipt.json', receipt)
+        if image:
+            with image_path.open('rb') as original:
+                receipt['input_sha256'] = hashlib.file_digest(original, 'sha256').hexdigest()
+        write_json(out/(prefix+'demo-receipt.json'), receipt)
         return receipt
 
 
@@ -137,11 +145,11 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     p = sub.add_parser('prepare');p.add_argument('--genomics-dir',type=Path,required=True);p.add_argument('--models-dir',type=Path);p.add_argument('--archive-dir',type=Path);p.add_argument('--out',type=Path,default=Path('local/demo'))
     p = sub.add_parser('serve');p.add_argument('--out',type=Path,default=Path('local/demo'));p.add_argument('--port',type=int,default=8000)
-    p = sub.add_parser('check');p.add_argument('--out',type=Path,default=Path('local/demo'));p.add_argument('--url',default='http://127.0.0.1:8000')
+    p = sub.add_parser('check');p.add_argument('--out',type=Path,default=Path('local/demo'));p.add_argument('--url',default='http://127.0.0.1:8000');p.add_argument('--research-image',type=Path)
     args = parser.parse_args()
     if args.command == 'prepare':
         print(json.dumps(prepare(args.genomics_dir,args.out,args.models_dir,args.archive_dir),indent=2))
     elif args.command == 'serve':serve(args.out,args.port)
-    else:print(json.dumps(check(args.out,args.url),indent=2))
+    else:print(json.dumps(check(args.out,args.url,args.research_image),indent=2))
 
 if __name__ == '__main__':main()

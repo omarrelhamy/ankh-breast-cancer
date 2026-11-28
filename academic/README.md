@@ -1,5 +1,7 @@
 # Academic deliverables
 
+[Complete catalog by topic](DELIVERABLES_BY_TOPIC.md) · [Original sprint reports](sprints/README.md)
+
 The documents below already existed in the verified Drive submission folder and
 were recovered during consolidation. Their historical content is preserved;
 current November 28 results are supplied separately. Preparation is not supervisor

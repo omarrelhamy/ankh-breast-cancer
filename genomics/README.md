@@ -62,3 +62,7 @@ Clinical annotation trusts only the catalog fingerprint and source identity regi
 ## Validation update — 23 November 2026
 
 Full local suite: **65 tests passed**, including nine authentic-data/schema/paired-metadata tests. Original 49 tests preserved. Reports now include `subtype_validation.status=not_evaluable` and explicit reason codes. [Methodology, allele evidence, actual paired metadata and exact unresolved DA gaps](../docs/GENOMICS_VALIDATION_2026-11-23.md). The 91-patient TCIA subset has 84 MR/PAM50 overlaps and one MG/PAM50 overlap; current two MAF cases overlap neither. No patient-level subtype confirmation is established.
+
+## Academic navigation
+
+[Genomic research and validation in the academic catalog](../academic/DELIVERABLES_BY_TOPIC.md#bioinformatics-and-vcf-interpretation). Existing implementation, sources and evidence are preserved; no new clinical dataset search was performed.

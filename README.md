@@ -15,6 +15,19 @@ PR #21 (imaging) at documented, verified revisions. Main and active training
 branches are unchanged. Start with the [meeting demonstration](docs/DEMO_2026-11-29.md)
 and the [requirements checklist](academic/REQUIREMENTS_TRACEABILITY.md).
 
+## Rabie: start here
+
+**This README on `integration/supervisor-demo-2026-11-29` is the canonical entry point.**
+
+1. Follow the [exact setup and demonstration](docs/DEMO_2026-11-29.md).
+2. Use the [academic catalog by topic](academic/DELIVERABLES_BY_TOPIC.md) for research,
+   methodology, results, genomics, original sprint reports and supporting deliverables.
+3. Present the [concise supervisor summary](academic/SUPERVISOR_PROGRESS_2026-11-29.md)
+   and [outstanding requirements](academic/REQUIREMENTS_TRACEABILITY.md).
+
+The real development mammogram and authentic genomic records are independently sourced;
+all demonstrations retain `unpaired_demo` and do not establish clinical confirmation.
+
 ## Repository navigation
 
 | Area | Contents |
@@ -47,7 +60,7 @@ The requested F1 aspirations were not reached. KNN and cached-detector candidate
 were rejected; the original full pipeline remains selected. Crop F1, detector
 mAP, full-image F1 and software test counts measure different things. See the
 [results index](results/README.md) for authoritative scopes and source records.
-The holdout is closed; the demonstration does not rerun or tune on it. A separate archived development-mammogram presentation uses saved predictions and explicit provenance, without new inference.
+The holdout is closed; the demonstration does not rerun or tune on it. Fresh real-mammogram joint inference is verified in the [demonstration receipt](results/real_mammogram_demonstration_2026-11-28.json). A separate archived presentation uses saved predictions without new inference.
 
 ## Architecture
 

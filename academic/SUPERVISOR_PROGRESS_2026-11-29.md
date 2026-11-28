@@ -26,10 +26,13 @@ comparable genotype agreement using shared HTSlib; authentic-reference checks sh
 20/20 REF, sequence-equivalence and genotype agreement. These are technical
 validation outcomes, not clinical sensitivity or cancer-detection accuracy.
 
+All original submission-manifest files are now cataloged by topic (18/18), with
+original sprint reports and genomic documentation separately indexed.
+
 The preserved dashboard now runs the selected checkpoints and genomic engine in
-one simultaneous-upload flow. A live check using the real weights, a clearly
-labelled synthetic image and authentic ClinVar evidence passed, with HTML/JSON
-exports. A separate real development-mammogram preview and saved-prediction presentation
+one simultaneous-upload flow. A live check using the real weights, an unannotated real development mammogram
+and authentic ClinVar evidence passed, with HTML/JSON exports and explicit
+independent pairing. The previous labelled synthetic test remains preserved. A separate real development-mammogram preview and saved-prediction presentation
 also passed integration/export checks, without new image inference. The shared
 interface preserves probabilities, boxes, optional
 segmentation, genomic evidence, sources and limitations. Reports keep inherited

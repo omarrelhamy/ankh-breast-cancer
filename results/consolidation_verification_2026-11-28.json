@@ -79,7 +79,8 @@
     "bytes": 2472014,
     "sha256": "13e132d931a7ed6c1b0a7e5307afa17c7c3588d40444ee452a65cb17792423fc",
     "library_file_id": "libfile_e9ae929611708191b34a73baecfef880",
-    "contains_weights": false
+    "contains_weights": false,
+    "historical_library_version": 0
   },
   "genomic_validation_scope": {
     "GIAB_genotype_agreement": "958/958 comparable biallelic calls; shared HTSlib",
@@ -104,5 +105,6 @@
   "local_browser_and_docker": "not_available; final branch CI is authoritative for browser/container checks",
   "main_merged": false,
   "new_model_performance_metrics": false,
-  "holdout_rerun": false
+  "holdout_rerun": false,
+  "followup_real_mammogram_verification": "results/real_mammogram_demonstration_2026-11-28.json"
 }

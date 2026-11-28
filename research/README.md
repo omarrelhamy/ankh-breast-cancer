@@ -15,3 +15,5 @@ literature search or relabel technical experiments as clinical validation.
 record existing source provenance. Paper I is a targeted critical narrative
 review, not a systematic review or meta-analysis. Public medical datasets do not
 supply verified patient matches merely because they share a disease name.
+
+[Complete original academic catalog by topic](../academic/DELIVERABLES_BY_TOPIC.md).
