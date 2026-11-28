@@ -104,12 +104,14 @@ def adapt_imaging(value, provenance):
 
 def validate_genomic(value, catalog):
     """Recheck reference assertions. JSON alone cannot reverify the original input hash."""
+    original_input_source = None
     if isinstance(value, dict) and value.get('schema_version') == 'ankh.genomics.integration.v1':
         schema = json.loads((ROOT / 'genomics/schemas/integration.v1.schema.json').read_text())
         try:
             Draft202012Validator(schema).validate(value)
         except ValidationError as exc:
             raise ValueError('Invalid genomic integration envelope') from exc
+        original_input_source = value['input_source']
         value = value['genomics']
     try:
         VALIDATOR.validate(value)
@@ -174,6 +176,10 @@ def validate_genomic(value, catalog):
         )
     }
     result["source"] = {k: v for k, v in result["source"].items() if k in source_fields}
+    if original_input_source is not None:
+        if original_input_source['reference_build'] != value['reference_build'] or (original_input_source['access'] != 'synthetic' and not safe_url(original_input_source['download_url'])):
+            raise ValueError('Original genomic provenance assembly/source mismatch')
+        result['original_input_source'] = {k: copy.deepcopy(v) for k, v in original_input_source.items() if k in source_fields}
     if "filter_policy" in value:
         result["filter_policy"] = copy.deepcopy(value["filter_policy"])
     for entry in result["variants"]:
@@ -231,6 +237,7 @@ def validate_genomic(value, catalog):
             entry["evidence_provenance"] = copy.deepcopy(evidence["evidence_provenance"])
         elif entry["interpretation_status"] != "unresolved":
             raise ValueError("Unavailable evidence must remain unresolved")
+        entry['normalized_variant_id'] = '{reference_build}:{chromosome}:{position}:{ref}:{alt}'.format(**entry)
         # Only known engine fields leave the HTTP boundary; no arbitrary diagnostic extensions.
         allowed = {
             "chromosome",
@@ -305,6 +312,9 @@ def combined_report(payload, catalog):
         'evidence_comparison': comparison,
         'limitations': ['Unverified patient pairing', 'No clinical validation', 'No combined malignancy probability'],
     }
+    if genomic and genomic.get('original_input_source'):
+        result['integration']['genomics']['input_source'] = copy.deepcopy(genomic['original_input_source'])
+        result['integration']['genomics']['processing'] = {'status': 'attributed_import_not_reexecuted', 'original_bytes': 'not_reverified_from_json_alone'}
     result['narrative'] = narrative(comparison)
     Draft202012Validator(json.loads((ROOT / 'dashboard/schemas/multimodal.v1.schema.json').read_text())).validate(result['integration'])
     return result

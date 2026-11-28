@@ -196,6 +196,7 @@ class ArchivedPublicTests(unittest.TestCase):
             self.assertEqual(r.status_code, 200, (name, r.text))
             self.assertFalse(r.json()['subtype_validation']['patient_linkage_verified'])
             self.assertEqual(len(r.json()['genomics']['variants']),len(g['genomics']['variants']))
+            self.assertEqual(r.json()['integration']['genomics']['input_source']['sha256'], g['input_source']['sha256'])
 
     def test_real_clinvar_five_plus_five_and_uncertainty_upload(self):
         for source in [MANIFEST['clinvar_subset']] + MANIFEST.get('additional_catalogs', []):
