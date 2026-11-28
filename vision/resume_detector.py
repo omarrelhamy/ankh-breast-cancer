@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pandas as pd
 import torch
-import yaml
 from ultralytics.models.yolo.detect import DetectionTrainer
+from ultralytics.utils import YAML
 
 ARCHIVE_SHA = 'd31a66f8bb5b52cd3c2025093d409c062fdd2f1abb54006737db8d17f3b2edb6'
 SOURCE_SHA = 'e365741e399626aabcc13b79e8f3f8c29322c0d6d2b5daf7f6478c9c5aa74388'
@@ -66,8 +66,8 @@ def main():
                     name = f'detector/{directory}/{split}/{uid}.{extension}'
                     z.extract(name, out)
     data = out/'detector.yaml'
-    data.write_text(yaml.safe_dump(dict(path=str(out/'detector'), train='images/train', val='images/val',
-                                        names={0:'lesion'})))
+    YAML.save(data, dict(path=str(out/'detector'), train='images/train', val='images/val',
+                         names={0: 'lesion'}))
     checkpoint = torch.load(args.checkpoint, map_location='cpu', weights_only=False)
     if checkpoint['epoch'] != 0 or checkpoint['optimizer'] is None or checkpoint['ema'] is None:
         raise ValueError('Expected a resumable epoch-one checkpoint')

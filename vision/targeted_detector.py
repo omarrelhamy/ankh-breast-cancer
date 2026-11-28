@@ -10,9 +10,9 @@ import cv2
 import numpy as np
 import pandas as pd
 import torch
-import yaml
 from ultralytics import YOLO
 from ultralytics.models.yolo.detect import DetectionTrainer
+from ultralytics.utils import YAML
 
 
 class ExternalEvaluationTrainer(DetectionTrainer):
@@ -78,8 +78,8 @@ def main():
                     with z.open(entry) as src,out.open('wb') as dst:
                         shutil.copyfileobj(src,dst)
     data=a.out/'detector.yaml'
-    data.write_text(yaml.safe_dump({'path':str(a.out/'detector'),'train':'images/train',
-                                     'val':'images/val','names':{0:'lesion'}}))
+    YAML.save(data, {'path':str(a.out/'detector'), 'train':'images/train',
+                     'val':'images/val', 'names':{0:'lesion'}})
     model=YOLO(str(a.checkpoint))
     device=0 if torch.cuda.is_available() else 'cpu'
     opts=dict(data=str(data),epochs=1,imgsz=1024,batch=2,device=device,workers=0,freeze=22,nbs=2,
