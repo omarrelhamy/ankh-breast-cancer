@@ -173,3 +173,8 @@ Replayed 348 mammograms and 405 annotated crops. Completed grouped calibration, 
 ## Full-cohort and targeted training follow-up
 
 Recovered exactly 348 fingerprinted development originals. Zero-margin full pipeline F1 .621810 versus baseline .645933. Patient-grouped original/CLAHE B4 fusion F1 .724638 versus frozen B4 .777070 on 165 matched crops. CPU YOLOv8s detection-head fine-tune completed on 40 training patients. Paired 48-image detector F1 .184332 versus .221106, with calcification hits unchanged at 6/32. All candidates rejected. See [follow-up evidence](experiments/IMAGING_FOLLOWUP_2026_11_29.md).
+
+
+## November 29 detector resume and localized B4 adaptation
+
+Recovered the optimizer and EMA and ran a second YOLOv8s head-only epoch. The 48-image native comparison shows original versus resumed detector F1 .2211/.1732, AP50 .1906/.1670 and pipeline F1 .6667/.6885. Calcification hits remain 6/32 and detector FP increased by 34. B4 adapted on 96 IoU-matched training crops scored .7282 versus .7268 on 405 annotation crops, with no native pipeline F1 gain. The existing archived ensemble scored .7578. Retained original detector/B4. See [continuation evidence](experiments/YOLO_RESUME_2026_11_29.md).
