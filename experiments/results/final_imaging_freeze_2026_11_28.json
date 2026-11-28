@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-28",
+  "decision": "reject_KNN_and_cached_postprocessing_promotion",
+  "classifier_reference": "original B4 .44; original ResNet crop reference .48 remains unchanged",
+  "pipeline": "original YOLOv8s1024 + original B4",
+  "pipeline_f1": 0.645933014354067,
+  "b4_f1": 0.726790450928382,
+  "b4_sha256": "7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa",
+  "yolo_sha256": "108b5c818b4d211739309ed3ad386861dabe419cf1eb3216e8ae2b8cbb9e7ec5",
+  "resnet_crop_reference_f1": 0.7547169811320755,
+  "detector_resolution": 1024,
+  "proposal_floor": 0.01,
+  "retained_confidence": 0.05,
+  "top_k": 10,
+  "crop_margin": 0.1,
+  "aggregation": "max",
+  "pipeline_threshold": 0.36,
+  "schema_version": "1.0",
+  "holdout_access": false,
+  "segmentation_status": "implemented_untrained_missing_genuine_pixel_masks",
+  "knn_status": "completed_rejected",
+  "knn_f1": 0.6772151898734177
+}
