@@ -1,0 +1,117 @@
+{
+  "local": {
+    "n": 348,
+    "tn": 65,
+    "fp": 123,
+    "fn": 25,
+    "tp": 135,
+    "f1": 0.645933014354067,
+    "accuracy": 0.5747126436781609,
+    "recall": 0.84375,
+    "precision": 0.5232558139534884,
+    "specificity": 0.34574468085106386,
+    "auc": 0.711502659574468
+  },
+  "thresholds_by_fold": {
+    "global": [
+      0.3809451480091225,
+      0.37730532224899255,
+      0.3644267839097774,
+      0.37484448688785055,
+      0.3605053246860349
+    ],
+    "fusion": [
+      0.36604532940829226,
+      0.44596879292415104,
+      0.4545665828922801,
+      0.4294041430841789,
+      0.38307556528488734
+    ],
+    "rescue_only": [
+      1.01,
+      0.6981792498058572,
+      1.01,
+      0.6800344570312629,
+      0.659826952021893
+    ]
+  },
+  "global": {
+    "n": 348,
+    "tn": 62,
+    "fp": 126,
+    "fn": 27,
+    "tp": 133,
+    "f1": 0.6348448687350835,
+    "accuracy": 0.5603448275862069,
+    "recall": 0.83125,
+    "precision": 0.5135135135135135,
+    "specificity": 0.32978723404255317,
+    "auc": 0.6285239361702127,
+    "recovered_malignant": 20,
+    "paired_f1_delta_95_ci": [
+      -0.06538883484175499,
+      0.04435786119916098
+    ],
+    "recovered_malignant_without_matched_malignant_lesion": 19,
+    "recovered_malignant_without_any_proposal": 10,
+    "lost_baseline_malignant": 22,
+    "added_benign_fp": 46,
+    "removed_benign_fp": 43
+  },
+  "fusion": {
+    "n": 348,
+    "tn": 98,
+    "fp": 90,
+    "fn": 35,
+    "tp": 125,
+    "f1": 0.6666666666666666,
+    "accuracy": 0.6408045977011494,
+    "recall": 0.78125,
+    "precision": 0.5813953488372093,
+    "specificity": 0.5212765957446809,
+    "auc": 0.7247007978723405,
+    "recovered_malignant": 2,
+    "paired_f1_delta_95_ci": [
+      -0.013172032028046498,
+      0.05754937028143322
+    ],
+    "recovered_malignant_without_matched_malignant_lesion": 2,
+    "recovered_malignant_without_any_proposal": 0,
+    "lost_baseline_malignant": 12,
+    "added_benign_fp": 2,
+    "removed_benign_fp": 35
+  },
+  "rescue_only": {
+    "n": 348,
+    "tn": 65,
+    "fp": 123,
+    "fn": 24,
+    "tp": 136,
+    "f1": 0.649164677804296,
+    "accuracy": 0.5775862068965517,
+    "recall": 0.85,
+    "precision": 0.525096525096525,
+    "specificity": 0.34574468085106386,
+    "auc": null,
+    "recovered_malignant": 1,
+    "paired_f1_delta_95_ci": [
+      0.0,
+      0.01016978098264217
+    ],
+    "recovered_malignant_without_matched_malignant_lesion": 1,
+    "recovered_malignant_without_any_proposal": 1,
+    "lost_baseline_malignant": 0,
+    "added_benign_fp": 0,
+    "removed_benign_fp": 0
+  },
+  "train_images": 40,
+  "train_patients": 40,
+  "train_malignant": 15,
+  "development_patients": 183,
+  "development_images": 348,
+  "frozen_backbone_sha256": "7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa",
+  "device": "cpu",
+  "development_only_grouped_folds": true,
+  "baseline_malignant_fn_without_proposal": 14,
+  "baseline_malignant_fn_without_match": 24
+}
