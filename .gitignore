@@ -24,3 +24,9 @@ genomics/local/
 *.genomics.json
 *.report.json
 *.provenance.json
+
+# Demonstration artifacts and private mounted inputs
+/local/
+/demo-output/
+
+*.egg-info/

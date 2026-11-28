@@ -1,0 +1,51 @@
+{
+  "selected": {
+    "pca": 64,
+    "metric": "cosine",
+    "k": 15,
+    "weights": "distance",
+    "n": 2375,
+    "f1": 0.756294058408862,
+    "precision": 0.7428288822947576,
+    "recall": 0.7702564102564102,
+    "auc": 0.8745267399267399,
+    "threshold": 0.5
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "fit_n": 1899,
+      "score_n": 476,
+      "patient_overlap": 0
+    },
+    {
+      "fold": 1,
+      "fit_n": 1896,
+      "score_n": 479,
+      "patient_overlap": 0
+    },
+    {
+      "fold": 2,
+      "fit_n": 1903,
+      "score_n": 472,
+      "patient_overlap": 0
+    },
+    {
+      "fold": 3,
+      "fit_n": 1902,
+      "score_n": 473,
+      "patient_overlap": 0
+    },
+    {
+      "fold": 4,
+      "fit_n": 1900,
+      "score_n": 475,
+      "patient_overlap": 0
+    }
+  ],
+  "selection_split": "train",
+  "encoder_cv_limitation": "Frozen B4 embeddings; training-only grouped KNN selection, one dev evaluation.\n\nCV is conditional on a supervised encoder already fitted on all training patients;\nit is NOT an unbiased evaluation of the complete representation-learning pipeline.\n",
+  "holdout_access": false,
+  "grid_configurations_evaluated": 60,
+  "full_grid_saved_in": "ANKH_Imaging_Optimization_2026-11-28.zip"
+}

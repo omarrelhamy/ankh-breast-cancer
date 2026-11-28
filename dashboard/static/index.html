@@ -53,6 +53,7 @@
             <option value="clinvar">
               ClinVar GRCh38 · 10 variant interpretations
             </option>
+            <option value="archived-clinvar">Archived development mammogram + ClinVar · unpaired</option>
             <option value="maf-1">TCGA-BRCA · 1 somatic mutation record</option>
             <option value="maf-2">
               TCGA-BRCA · 2 somatic mutation records
@@ -193,6 +194,7 @@
             <label>Format<select id="joint-format"><option>VCF</option><option>MAF</option></select></label>
             <label><input id="joint-unfiltered" type="checkbox">Retain records without FILTER (explicit research policy)</label>
             <p>Files do not establish patient pairing. Live imaging requires configured model checkpoints.</p>
+            <label><input id="joint-synthetic" type="checkbox">This is a synthetic test image</label>
             <button type="submit">Analyze both files</button>
           </form>
         </details>

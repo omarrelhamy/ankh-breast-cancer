@@ -1,0 +1,1145 @@
+{
+  "date": "2026-11-28",
+  "integration_branch": "integration/supervisor-demo-2026-11-29",
+  "canonical_revisions": {
+    "application": {
+      "pr": 22,
+      "sha": "ab7f1f4fa8b5692532873cd9d59572c689b6ca04"
+    },
+    "genomics": {
+      "pr": 16,
+      "sha": "672d32949641b15e9bca9835ac2673c4253729e5"
+    },
+    "imaging": {
+      "pr": 21,
+      "sha": "076f84abae8581687f0e6096b753ac7477e13b91"
+    }
+  },
+  "pull_requests": [
+    {
+      "number": 22,
+      "title": "Integrate genomic uploads, multimodal evidence and final research dashboard",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head": "feat/genomics-dashboard-integration",
+      "head_sha": "ab7f1f4fa8b5692532873cd9d59572c689b6ca04",
+      "base": "feat/genomics-vcf-foundation",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/22"
+    },
+    {
+      "number": 21,
+      "title": "Evaluate frozen B4 KNN/PCA and cached detector settings; retain baselines",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head": "audit/imaging-sprint-2026-11-22",
+      "head_sha": "076f84abae8581687f0e6096b753ac7477e13b91",
+      "base": "experiment/4a-b4-weight-decay",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/21"
+    },
+    {
+      "number": 16,
+      "title": "Validate VCF/MAF evidence, sample genotypes and subtype integration boundaries",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head": "feat/genomics-vcf-foundation",
+      "head_sha": "672d32949641b15e9bca9835ac2673c4253729e5",
+      "base": "main",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/16"
+    },
+    {
+      "number": 14,
+      "title": "docs: verified supervisor meeting handoff (22 Nov)",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head": "docs/meeting-handoff-2026-11-22",
+      "head_sha": "42647b9129beb08571f6df211ecddc3a835496b3",
+      "base": "main",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/14"
+    },
+    {
+      "number": 13,
+      "title": "Prepare one controlled EfficientNet-B4 regularization experiment",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head": "experiment/4a-b4-weight-decay",
+      "head_sha": "2e0cca40d80511967f34c1a006ce07aa398cb3e5",
+      "base": "audit/task3d-colab-data-integrity",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/13"
+    },
+    {
+      "number": 12,
+      "title": "Amend development validation to 348 unique mammograms with preserved lesion evidence",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head": "audit/task3d-colab-data-integrity",
+      "head_sha": "f2466abbf3472459a4907c7582629de711bfa226",
+      "base": "experiment/3b-tiled-validation",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/12"
+    },
+    {
+      "number": 11,
+      "title": "Diagnose imaging bottlenecks and prepare one tiled-inference experiment",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head": "experiment/3b-tiled-validation",
+      "head_sha": "450dff8619221843567b05af671375f2e7a020b6",
+      "base": "chore/python-uv-migration",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/11"
+    },
+    {
+      "number": 10,
+      "title": "Make imaging scripts reproducible with Python packaging and uv",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head": "chore/python-uv-migration",
+      "head_sha": "ab2b675284baba1a9cba6360c17f5fad6b490006",
+      "base": "main",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/10"
+    },
+    {
+      "number": 9,
+      "title": "Sync audited Colab preprocessing and training safeguards with GitHub",
+      "state": "closed",
+      "merged": true,
+      "draft": true,
+      "head": "fix/sync-colab-training-baseline-2026-11-09",
+      "head_sha": "688b9d3a95f1f24d879cae70a12e651e34e72eb3",
+      "base": "main",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/9"
+    },
+    {
+      "number": 8,
+      "title": "Protect final test evaluation and load best YOLO checkpoint",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head": "fix/evaluation-protocol-2026-11-09",
+      "head_sha": "df2c65ab4cec75fc190b2dd1202bbc7345ec2b4d",
+      "base": "main",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/8"
+    },
+    {
+      "number": 7,
+      "title": "Prevent patient leakage and make Colab training recoverable",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head": "fix/colab-clean-restart",
+      "head_sha": "edfa79d2aa283f1b72953c866604e964a06d8edc",
+      "base": "main",
+      "url": "https://github.com/omarrelhamy/ankh-breast-cancer/pull/7"
+    }
+  ],
+  "canonical_paths": {
+    "imaging": "vision/",
+    "genomics": "genomics/",
+    "application": "dashboard/",
+    "academic": "academic/",
+    "research": "research/",
+    "methodology": "methodology/",
+    "results": "results/",
+    "tests": "tests/README.md",
+    "configs": "configs/"
+  },
+  "preservation": {
+    "main_merged": false,
+    "branches_deleted": [],
+    "force_pushes": 0,
+    "training_source_modified": false,
+    "removed_experimental_files": [],
+    "experimental_disposition": "All retained: protocols, failed results and reusable audits remain needed for reproducibility",
+    "original_sprint_pdf_blob": "58a965d4975251c5cb81293eb6efb981db9bb59e",
+    "original_research_docx_blob": "a18d1927d7fcaa8285c99be08d67a1569077e674"
+  },
+  "branch_disposition": [
+    {
+      "branch": "integration/supervisor-demo-2026-11-29",
+      "role": "Canonical reviewable integration and meeting demonstration"
+    },
+    {
+      "branch": "feat/genomics-dashboard-integration",
+      "role": "Preserved application development history (PR22)"
+    },
+    {
+      "branch": "feat/genomics-vcf-foundation",
+      "role": "Preserved genomic evidence foundation (PR16)"
+    },
+    {
+      "branch": "audit/imaging-sprint-2026-11-22",
+      "role": "Active Agent1 source; snapshot imported without editing branch (PR21)"
+    },
+    {
+      "branch": "chore/python-uv-migration",
+      "role": "Reused transitively through Agent1 history; preserve PR10"
+    },
+    {
+      "branch": "experiment/3b-tiled-validation",
+      "role": "Historical reproducible protocol; retain"
+    },
+    {
+      "branch": "audit/task3d-colab-data-integrity",
+      "role": "Data amendment lineage; retain"
+    },
+    {
+      "branch": "experiment/4a-b4-weight-decay",
+      "role": "Historical controlled experiment; retain"
+    },
+    {
+      "branch": "fix/colab-clean-restart",
+      "role": "Earlier fix proposal; historical review reference, no branch deletion"
+    },
+    {
+      "branch": "fix/evaluation-protocol-2026-11-09",
+      "role": "Earlier fix proposal; review against later merged safeguards, no automatic closure"
+    },
+    {
+      "branch": "main",
+      "role": "Untouched; merge requires explicit approval"
+    }
+  ],
+  "source_files": [
+    {
+      "path": ".dockerignore",
+      "sha": "57a3a7e7be03616dae678ed5c22f9f8323ac4251",
+      "size": 87
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/task.md",
+      "sha": "c37377cbe09d8523a39edeab0c3e9fd122304c1c",
+      "size": 191
+    },
+    {
+      "path": ".github/pull_request_template.md",
+      "sha": "5cce4226965d10bbfdc44846339d6295eb55dd53",
+      "size": 209
+    },
+    {
+      "path": ".github/workflows/checks.yml",
+      "sha": "ba97bc7505509ef28205dbc8d475bad9372b64ee",
+      "size": 3090
+    },
+    {
+      "path": ".github/workflows/container.yml",
+      "sha": "0e3593964dd5857cc5fe394d7aa95af7aeba2f22",
+      "size": 753
+    },
+    {
+      "path": ".github/workflows/genomics-hts.yml",
+      "sha": "a98bafab60bb8e2578bd6f990b9734486f4af716",
+      "size": 1306
+    },
+    {
+      "path": ".gitignore",
+      "sha": "4385eaf0e64775b588fdd93199b63bec6affda8b",
+      "size": 298
+    },
+    {
+      "path": "AGENTS.md",
+      "sha": "bfd521275ef09356c424dc9cf52ad9f6a8778c3d",
+      "size": 1154
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha": "664c791bc620a21fa9e2c0f7372226d0ea30f1ea",
+      "size": 227
+    },
+    {
+      "path": "Dockerfile",
+      "sha": "4df326d7e100255c1af25fa4903d5315822be9fb",
+      "size": 977
+    },
+    {
+      "path": "PROJECT_STATE.md",
+      "sha": "1b2937f4e602af1d5213f46779a55d675ebd4a0b",
+      "size": 7704
+    },
+    {
+      "path": "README.md",
+      "sha": "2987ea2e0046378600494442e3693e32ac90c65b",
+      "size": 5168
+    },
+    {
+      "path": "combiner/README.md",
+      "sha": "408899c7165cd71ec0feb896fb7ca01be3e15959",
+      "size": 81
+    },
+    {
+      "path": "compose.yaml",
+      "sha": "18a78dd338bb6ee132bcbd85a54a9edc737da979",
+      "size": 315
+    },
+    {
+      "path": "dashboard/README.md",
+      "sha": "970fa9a720b0fe338ca82c20eed21dfe8f79b5b3",
+      "size": 12976
+    },
+    {
+      "path": "dashboard/__init__.py",
+      "sha": "543661fed995940596b7ec5feee790cda208bef6",
+      "size": 55
+    },
+    {
+      "path": "dashboard/app.py",
+      "sha": "f06e4a82f4ab420636f56d5acca68d6cb83aa8e8",
+      "size": 23395
+    },
+    {
+      "path": "dashboard/browser_smoke.py",
+      "sha": "176a9f8b0df2a8c37a900802044a7e37c3586472",
+      "size": 9338
+    },
+    {
+      "path": "dashboard/demo.py",
+      "sha": "67a21bee63fd485e1ce561789a666e0e59e05d19",
+      "size": 1657
+    },
+    {
+      "path": "dashboard/inference.py",
+      "sha": "721aa2d2c7370a641d4ae0b593729c78f3ba39e0",
+      "size": 2036
+    },
+    {
+      "path": "dashboard/integration.py",
+      "sha": "0f8ab3fbc5da5e545c6dab5250793ceaccfb77f9",
+      "size": 19896
+    },
+    {
+      "path": "dashboard/reporting.py",
+      "sha": "ba166896b798d2edb584dc5937dec95abbcc6d29",
+      "size": 4412
+    },
+    {
+      "path": "dashboard/requirements-test.txt",
+      "sha": "ed8a9d2a4e00302d261acee2f967a5a1f27c7014",
+      "size": 53
+    },
+    {
+      "path": "dashboard/requirements.txt",
+      "sha": "4833509f62045deede21fc06e5c7824c23dd5a3c",
+      "size": 107
+    },
+    {
+      "path": "dashboard/schemas/multimodal.v1.schema.json",
+      "sha": "18031ccd1c6a5d36e3f70038aa35b96dec4132c6",
+      "size": 21057
+    },
+    {
+      "path": "dashboard/static/app.js",
+      "sha": "5ff7c5e4353960606023fdec273fc18f19fbca99",
+      "size": 17686
+    },
+    {
+      "path": "dashboard/static/index.html",
+      "sha": "327d9a701eb2d4a1c859cd28f1c75d9653d91ef8",
+      "size": 12433
+    },
+    {
+      "path": "dashboard/static/style.css",
+      "sha": "34552230a2ab7f6f1790cc5f7cea42300506a6b1",
+      "size": 13175
+    },
+    {
+      "path": "dashboard/tests/test_api.py",
+      "sha": "cf913bf12219dd1983ccca6e72fbf3f5cd085936",
+      "size": 14197
+    },
+    {
+      "path": "dashboard/tests/test_final_integration.py",
+      "sha": "7861c2dc9dad8d5e5e80b5c15c9a21a4b7a1c2aa",
+      "size": 13214
+    },
+    {
+      "path": "docs/DELIVERABLES.md",
+      "sha": "a6a88c3779db8de2b001d0948d1edf229761c9a4",
+      "size": 3249
+    },
+    {
+      "path": "docs/DRIVE_GITHUB_AUDIT_2026-11-09.md",
+      "sha": "906ac9e651895004bdeb55212dca234763b932cc",
+      "size": 7468
+    },
+    {
+      "path": "docs/EXECUTION_STATE.md",
+      "sha": "256232e7aa375c1198247b442225a38b0a269208",
+      "size": 9102
+    },
+    {
+      "path": "docs/FINAL_APPLICATION_ACCEPTANCE_2026-11-28.json",
+      "sha": "9aac97a64f4bb41d82240ceaa103fad742d5b601",
+      "size": 735
+    },
+    {
+      "path": "docs/FINAL_APPLICATION_DELIVERY_2026-11-28.md",
+      "sha": "4be9743edccbe4de93b5e2594b4ae069d6f27dfd",
+      "size": 5694
+    },
+    {
+      "path": "docs/FINAL_INTEGRATION_ACCEPTANCE_2026-11-25.json",
+      "sha": "175a4bde454360e2746b4890f2acc060e9d6b493",
+      "size": 2039
+    },
+    {
+      "path": "docs/GENOMICS_DELIVERY_2026-11-24.md",
+      "sha": "71ed5747826d93c571309354eecd0c709e155141",
+      "size": 9357
+    },
+    {
+      "path": "docs/GENOMICS_EXECUTION_2026-11-22.md",
+      "sha": "84d27335bbe5700b691eb58868a4085e3df14d28",
+      "size": 8170
+    },
+    {
+      "path": "docs/GENOMICS_FINAL_ACCEPTANCE_2026-11-24.md",
+      "sha": "37dd283cc1e33b47d668465e287b078fc577f67b",
+      "size": 9780
+    },
+    {
+      "path": "docs/GENOMICS_FROZEN_HANDOFF_2026-11-25.md",
+      "sha": "394c2c35221f8f654750e7c439d1ccb424509623",
+      "size": 14878
+    },
+    {
+      "path": "docs/GENOMICS_PAIRED_SOURCE_AUDIT_2026-11-23.json",
+      "sha": "cdfe10a107047f15dbd55624984990f1dd99a311",
+      "size": 989
+    },
+    {
+      "path": "docs/GENOMICS_VALIDATION_2026-11-23.md",
+      "sha": "b7373481bfe0ee3bb7ea5ef3d0dd2ec4afabd41a",
+      "size": 16254
+    },
+    {
+      "path": "docs/GENOMICS_VCF_METHODOLOGY_2026-11-22.md",
+      "sha": "78bf7e3b38877ec965bf13f8d9f97fb277061149",
+      "size": 7720
+    },
+    {
+      "path": "docs/GIAB_VALIDATION_2026-11-24.json",
+      "sha": "425011cedeeb38127595cc0e5c3ac75039162d78",
+      "size": 2111
+    },
+    {
+      "path": "docs/INTEGRATION_CONTRACT_V1.md",
+      "sha": "c101682f91acbb89305012bd3a1ea7e6aa1ea864",
+      "size": 4661
+    },
+    {
+      "path": "docs/INTEGRATION_EXECUTION_2026-11-22.md",
+      "sha": "87e1286cc3529fc5c4b488d6466fa481c949fe08",
+      "size": 3653
+    },
+    {
+      "path": "docs/M3_COMPARATIVE_RESEARCH.md",
+      "sha": "79e29cf8fdf63b4161b3ed3f9487923b45a47233",
+      "size": 8502
+    },
+    {
+      "path": "docs/M3_RESULTS_AND_EVIDENCE.md",
+      "sha": "884a595390ecdfee3c51cce86340483ed7c0d7fc",
+      "size": 6507
+    },
+    {
+      "path": "docs/MILESTONE1_RESEARCH_SUMMARY.md",
+      "sha": "a7581f208de81d25b08a11381bc8c6eb10b32f1c",
+      "size": 1495
+    },
+    {
+      "path": "docs/README.md",
+      "sha": "4595e3444e87e5fe63ba23fe02f594bb72133e8e",
+      "size": 8519
+    },
+    {
+      "path": "docs/REFERENCE_ACCEPTANCE_2026-11-24.json",
+      "sha": "061d01d02fb247707e4c71ef665c5ccbe7e970a7",
+      "size": 972
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "sha": "45ef1c457bc064c47461a206d170dc848a41463d",
+      "size": 3205
+    },
+    {
+      "path": "docs/SEQC2_ACCEPTANCE_2026-11-24.json",
+      "sha": "69509d73b676baa386873a9e71303825b28e2ba9",
+      "size": 1254
+    },
+    {
+      "path": "docs/THURSDAY_VCF_HANDOFF_2026-11-26.md",
+      "sha": "a730808c1561dc3a93a0d9aee56ef6e79f2b39cf",
+      "size": 16156
+    },
+    {
+      "path": "docs/VCF_ACCESS_AUDIT_2026-11-24.json",
+      "sha": "1de3ebf5a4d60f6aff35b06db18d0e77f861565b",
+      "size": 1259
+    },
+    {
+      "path": "docs/VCF_DATASET_INVENTORY_2026-11-24.json",
+      "sha": "5d6ee65e132140e34ee54a92e5cb51eaa0b27930",
+      "size": 5784
+    },
+    {
+      "path": "docs/VERIFICATION.md",
+      "sha": "330f440a3182f91a08a1239b2cf979387aeca30a",
+      "size": 4448
+    },
+    {
+      "path": "docs/WORKFLOW.md",
+      "sha": "62ba8170447d7337531c1f297d46a800dcc024d3",
+      "size": 1265
+    },
+    {
+      "path": "docs/sprint-01/research_report.docx",
+      "sha": "a18d1927d7fcaa8285c99be08d67a1569077e674",
+      "size": 23887
+    },
+    {
+      "path": "docs/sprint-01/sprint_report.pdf",
+      "sha": "58a965d4975251c5cb81293eb6efb981db9bb59e",
+      "size": 86014
+    },
+    {
+      "path": "experiments/README.md",
+      "sha": "fad0f408e85c5acff8114173b21e34aa8d20ceb0",
+      "size": 1844
+    },
+    {
+      "path": "experiments/RUN_TEMPLATE.md",
+      "sha": "2f9ebba8019f6c73ea5c40436e93565c1890c180",
+      "size": 371
+    },
+    {
+      "path": "experiments/runs.csv",
+      "sha": "ab036a118eced684be9597d5af0827a495dc1e03",
+      "size": 2935
+    },
+    {
+      "path": "genomics/README.md",
+      "sha": "bb0052b946fe16f08ec8a0c47ef941ccfd48a514",
+      "size": 7266
+    },
+    {
+      "path": "genomics/__init__.py",
+      "sha": "ac60cb8a9ca24db2e14456fd5cc08e2af4c3c108",
+      "size": 54
+    },
+    {
+      "path": "genomics/acquire_public_demo.py",
+      "sha": "ff4d402cb9dd75838a612661711fb162b6ae9ea7",
+      "size": 7183
+    },
+    {
+      "path": "genomics/audit_paired_sources.py",
+      "sha": "5539c536605f6936c491109742ca1a74bfbd1e0c",
+      "size": 4742
+    },
+    {
+      "path": "genomics/final_acceptance.py",
+      "sha": "50cb26ac1042119ab0080b79c11c694f7a2e45e6",
+      "size": 2271
+    },
+    {
+      "path": "genomics/hts_tests/test_prepare.py",
+      "sha": "508d19ba7993723ab5d27c192864897d9e70c2fd",
+      "size": 6773
+    },
+    {
+      "path": "genomics/integration.py",
+      "sha": "0f415983264fd4395fbea68c0651f0ab0c36044e",
+      "size": 2550
+    },
+    {
+      "path": "genomics/io_utils.py",
+      "sha": "427ea8ec9726e494d8a2553f8119728b005cc499",
+      "size": 1090
+    },
+    {
+      "path": "genomics/maf_reader.py",
+      "sha": "4ca6064efadfbd3b68ceb18eb4c8fb5561953d97",
+      "size": 4776
+    },
+    {
+      "path": "genomics/pipeline.py",
+      "sha": "1b0510496cd482d7f89a936b7ca4e041f678e33d",
+      "size": 18531
+    },
+    {
+      "path": "genomics/prepare_sample_vcf.py",
+      "sha": "d0c60c553bb666d09ca9d7bca355d7223c50489d",
+      "size": 6302
+    },
+    {
+      "path": "genomics/report_builder.py",
+      "sha": "129d1c5920a09797cee2417700cdaf4e01f76982",
+      "size": 9744
+    },
+    {
+      "path": "genomics/runtime/pyproject.toml",
+      "sha": "8c7f0830521bb5060569bd508dcf85315f19be2a",
+      "size": 138
+    },
+    {
+      "path": "genomics/runtime/uv.lock",
+      "sha": "80bffeaf021c56b2de84c52fd0ad46a78214cf72",
+      "size": 41283
+    },
+    {
+      "path": "genomics/schemas/genomics.v1.schema.json",
+      "sha": "cac31e621e78c2b99f5c6ba663ec12e02141b6f5",
+      "size": 8254
+    },
+    {
+      "path": "genomics/schemas/integration.v1.schema.json",
+      "sha": "049540c9a2227e53982bf5feb9327ece3aa89379",
+      "size": 10930
+    },
+    {
+      "path": "genomics/schemas/preprocessing.v1.schema.json",
+      "sha": "46246b719a1d21da569cc84fd60aaf1f294a3f1a",
+      "size": 13447
+    },
+    {
+      "path": "genomics/seqc2_policy.py",
+      "sha": "1bb964967680159ff451a518f6d477d306123ce8",
+      "size": 3034
+    },
+    {
+      "path": "genomics/sources/giab_manifest.json",
+      "sha": "3634e9ebbe3348cbfa7ca61e22c554483d6204ec",
+      "size": 873
+    },
+    {
+      "path": "genomics/sources/public_demo_manifest.json",
+      "sha": "675c7dc68954dda29d1de561678999945b71d0a9",
+      "size": 8842
+    },
+    {
+      "path": "genomics/sources/reference_prefix_manifest.json",
+      "sha": "01383e6a873231a23050f035790ee550fb84bcf9",
+      "size": 406
+    },
+    {
+      "path": "genomics/sources/seqc2_manifest.json",
+      "sha": "5d19f740652a091d2c7d6eb89af003d2945693dd",
+      "size": 1023
+    },
+    {
+      "path": "genomics/tests/test_maf_reader.py",
+      "sha": "d509a42caa302843bbb19b8b77896a445d847e6d",
+      "size": 2020
+    },
+    {
+      "path": "genomics/tests/test_pipeline.py",
+      "sha": "c358d0c943243d0689fb4d11739fd069dbdc6f88",
+      "size": 8880
+    },
+    {
+      "path": "genomics/tests/test_public_examples.py",
+      "sha": "d641fd7659768311d458fe751b5b57dad76efa32",
+      "size": 6199
+    },
+    {
+      "path": "genomics/tests/test_report_builder.py",
+      "sha": "2af9ec98adcbfb9ca45102fcbc05cd2b01a251f6",
+      "size": 3170
+    },
+    {
+      "path": "genomics/tests/test_sample_calls.py",
+      "sha": "c252e07d9a75dd8148de1d99f08e900485bd6117",
+      "size": 5950
+    },
+    {
+      "path": "genomics/tests/test_vcf_reader.py",
+      "sha": "f29226655ae520accc779bd6ab5e257c95131b25",
+      "size": 1769
+    },
+    {
+      "path": "genomics/vcf_reader.py",
+      "sha": "666913e99ee336af56aa23ae94b8cae195f1acfd",
+      "size": 11644
+    },
+    {
+      "path": "genomics/verify_giab.py",
+      "sha": "9e86b9b6a0d90720600d6f005aa43073a96ebf66",
+      "size": 2607
+    },
+    {
+      "path": "genomics/verify_reference_prefix.py",
+      "sha": "e689c067b3a6554b673b9ff2798fbc46676aec1c",
+      "size": 3158
+    },
+    {
+      "path": "genomics/verify_seqc2.py",
+      "sha": "5b5cdc7eb3b6aa1c27192b02b67d57b35ac8c829",
+      "size": 1315
+    },
+    {
+      "path": "notebooks/Ankh_Vision_Workflow.ipynb",
+      "sha": "c4aa037c2566fd387fb0f4dc7326580fcc6e636a",
+      "size": 16647
+    },
+    {
+      "path": "results/README.md",
+      "sha": "d1ca9228ef89828e9cc3ab87e55bfa8270a3c758",
+      "size": 498
+    },
+    {
+      "path": "vision/README.md",
+      "sha": "69a0eeba91814bb734882e1465c00e558b64de41",
+      "size": 5528
+    },
+    {
+      "path": "vision/baseline.py",
+      "sha": "1d44799a8ffb968f06683b418aafa8ed8a83bd40",
+      "size": 3947
+    },
+    {
+      "path": "vision/cls_utils.py",
+      "sha": "c9db4501d6d9fea39e8a559c15923d785dee9f85",
+      "size": 1677
+    },
+    {
+      "path": "vision/common.py",
+      "sha": "afdd9b1f3b86d6c97e7996a1d9750dc7fb61b78c",
+      "size": 2180
+    },
+    {
+      "path": "vision/evaluate_validation_baseline.py",
+      "sha": "1d77a43c39d57e2f12c362de1b6c948847040211",
+      "size": 9551
+    },
+    {
+      "path": "vision/imaging_qa.py",
+      "sha": "98949ee721e10dde74ee1d6ff782b3e122e5725c",
+      "size": 9702
+    },
+    {
+      "path": "vision/losses.py",
+      "sha": "3c233758da2e5630d385f18c260b67ca0e68875f",
+      "size": 1219
+    },
+    {
+      "path": "vision/pipeline.py",
+      "sha": "46280cfeecce9d0d953a4e74dc57f17a32ef55d2",
+      "size": 5799
+    },
+    {
+      "path": "vision/prepare_data.py",
+      "sha": "6969d644987233ebdad0ecfcf9e4276d215cbb26",
+      "size": 11930
+    },
+    {
+      "path": "vision/requirements.txt",
+      "sha": "3f8fe1357c5ba48c1ed7683ac6841ea1a47d70d1",
+      "size": 202
+    },
+    {
+      "path": "vision/tests/conftest.py",
+      "sha": "3b04f0a99af2c8d800918c2e151eecb8f7e4af17",
+      "size": 97
+    },
+    {
+      "path": "vision/tests/test_focal_loss.py",
+      "sha": "90a7bda8c87d3c76ce7d43ddb51d8728f41e0588",
+      "size": 651
+    },
+    {
+      "path": "vision/tests/test_pipeline.py",
+      "sha": "722f1531f8731166da64e37110ccba3a7e60d94d",
+      "size": 1698
+    },
+    {
+      "path": "vision/tests/test_prepare_data.py",
+      "sha": "d1fe51cf1de44e217dbc351bbb24b7d40b99d814",
+      "size": 4298
+    },
+    {
+      "path": "vision/tests/test_splits.py",
+      "sha": "83fbbdb491c25acf02fa411620d33612209f0139",
+      "size": 1643
+    },
+    {
+      "path": "vision/tests/test_training_resume.py",
+      "sha": "b6ad043e9d5e2ded4d13e3c32abda4bd1c236f84",
+      "size": 3276
+    },
+    {
+      "path": "vision/train_classifier.py",
+      "sha": "edc83dae6f35ac23737ad727e1ac7f695a807ad2",
+      "size": 10479
+    },
+    {
+      "path": "vision/train_detector.py",
+      "sha": "28b80ec90810a958f2b534ca9be2609858cd127a",
+      "size": 3288
+    },
+    {
+      "path": ".python-version",
+      "sha": "2c0733315e415bfb5e5b353f9996ecd964d395b2",
+      "size": 5
+    },
+    {
+      "path": "configs/experiments/3b_tiled_validation_v1.toml",
+      "sha": "6163dc9f11ffc4955e53f4af728045c2e9dfcaa8",
+      "size": 445
+    },
+    {
+      "path": "configs/experiments/3d_corrected_validation_v2.toml",
+      "sha": "7c28e6fc41acfd9b0487a33773d5c621c1f38e5c",
+      "size": 611
+    },
+    {
+      "path": "configs/experiments/4a_b4_weight_decay_v1.toml",
+      "sha": "2f19f5df3348c69d8e6b3c9939ade7a91e19386d",
+      "size": 572
+    },
+    {
+      "path": "configs/inference.toml",
+      "sha": "0df5d5500a4fd125c6cb341fe9fc0f9872414eee",
+      "size": 258
+    },
+    {
+      "path": "configs/prepare-inspect.toml",
+      "sha": "7f5f48e8617c106ea92a2738f757b48a75e547ab",
+      "size": 130
+    },
+    {
+      "path": "configs/validation.toml",
+      "sha": "290099a53caa8057049235820fc223f606d1a1d0",
+      "size": 224
+    },
+    {
+      "path": "docs/FRIDAY_IMAGING_HANDOFF_2026_11_27.md",
+      "sha": "82043aedfa9285475112409d52a9e795cd812e7b",
+      "size": 11712
+    },
+    {
+      "path": "docs/PYTHON_UV_GUIDE.md",
+      "sha": "7ef1281c8da38ea9f5acf277da1753cfb53996ac",
+      "size": 12107
+    },
+    {
+      "path": "docs/TASK3A_DIAGNOSIS_AND_3B_PROTOCOL.md",
+      "sha": "0edc891f0a8e72e270aef1b8c6125cfa9cd9536b",
+      "size": 18881
+    },
+    {
+      "path": "docs/TASK3D_COHORT_AMENDMENT_V2.md",
+      "sha": "14eda90caa93c88d7724eee2268c54b392640623",
+      "size": 9037
+    },
+    {
+      "path": "docs/TASK3_LEARNING_HANDOFF.md",
+      "sha": "3701294bc520ffa55483af216fd35827db990a3e",
+      "size": 12420
+    },
+    {
+      "path": "docs/THURSDAY_IMAGING_HANDOFF_2026_11_26.md",
+      "sha": "d91baeed3b76d0d8bcccc90dc07c94b5cf344c94",
+      "size": 12497
+    },
+    {
+      "path": "experiments/DUAL_ENDPOINT_PREREG_2026_11_25.md",
+      "sha": "57c4d5283ef2f3ebfb7c5f6da30d3ab67d5f4ae4",
+      "size": 7956
+    },
+    {
+      "path": "experiments/FINAL_IMAGING_OPTIMIZATION_2026_11_28.md",
+      "sha": "62af880f09c5c8d817380e5f77db0adcce4737b7",
+      "size": 7044
+    },
+    {
+      "path": "experiments/IMAGING_RECOVERY_2026_11_23.md",
+      "sha": "c7c6f20f9689aac81c1b1b8a03add3f24f5f6468",
+      "size": 10396
+    },
+    {
+      "path": "experiments/IMAGING_SELECTION_COMPLETED_2026_11_23.md",
+      "sha": "0c3cd48f786bd3bea8b37d5f67720f656bdf473a",
+      "size": 8576
+    },
+    {
+      "path": "experiments/IMAGING_SPRINT_2026_11_22.md",
+      "sha": "1002876a6577f51ebaa42be192fe4bc1267a3ccc",
+      "size": 5206
+    },
+    {
+      "path": "experiments/LAST_ENSEMBLE_PREREG_2026_11_24.md",
+      "sha": "52998ad5f23511ded50168b6544ce7997b6d5aec",
+      "size": 2757
+    },
+    {
+      "path": "experiments/LAST_IMAGING_SPRINT_2026_11_24.md",
+      "sha": "2103c0e121d4c55f40e5f6704a559e8f87add977",
+      "size": 8378
+    },
+    {
+      "path": "experiments/PYTHON_UV_MIGRATION.md",
+      "sha": "02ed60f24f1e4302ad2ee3959bfe58574c1f395b",
+      "size": 4989
+    },
+    {
+      "path": "experiments/RESNET_CONTRAST_PREREG_2026_11_24.md",
+      "sha": "3e5a6b342eb25e16ece8d6d5d1e73a9475f6ed44",
+      "size": 5027
+    },
+    {
+      "path": "experiments/RESNET_MODEL_DELIVERY_2026_11_24.md",
+      "sha": "aa36c6ba4d0314ef691846803369c0aa5beef70b",
+      "size": 9798
+    },
+    {
+      "path": "experiments/TASK3D_EXECUTION.md",
+      "sha": "03df1d9523b1a211ad59828b3ecebd57607be449",
+      "size": 7344
+    },
+    {
+      "path": "experiments/TASK3_VERIFICATION.md",
+      "sha": "5c9cfeb97a1d8aa9565d0c5e5482ce4e2de61749",
+      "size": 3819
+    },
+    {
+      "path": "experiments/TASK4A_B4_WEIGHT_DECAY.md",
+      "sha": "317895bce9582bdc8bbdede2797a51a1a2b32fb5",
+      "size": 14568
+    },
+    {
+      "path": "experiments/imaging_recovery_2026_11_23.json",
+      "sha": "da414608508eb454bd6666d65353a227191dc53f",
+      "size": 11985
+    },
+    {
+      "path": "experiments/imaging_sprint_2026_11_22.json",
+      "sha": "e895161559a6d55c9d3c5a464c6d2da1a4da2202",
+      "size": 4356
+    },
+    {
+      "path": "experiments/results/b4_weighted_bce_independent_audit_2026_11_25.json",
+      "sha": "51dc6ec8754a10cd82124adc65123d0ff9d018e9",
+      "size": 7191
+    },
+    {
+      "path": "experiments/results/final_cached_postprocess_2026_11_28.json",
+      "sha": "d2eac1d0eef0b3a7b75320afced40e828b08bd99",
+      "size": 2733
+    },
+    {
+      "path": "experiments/results/final_feature_audit_2026_11_28.json",
+      "sha": "99a204719c1e1742112f82580707bb03f48455df",
+      "size": 1212
+    },
+    {
+      "path": "experiments/results/final_imaging_freeze_2026_11_28.json",
+      "sha": "56c486e0d5dce3a516febac26e0df24b45992734",
+      "size": 906
+    },
+    {
+      "path": "experiments/results/final_knn_selection_2026_11_28.json",
+      "sha": "3e31259250dfd985334f941e817133595f24fee1",
+      "size": 1231
+    },
+    {
+      "path": "experiments/results/imaging_model_freeze_2026_11_24.json",
+      "sha": "83925b8273f90ba4e243b4a9af04e4c5f26f7814",
+      "size": 5407
+    },
+    {
+      "path": "experiments/results/last_ensemble_audit_2026_11_24.json",
+      "sha": "8a6963dbcc31f739ea093da0976e01f629da0d40",
+      "size": 15683
+    },
+    {
+      "path": "experiments/results/resnet_contrast_comparison_2026_11_24.json",
+      "sha": "fcf0d2b73cf5b5a7594a849e0caf61550c86636d",
+      "size": 3714
+    },
+    {
+      "path": "experiments/results/resnet_contrast_uncertainty_2026_11_24.json",
+      "sha": "3236352621adb7393a5ef2e132b7e7e5705a20ab",
+      "size": 4985
+    },
+    {
+      "path": "experiments/results/resnet_fresh_reproduction_2026_11_24.json",
+      "sha": "5d617bf0ac4fd8b59447c7d3d10f1ae61a0acf73",
+      "size": 373
+    },
+    {
+      "path": "experiments/results/resnet_saved_replay_2026_11_24.json",
+      "sha": "172824d7c02df53072768706f36d493aa802ad32",
+      "size": 1879
+    },
+    {
+      "path": "experiments/task3a_evidence.json",
+      "sha": "d9824c18c5b9fdfe983d13105f8ce11173dae166",
+      "size": 1280
+    },
+    {
+      "path": "experiments/task3d_amendment_evidence.json",
+      "sha": "aa71b9fcef72af5aa6c5c932ad6f125eb092f449",
+      "size": 3207
+    },
+    {
+      "path": "experiments/task3d_execution_evidence.json",
+      "sha": "b4f4179cb5812bc432f0feca6ec9279361899b1f",
+      "size": 3507
+    },
+    {
+      "path": "experiments/task4a_preparation.json",
+      "sha": "7585b9c86d9100dda3f999936bbe52d8d1a19e1c",
+      "size": 2434
+    },
+    {
+      "path": "pyproject.toml",
+      "sha": "13bb5ed479e2adca19c9acf291fb2f3b10c4bd1a",
+      "size": 1810
+    },
+    {
+      "path": "scripts/b4_bce_scoped.py",
+      "sha": "870cee8e97f8b94ffb3e6fbe9048bd8068b6df51",
+      "size": 5233
+    },
+    {
+      "path": "scripts/detector1536_scoped.py",
+      "sha": "b550f854ffc5bed478519f33e423fd9c68cbf02d",
+      "size": 9624
+    },
+    {
+      "path": "scripts/final_feature_audit.py",
+      "sha": "e889ffbd4a4f30a21550cb9880ae9e6ce36d8c9a",
+      "size": 3496
+    },
+    {
+      "path": "scripts/fixed_ensemble_last_sprint.py",
+      "sha": "5c142dba169c163943df9d962ad83bce209e0875",
+      "size": 12094
+    },
+    {
+      "path": "scripts/imaging_sprint_colab.py",
+      "sha": "0bf13c760962140c5a7958830705e63e0dbc052e",
+      "size": 6454
+    },
+    {
+      "path": "scripts/independent_crop_audit.py",
+      "sha": "5b1bcd1d6314234104ade47e4ee87138541e62e9",
+      "size": 3315
+    },
+    {
+      "path": "scripts/resnet_contrast_trial.py",
+      "sha": "b10ee0fafbb232092de3f00ccdda68817d2b0d76",
+      "size": 14741
+    },
+    {
+      "path": "scripts/resnet_paired_uncertainty.py",
+      "sha": "5ae165e37f5786347376f0dc559d71243f377ee5",
+      "size": 2910
+    },
+    {
+      "path": "uv.lock",
+      "sha": "e7bcc868f77ae2dc71f1fe3ca61b5470ecc59317",
+      "size": 195990
+    },
+    {
+      "path": "vision/__init__.py",
+      "sha": "4a990d4e5d3b52f360a2fbf1a9286cd1258059f8",
+      "size": 38
+    },
+    {
+      "path": "vision/cached_postprocess.py",
+      "sha": "12fa6f2433e41007beccbf7cfce3134fa2e240ca",
+      "size": 7220
+    },
+    {
+      "path": "vision/classifier_data.py",
+      "sha": "74825bca55d24979a88d6e9737deb0cb98416e30",
+      "size": 7361
+    },
+    {
+      "path": "vision/classifier_experiment.py",
+      "sha": "981c3066cbe1bdc7b1d1efd950d7f25d13760e41",
+      "size": 12943
+    },
+    {
+      "path": "vision/cohort_amendment.py",
+      "sha": "0199017d1789b7ed89a8be709d535bcd1c24bc49",
+      "size": 7989
+    },
+    {
+      "path": "vision/config.py",
+      "sha": "53b096b928b9af51af52535598460510c3cfd675",
+      "size": 1820
+    },
+    {
+      "path": "vision/evaluate.py",
+      "sha": "1a486d6e730052d40b901e1efe0b795b99823656",
+      "size": 3103
+    },
+    {
+      "path": "vision/experiment_metrics.py",
+      "sha": "b89541320cbf39ee16ceeae38d7425df36376bf9",
+      "size": 8251
+    },
+    {
+      "path": "vision/feature_knn.py",
+      "sha": "e1a4ec07a49129a19dc0767311cdac07f98fb1f9",
+      "size": 9951
+    },
+    {
+      "path": "vision/knn_inference.py",
+      "sha": "edca238e048230df4ec548062424eef1d24fe3d6",
+      "size": 1561
+    },
+    {
+      "path": "vision/supervised_segmentation.py",
+      "sha": "2e7fca32cb4769fa4ca4df7ecdd1c8d5356da62a",
+      "size": 5617
+    },
+    {
+      "path": "vision/tests/test_classifier_experiment.py",
+      "sha": "3c0b12b67152073d99e6fc22e714d0deff62fa72",
+      "size": 8886
+    },
+    {
+      "path": "vision/tests/test_cohort_amendment.py",
+      "sha": "5ab3d3390870347a1c78614d0263b906c0258fc8",
+      "size": 4234
+    },
+    {
+      "path": "vision/tests/test_execution.py",
+      "sha": "99fd756caf5d1275dc8cd5712853950f98389b10",
+      "size": 3684
+    },
+    {
+      "path": "vision/tests/test_feature_knn.py",
+      "sha": "cee02aed34c428d5838a311865f76586f84648ed",
+      "size": 1856
+    },
+    {
+      "path": "vision/tests/test_supervised_segmentation.py",
+      "sha": "b79ef837bf37319917fca059423eb5f96f7787b0",
+      "size": 680
+    },
+    {
+      "path": "vision/tests/test_tiled_experiment.py",
+      "sha": "17dba5213f692c8c6c5bbce48c8290fe7daac7a1",
+      "size": 7819
+    },
+    {
+      "path": "vision/tiled_experiment.py",
+      "sha": "d118a1779a47448eeea2b7c448751a513df76561",
+      "size": 14964
+    },
+    {
+      "path": "vision/tiling.py",
+      "sha": "6f9df3ceb42240a6088135a9587d2f3a2c038652",
+      "size": 3380
+    }
+  ]
+}

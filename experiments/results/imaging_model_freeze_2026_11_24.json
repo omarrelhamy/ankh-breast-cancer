@@ -1,0 +1,144 @@
+{
+  "date": "2026-11-24",
+  "status": "final_development_selection",
+  "target_080_achieved": false,
+  "holdout_rerun": false,
+  "crop_reference": {
+    "architecture": "ResNet-50",
+    "endpoint": "annotated lesion crop; research reference",
+    "path": "classifier/resnet50_comparison_v1/best.pt",
+    "sha256": "43c0be1f74435f1d0db016b65db102d491e7500feaf7156cfae67caa56fa1fc7",
+    "threshold": 0.48,
+    "metrics": {
+      "n": 405,
+      "threshold": 0.48,
+      "f1": 0.7547169811320755,
+      "accuracy": 0.7753086419753087,
+      "auc": 0.85729662077597,
+      "precision": 0.6965174129353234,
+      "recall": 0.8235294117647058,
+      "confusion_TN_FP_FN_TP": [
+        174,
+        61,
+        30,
+        140
+      ]
+    },
+    "best_epoch": 13,
+    "stopped_epoch": 18,
+    "training_selection": "historical threshold grid .05:.01:.95; validation-selected epoch",
+    "inference_source": "scripts/resnet_contrast_trial.py Model(False), transform(False); float32 eval sigmoid; class order benign,malignant; 380 square pad/bilinear resize/ImageNet normalization; prepared CLAHE crop, no second CLAHE",
+    "fresh_probability_max_error": 4.76837158203125e-7
+  },
+  "pipeline": {
+    "architecture": "original YOLOv8s + original EfficientNet-B4",
+    "endpoint": "corrected 348-mammogram development cohort,405 lesions,183patients",
+    "threshold": 0.36,
+    "metrics": {
+      "f1": 0.645933014354067,
+      "auc": 0.711502659574468,
+      "accuracy": 0.574712643678161
+    },
+    "detector": {
+      "path": "detector/yolov8s_baseline_v1/weights/best.pt",
+      "sha256": "108b5c818b4d211739309ed3ad386861dabe419cf1eb3216e8ae2b8cbb9e7ec5"
+    },
+    "classifier": {
+      "path": "classifier/efficientnet_b4_baseline_v1/best.pt",
+      "sha256": "7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa",
+      "crop_threshold": 0.44
+    },
+    "source": "2e0cca40d80511967f34c1a006ce07aa398cb3e5",
+    "contract": "IMAGING_RECOVERY_2026_11_23.md exact inference contract; measured corrected settings; no tiling; no pipeline rerun this turn"
+  },
+  "candidate": {
+    "architecture": "ResNet-50 without ColorJitter",
+    "decision": "rejected",
+    "path": "classifier/resnet50_contrast_v1_20261124/best.pt",
+    "sha256": "8ed787337104e89f607b761d823b9018d2297f46253906d5b34dc82657906d49",
+    "last_sha256": "87a9c2fc67f1958996e6087529a97c733fcef44874dfc2b537a7cf60607d957c",
+    "best_epoch": 7,
+    "stopped_epoch": 12,
+    "metrics": {
+      "n": 405,
+      "threshold": 0.48,
+      "f1": 0.7303370786516854,
+      "accuracy": 0.762962962962963,
+      "auc": 0.8484605757196496,
+      "precision": 0.6989247311827957,
+      "recall": 0.7647058823529411,
+      "confusion_TN_FP_FN_TP": [
+        179,
+        56,
+        40,
+        130
+      ]
+    },
+    "gates": {
+      "f1_at_least_080": false,
+      "paired_f1_lower_bound_positive": false,
+      "auc_drop_at_most_001": true,
+      "recall_drop_at_most_002": false,
+      "subgroup_f1_drop_at_most_002": false
+    },
+    "paired_f1_delta_95": [
+      -0.0727137136613234,
+      0.02168586231392947
+    ],
+    "protocol_commit": "8fc79d8cae9ed5a4b91571b7ad2b26e42e6b0a39",
+    "protocol": "experiments/RESNET_CONTRAST_PREREG_2026_11_24.md",
+    "contract": {
+      "protocol_sha256": "60989f034f5ee21dc2173f1c0b20132b5959c2f505bbbf5ecd9d5caf18034f39",
+      "source_sha256": "3a3c67c48acea014a63b93c669ca5f2c125d77723b8b8ed03fd00ced7ebfbbe3",
+      "identity_sha256": "445e713a7d70ffd8584405bb21e306aa1fe7a462cc46a33042e5cf89ec47e432",
+      "archive_sha256": "d31a66f8bb5b52cd3c2025093d409c062fdd2f1abb54006737db8d17f3b2edb6",
+      "reference_sha256": "43c0be1f74435f1d0db016b65db102d491e7500feaf7156cfae67caa56fa1fc7",
+      "threshold": 0.48,
+      "epochs": 20,
+      "patience": 5,
+      "seed": 42,
+      "torch": "2.14.1+cu130"
+    }
+  },
+  "cohort": {
+    "train_crops": 2375,
+    "train_patients": 1034,
+    "val_crops": 405,
+    "val_patients": 183,
+    "benign_val": 235,
+    "malignant_val": 170,
+    "patient_overlap": 0,
+    "identity_sha256": "445e713a7d70ffd8584405bb21e306aa1fe7a462cc46a33042e5cf89ec47e432",
+    "archive_sha256": "d31a66f8bb5b52cd3c2025093d409c062fdd2f1abb54006737db8d17f3b2edb6",
+    "original_manifest_sha256": "c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925",
+    "corrected_manifest_sha256": "5f641d2cd7a73d25d15ab4aedd30653685fbc9db7cf12a5c9489723937b3fded"
+  },
+  "environment": {
+    "python": "3.11.17",
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "packages": {
+      "numpy": "2.4.6",
+      "scikit-learn": "1.9.1",
+      "pillow": "13.0.0"
+    }
+  },
+  "limitations": [
+    "Development selection bias remains; bootstrap does not remove it",
+    "One seed; historical grid selection differs from new fixed-threshold selection; no causal augmentation-only claim",
+    "Crop probabilities do not establish localization performance or calibrated clinical risk",
+    "Prior raw-geometry/decoded-pixel audit anchored by identity hash; this run reverified saved crop bytes, not all raw development pixels",
+    "No new independent hidden or external validation"
+  ],
+  "validation": {
+    "repository_tests": 42,
+    "seconds": 117.27,
+    "synthetic_comparator_checks": [
+      "self-pair zero interval",
+      "perfect candidate all gates pass",
+      "inverted candidate all gates fail"
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "baseline_b4": {
+    "f1": 0.726790450928382,
+    "precision": 0.6618357487922706,
+    "recall": 0.8058823529411765,
+    "auc": 0.8350187734668335
+  },
+  "knn": {
+    "f1": 0.6772151898734177,
+    "precision": 0.7328767123287672,
+    "recall": 0.6294117647058823,
+    "auc": 0.8215769712140175
+  },
+  "paired_patient_f1_delta_95": [
+    -0.10694957534610496,
+    0.0005864173929297567
+  ],
+  "patient_bootstrap_replicates": 1000,
+  "patient_bootstrap_seed": 42,
+  "baseline_head_replay_max_probability_error": 6.377696990966797e-06,
+  "knn_serialization_replay_max_probability_error": 0.0,
+  "encoder_frozen": true,
+  "cnn_retraining": false,
+  "holdout_evaluation": false,
+  "checkpoint_sha256": "7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa",
+  "embeddings_sha256": "e65c9daee8f290fc962f09e691be78ee61550bad9b0cc1f7cbe74d46d98825e9",
+  "selection_sha256": "40ddbd3950670d47d5c57c6abfab67d4350b4011719fecb8e9987c7c9367078c",
+  "artifact_sha256": "d2c8263ed570782c43063b2e8987d0e767666b4b46709827782339395f485e9c",
+  "target_089_met": false,
+  "candidate_improvement_established": false,
+  "full_pipeline_selection": "retain_original_YOLO1024_B4; KNN predicted-crop pipeline unmeasured"
+}

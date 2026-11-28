@@ -195,13 +195,14 @@ function render() {
       ? "Illustrative probability · Not a model result"
       : "Maximum detected-lesion model probability";
   $("image-warning").textContent =
-    image?.warning ||
+    (image?.provenance?.input_kind === "synthetic_fixture" ? "Synthetic input / real model inference. Not a patient mammogram." : null) || image?.warning ||
     "Model output is not a clinical diagnosis. No patient linkage is established.";
   dl(
     "image-source",
     image
       ? [
           ["Model", image.model],
+          ["Input kind", image.provenance.input_kind],
           ["Model version", image.provenance.model_version],
           ["Output source", image.provenance.source_accession],
           ["Checkpoint SHA256", image.provenance.checkpoint_sha256],
@@ -502,6 +503,7 @@ $('simultaneous-form').addEventListener('submit', event => {
     if (p.size > 100000) throw Error('Provenance JSON exceeds 100 KB');
     const form = new FormData();
     form.append('mammogram', $('joint-image').files[0]);
+    form.append('input_kind', $('joint-synthetic').checked ? 'synthetic_fixture' : 'research_image');
     form.append('file', $('joint-genomic').files[0]);
     form.append('provenance', await p.text());
     form.append('file_format', $('joint-format').value);

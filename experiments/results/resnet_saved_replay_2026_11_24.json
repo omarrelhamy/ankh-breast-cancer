@@ -1,0 +1,75 @@
+{
+  "scope": "archived probability replay only; no fresh inference",
+  "reference_groups": {
+    "all": {
+      "n": 405,
+      "threshold": 0.48,
+      "f1": 0.7547169811320755,
+      "accuracy": 0.7753086419753087,
+      "auc": 0.85729662077597,
+      "precision": 0.6965174129353234,
+      "recall": 0.8235294117647058,
+      "confusion_TN_FP_FN_TP": [
+        174,
+        61,
+        30,
+        140
+      ]
+    },
+    "mass": {
+      "n": 208,
+      "threshold": 0.48,
+      "f1": 0.7549019607843137,
+      "accuracy": 0.7596153846153846,
+      "auc": 0.8510119940029985,
+      "precision": 0.6875,
+      "recall": 0.8369565217391305,
+      "confusion_TN_FP_FN_TP": [
+        81,
+        35,
+        15,
+        77
+      ]
+    },
+    "calc": {
+      "n": 197,
+      "threshold": 0.48,
+      "f1": 0.7544910179640718,
+      "accuracy": 0.7918781725888325,
+      "auc": 0.8617754794225382,
+      "precision": 0.7078651685393258,
+      "recall": 0.8076923076923077,
+      "confusion_TN_FP_FN_TP": [
+        93,
+        26,
+        15,
+        63
+      ]
+    }
+  },
+  "bootstrap": {
+    "replicates": 1000,
+    "seed": 42,
+    "patients": 183,
+    "reference_f1_95": [
+      0.6937472904624278,
+      0.8142586650190341
+    ],
+    "candidate_f1_95": [
+      0.6937472904624278,
+      0.8142586650190341
+    ],
+    "paired_f1_delta_95": [
+      0.0,
+      0.0
+    ],
+    "selection_bias_removed": false
+  },
+  "hashes": {
+    "best.pt": "43c0be1f74435f1d0db016b65db102d491e7500feaf7156cfae67caa56fa1fc7",
+    "resnet50_predictions.csv": "614ff478d5ad9c3e041b92dc51de2be0a7833fe2d9b4089ab3470043a523e7ca",
+    "train_executed.py": "7c8369fba9da6832cd456fba24f2fc953d782c76d19a9b953a9ea806fa3bebf1",
+    "data_identity.json": "445e713a7d70ffd8584405bb21e306aa1fe7a462cc46a33042e5cf89ec47e432"
+  },
+  "paired_self_check": "identical predictions produced exact zero difference CI"
+}

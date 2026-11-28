@@ -62,6 +62,8 @@ class ImagingProvenance(StrictModel):
     model_version: str = Field(min_length=1, max_length=200)
     source_accession: str = Field(min_length=1, max_length=200)
     data_kind: Literal["research_output", "synthetic_fixture"]
+    input_kind: Literal["research_image", "synthetic_fixture"] | None = None
+    pipeline_config_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     detector_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     checkpoint_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
@@ -69,6 +71,8 @@ class ImagingProvenance(StrictModel):
 def adapt_imaging(value, provenance):
     parsed = ImagingInput.model_validate(value)
     source = ImagingProvenance.model_validate(provenance)
+    if source.input_kind is None:
+        source.input_kind = "synthetic_fixture" if source.data_kind == "synthetic_fixture" else "research_image"
     if parsed.image.width * parsed.image.height > 50_000_000:
         raise ValueError("Imaging dimensions exceed 50 megapixels")
     ids = [v.id for v in parsed.lesions]
@@ -352,6 +356,7 @@ def html_report(report):
         parts += [
             "<p>Data kind: "
             + e(image["data_kind"])
+            + " · Input kind: " + e(image["provenance"].get("input_kind", "research_image"))
             + " · Model output: "
             + (
                 e(f"{p:.1%}")

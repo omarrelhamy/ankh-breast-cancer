@@ -1,3 +1,16 @@
+# Current supervisor integration — 28 November 2026
+
+The [meeting instructions](../docs/DEMO_2026-11-29.md) supersede historical setup
+limitations below. The selected original checkpoints are now hash-verified and
+connected through `dashboard/inference.py`, using the explicit
+[release configuration](../configs/imaging-release.example.json). A real-weight
+simultaneous upload check passed on a clearly labelled synthetic image and
+authentic ClinVar evidence, including HTML/JSON exports. Generic pipeline defaults
+remain unchanged in Agent 1's source. Segmentation is still untrained; live LLM
+credentials and patient-paired clinical validation remain absent.
+
+## Preserved implementation and original handoff
+
 # ANKH independent-evidence dashboard
 
 FastAPI backend + plain HTML/CSS/JavaScript. No React, database, model runtime, LLM service or deployment infrastructure. Based on draft PR #16 at `a7d673bd5b99c5fbebc2fcdeee3eced4509194ec`; the completed genomic modules and imaging models are unchanged. Integration PR targets `feat/genomics-vcf-foundation` for a clean stacked review. Do not merge either PR prematurely.

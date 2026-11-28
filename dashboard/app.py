@@ -396,6 +396,7 @@ def create_app(data_dir=None, *, imaging_runner=None):
         provenance: Annotated[str | None, Form(max_length=MAX_PROVENANCE)] = None,
         file_format: Annotated[Literal['VCF', 'MAF'], Form()] = 'VCF',
         allow_unfiltered: Annotated[bool, Form()] = False,
+        input_kind: Annotated[Literal['research_image', 'synthetic_fixture'], Form()] = 'research_image',
     ):
         try:
             if not mammogram and not file:
@@ -423,6 +424,7 @@ def create_app(data_dir=None, *, imaging_runner=None):
                     with Image.open(BytesIO(raw)) as original:
                         original.convert('RGB').save(path, format='PNG')
                     original, source = runner(path)
+                    source = dict(source, input_kind=input_kind)
                     if (original['image']['width'], original['image']['height']) != (expected['width'], expected['height']):
                         raise ValueError('Imaging processor returned inconsistent dimensions')
                     original['image']['path'] = 'temporary-upload'
@@ -522,7 +524,7 @@ def create_app(data_dir=None, *, imaging_runner=None):
         return Response(IMAGE_SVG, media_type="image/svg+xml")
 
     @app.get("/api/demo")
-    async def demo(source: Literal["clinvar", "maf-1", "maf-2"] = "clinvar"):
+    async def demo(source: Literal["clinvar", "maf-1", "maf-2", "archived-clinvar"] = "clinvar"):
         if not directory:
             raise HTTPException(
                 503,
@@ -530,7 +532,7 @@ def create_app(data_dir=None, *, imaging_runner=None):
             )
         src = (
             MANIFEST["clinvar_subset"]
-            if source == "clinvar"
+            if source in ("clinvar", "archived-clinvar")
             else MANIFEST["gdc_mafs"][int(source[-1]) - 1]
         )
         try:
@@ -548,8 +550,25 @@ def create_app(data_dir=None, *, imaging_runner=None):
                 "Configured public demo file unavailable; reacquire verified examples",
             ) from exc
         original, prov = imaging_fixture()
+        preview = '/api/demo/image.svg'
+        label = 'Synthetic imaging + genuine public genomic examples; 5+5 are variant classifications, not patient diagnoses'
+        if source == 'archived-clinvar':
+            try:
+                folder = directory / 'archived-imaging'
+                def read_bounded(name, limit):
+                    path = folder/name
+                    if path.stat().st_size > limit:
+                        raise ValueError('Archived demonstration exceeds byte limit')
+                    return path.read_bytes()
+                original = strict_json(read_bounded('imaging.json', MAX_JSON))
+                prov = strict_json(read_bounded('imaging-provenance.json', MAX_PROVENANCE))
+                adapt_imaging(original, prov)
+                preview = await compute(preview_image, read_bounded('preview.jpg', MAX_FILE), original['image'])
+                label = 'Archived development mammogram presentation adapter + genuine ClinVar; unpaired demonstration, no new imaging inference or clinical validation'
+            except OSError as exc:
+                raise HTTPException(503, 'Prepare the archived demonstration inputs before selecting this option') from exc
         payload = {
-            "case_id": "synthetic-imaging-unpaired-public-genomics",
+            "case_id": "archived-development-unpaired-clinvar" if source == "archived-clinvar" else "synthetic-imaging-unpaired-public-genomics",
             "imaging": original,
             "imaging_provenance": prov,
             "genomics": genomic,
@@ -558,8 +577,8 @@ def create_app(data_dir=None, *, imaging_runner=None):
         return {
             "request": payload,
             "report": result,
-            "preview_url": "/api/demo/image.svg",
-            "demo_label": "Synthetic imaging + genuine public genomic examples; 5+5 are variant classifications, not patient diagnoses",
+            "preview_url": preview,
+            "demo_label": label,
         }
 
     app.mount(

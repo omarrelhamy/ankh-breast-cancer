@@ -11,6 +11,10 @@ Grayscale mammogram
   -> schema_version 1.0 JSON + annotated image
 ```
 
+## Python and uv execution
+
+See [the setup and learning guide](../docs/PYTHON_UV_GUIDE.md) for locked installation, standard commands, TOML configuration, Windows and Colab guidance. From the repository root: `uv sync --locked`, then `uv run --locked pytest -q`. This does not require data or checkpoints. Historical training and holdout execution remain closed.
+
 ## What is CLAHE?
 Contrast Limited Adaptive Histogram Equalization enhances **local** contrast. It is not a tumor detector. The exact source is `common.py:apply_clahe()`; the function is invoked by `prepare_data.py` when writing detector images and lesion crops, and by `pipeline.py` when receiving a new scan. Its benefit vs no enhancement is **not yet measured** with an ablation experiment.
 
@@ -25,7 +29,10 @@ For source checks only, run `python -m compileall -q vision` and `python -m pyte
 
 The preparation and training commands below are historical developer reference, not instructions for the completed milestone. Do not rebuild the prepared dataset or rerun the completed holdout. Run reference commands from the `vision/` directory:
 ```bash
-python -m pip install -r requirements.txt
+
+# Legacy pip setup must run from the repository root:
+# python -m pip install -r vision/requirements.txt
+# Prefer uv sync --locked at the root.
 python prepare_data.py --root /path/to/cbis-ddsm --inspect
 python prepare_data.py --root /path/to/cbis-ddsm --out data --seed 42 --overlap-policy test-priority
 python -m pytest -q tests

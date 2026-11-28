@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-15",
+  "type": "saved_development_prediction_replay",
+  "model_execution": false,
+  "training": false,
+  "source_url": "https://drive.google.com/file/d/19_jVxX7CxasX8vUu0cCVa98AYZPFYisE/view",
+  "source_sha256": "2db4aeee0c611de346a83faf8faf25858775556c9b5765b3226e872b426e135e",
+  "groups": {
+    "all": {
+      "n": 405,
+      "threshold": 0.44,
+      "f1": 0.726790450928382,
+      "auc": 0.8350187734668335,
+      "tn": 165,
+      "fp": 70,
+      "fn": 33,
+      "tp": 137,
+      "brier": 0.17507609095241752,
+      "ece": 0.1012563960051831
+    },
+    "calc": {
+      "n": 197,
+      "threshold": 0.44,
+      "f1": 0.6820809248554913,
+      "auc": 0.7984270631329455,
+      "tn": 83,
+      "fp": 36,
+      "fn": 19,
+      "tp": 59,
+      "brier": 0.17966405664410906,
+      "ece": 0.08126840713968128
+    },
+    "mass": {
+      "n": 208,
+      "threshold": 0.44,
+      "f1": 0.7647058823529411,
+      "auc": 0.8682533733133433,
+      "tn": 82,
+      "fp": 34,
+      "fn": 14,
+      "tp": 78,
+      "brier": 0.17073075806172894,
+      "ece": 0.1716122991906909
+    }
+  },
+  "limits": [
+    "No new model performance result",
+    "No individual identifiers stored",
+    "Validation selection bias persists"
+  ],
+  "task3b_state": "prepared_not_executed"
+}

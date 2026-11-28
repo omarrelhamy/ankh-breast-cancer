@@ -10,3 +10,10 @@ runs
 *.fa*
 __pycache__
 **/__pycache__
+
+.venv
+.pytest_cache
+local
+demo-output
+
+*.egg-info

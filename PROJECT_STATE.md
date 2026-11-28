@@ -1,3 +1,21 @@
+# Current integration state — 28 November 2026
+
+The supervisor integration branch consolidates PR #22 at `ab7f1f4`, PR #16 at
+`672d329` and the complete imaging PR #21 snapshot at `076f84a`. Main and all
+active training branches remain untouched. The original YOLOv8s/B4 checkpoints
+were retrieved and matched their frozen SHA256 values. Simultaneous upload with
+actual model inference, a labelled synthetic image and authentic ClinVar catalog
+completed successfully, including HTML/JSON export.
+
+Recovered existing Paper I, Paper II, presentation, defense notes and submission
+manifest correct the earlier pending-document state below. Current navigation:
+[overview](README.md), [academic](academic/README.md), [requirements](academic/REQUIREMENTS_TRACEABILITY.md),
+[meeting demonstration](docs/DEMO_2026-11-29.md), [measured checks](results/consolidation_verification_2026-11-28.json).
+No clinical pairing, subtype confirmation, improved model accuracy, trained
+segmentation, formal academic acceptance or hosted deployment is claimed.
+
+## Historical project-state entries
+
 # ANKH — Project state
 
 **Recorded:** 22 November 2026  

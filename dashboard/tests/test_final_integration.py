@@ -227,3 +227,24 @@ class ArchivedPublicTests(unittest.TestCase):
         self.assertEqual(report['imaging']['data_kind'],'synthetic_fixture')
         self.assertEqual(report['integration']['evidence_comparison']['genomic_classifications'],{'benign':5,'likely_pathogenic':3,'pathogenic':2})
         self.assertFalse(report['subtype_validation']['patient_linkage_verified'])
+
+    def test_archived_route_with_synthetic_presentation_fixture(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = MANIFEST['clinvar_subset']
+            shutil.copyfile(self.root/source['file_name'],root/source['file_name'])
+            client = TestClient(create_app(root))
+            self.addCleanup(client.close)
+            self.assertEqual(client.get('/api/demo?source=archived-clinvar').status_code,503)
+            archive = root/'archived-imaging';archive.mkdir()
+            image, prov = imaging_fixture()
+            (archive/'imaging.json').write_text(json.dumps(image))
+            (archive/'imaging-provenance.json').write_text(json.dumps(prov))
+            Image.new('L',(image['image']['width'],image['image']['height'])).save(archive/'preview.jpg')
+            r = client.get('/api/demo?source=archived-clinvar')
+            self.assertEqual(r.status_code,200,r.text)
+            self.assertFalse(r.json()['report']['conclusion']['patient_specific_confirmation'])
+            self.assertEqual(r.json()['report']['imaging']['provenance']['input_kind'],'synthetic_fixture')
+            with patch('dashboard.app.MAX_JSON',2):
+                self.assertEqual(client.get('/api/demo?source=archived-clinvar').status_code,422)

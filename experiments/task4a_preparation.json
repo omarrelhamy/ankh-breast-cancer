@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-16",
+  "experiment": "4a_b4_weight_decay_v1",
+  "status": "prepared_not_executed",
+  "base_commit": "f2466abbf3472459a4907c7582629de711bfa226",
+  "one_training_change": {
+    "parameter": "AdamW.weight_decay",
+    "original": 0.0001,
+    "candidate": 0.001
+  },
+  "preserved": {
+    "lr": 0.0001,
+    "epochs_max": 30,
+    "early_stop_patience": 8,
+    "batch": 16,
+    "workers": 2,
+    "seed": 42,
+    "freeze_epochs": 2,
+    "focal_gamma": 2,
+    "alpha": "auto",
+    "image_size": 380,
+    "dropout": 0.4,
+    "initialization": "ImageNet1K V1; fresh training, not historical best.pt"
+  },
+  "metadata_checks": {
+    "original_manifest_sha256": "c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925",
+    "corrected_manifest_sha256": "5f641d2cd7a73d25d15ab4aedd30653685fbc9db7cf12a5c9489723937b3fded",
+    "training_crops": 2375,
+    "training_patients": 1034,
+    "training_benign": 1400,
+    "training_malignant": 975,
+    "validation_crops": 405,
+    "validation_patients": 183,
+    "corrected_validation_images": 348,
+    "validation_benign_crops": 235,
+    "validation_malignant_crops": 170,
+    "train_val_patient_intersection": 0,
+    "all_original_validation_lesion_fields_preserved": true
+  },
+  "current_raw_image_crop_checkpoint_preflight": "not_executed_inputs_not_staged",
+  "gpu_execution": "blocked_no_local_NVIDIA_or_connected_GPU_executor; previous_Colab_CONNECT403_not_retried",
+  "cpu_tests": {
+    "passed": 42,
+    "seconds": 32.22,
+    "scope": "synthetic data, tiny networks, fake workflow; no EfficientNet fitting"
+  },
+  "checks": {
+    "compileall": "passed",
+    "imports": "passed",
+    "experiment_cli_help": "passed",
+    "uv_lock_check": "passed",
+    "diff_check": "passed"
+  },
+  "dependencies_changed": false,
+  "uv_lock_changed": false,
+  "training_runs_started": 0,
+  "gpu_seconds_used": 0,
+  "candidate_validation_metrics": null,
+  "performance_improvement_demonstrated": false,
+  "holdout_image_access": false,
+  "historical_weights_or_metrics_overwritten": false,
+  "compute_estimate_gpu_hours": [
+    0.5,
+    2.0
+  ],
+  "estimate_measured": false,
+  "real_candidate_checkpoints_created": 0,
+  "preflight_guards": [
+    "cross-patient/split exact raw and crop byte identities",
+    "cross-patient/split decoded original pixel identities",
+    "annotation geometry and JPEG provenance",
+    "full original and corrected manifest/fingerprint identities"
+  ]
+}

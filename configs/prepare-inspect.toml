@@ -1,0 +1,4 @@
+# Edit root; inspection reads CSVs and lists files without rebuilding data.
+[options]
+root = "local/raw-cbis-ddsm"
+inspect = true
