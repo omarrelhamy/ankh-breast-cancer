@@ -1,0 +1,275 @@
+{
+  "protocol": "patient-grouped five-fold calibration, seed 42",
+  "input_sha256": {
+    "manifest": "c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925",
+    "corrected": "5f641d2cd7a73d25d15ab4aedd30653685fbc9db7cf12a5c9489723937b3fded",
+    "paired_crops": "d9c4e0ee85b14af6cc3e1257514400c1a3ab702c83828fd4589a008cafdda2ce",
+    "b4_cache": "9af626d9422dc7019a5714586675738f436dc28157a601352b294660447e7514",
+    "resnet_cache": "82fe3c6f667d8a0062f730aa0f8deac6a2c0790ddcc295d04d2598c0ba596d48"
+  },
+  "development_patients": 183,
+  "crops": {
+    "baseline": {
+      "tn": 165,
+      "fp": 70,
+      "fn": 33,
+      "tp": 137,
+      "f1": 0.726790450928382,
+      "precision": 0.6618357487922706,
+      "recall": 0.8058823529411765,
+      "auc": 0.8350187734668335,
+      "average_precision": 0.8035271733512991
+    },
+    "calibrated": {
+      "tn": 170,
+      "fp": 65,
+      "fn": 28,
+      "tp": 142,
+      "f1": 0.753315649867374,
+      "precision": 0.6859903381642513,
+      "recall": 0.8352941176470589,
+      "auc": 0.8649061326658323,
+      "average_precision": 0.8252700567002538
+    },
+    "settings": [
+      {
+        "fold": 1,
+        "calibration_patients": 150,
+        "evaluation_patients": 33,
+        "score": "b4_weight_0.25",
+        "threshold": 0.4658624678850174
+      },
+      {
+        "fold": 2,
+        "calibration_patients": 146,
+        "evaluation_patients": 37,
+        "score": "b4_weight_0.5",
+        "threshold": 0.4503867775201797
+      },
+      {
+        "fold": 3,
+        "calibration_patients": 144,
+        "evaluation_patients": 39,
+        "score": "b4_weight_0.25",
+        "threshold": 0.4658624678850174
+      },
+      {
+        "fold": 4,
+        "calibration_patients": 145,
+        "evaluation_patients": 38,
+        "score": "b4_weight_0.25",
+        "threshold": 0.47139316052198404
+      },
+      {
+        "fold": 5,
+        "calibration_patients": 147,
+        "evaluation_patients": 36,
+        "score": "b4_weight_0.25",
+        "threshold": 0.4762465134263038
+      }
+    ],
+    "subgroups": {
+      "calc": {
+        "baseline": {
+          "tn": 83,
+          "fp": 36,
+          "fn": 19,
+          "tp": 59,
+          "f1": 0.6820809248554913,
+          "precision": 0.6210526315789474,
+          "recall": 0.7564102564102564,
+          "auc": 0.7984270631329455,
+          "average_precision": 0.6754187795534647
+        },
+        "calibrated": {
+          "tn": 87,
+          "fp": 32,
+          "fn": 15,
+          "tp": 63,
+          "f1": 0.7283236994219653,
+          "precision": 0.6631578947368421,
+          "recall": 0.8076923076923077,
+          "auc": 0.8578970049558285,
+          "average_precision": 0.7575910967927106
+        }
+      },
+      "mass": {
+        "baseline": {
+          "tn": 82,
+          "fp": 34,
+          "fn": 14,
+          "tp": 78,
+          "f1": 0.7647058823529411,
+          "precision": 0.6964285714285714,
+          "recall": 0.8478260869565217,
+          "auc": 0.8682533733133433,
+          "average_precision": 0.8847940472456894
+        },
+        "calibrated": {
+          "tn": 83,
+          "fp": 33,
+          "fn": 13,
+          "tp": 79,
+          "f1": 0.7745098039215687,
+          "precision": 0.7053571428571429,
+          "recall": 0.8586956521739131,
+          "auc": 0.8706896551724138,
+          "average_precision": 0.8796110290225494
+        }
+      }
+    },
+    "changes": {
+      "malignant_recovered": 13,
+      "malignant_lost": 8,
+      "benign_fp_removed": 22,
+      "benign_fp_added": 17
+    },
+    "passes_recall_and_f1_gate": true,
+    "fixed_equal_blend": {
+      "tn": 187,
+      "fp": 48,
+      "fn": 37,
+      "tp": 133,
+      "f1": 0.7578347578347578,
+      "precision": 0.7348066298342542,
+      "recall": 0.7823529411764706,
+      "auc": 0.8672590738423027,
+      "average_precision": 0.833667158011957
+    },
+    "resnet": {
+      "tn": 174,
+      "fp": 61,
+      "fn": 30,
+      "tp": 140,
+      "f1": 0.7547169811320755,
+      "precision": 0.6965174129353234,
+      "recall": 0.8235294117647058,
+      "auc": 0.85729662077597,
+      "average_precision": 0.8126385685290822
+    },
+    "passes_fixed_ensemble_f1": false
+  },
+  "pipeline": {
+    "baseline": {
+      "tn": 65,
+      "fp": 123,
+      "fn": 25,
+      "tp": 135,
+      "f1": 0.645933014354067,
+      "precision": 0.5232558139534884,
+      "recall": 0.84375,
+      "auc": 0.711502659574468,
+      "average_precision": 0.7265422303290019
+    },
+    "calibrated": {
+      "tn": 65,
+      "fp": 123,
+      "fn": 26,
+      "tp": 134,
+      "f1": 0.6426858513189448,
+      "precision": 0.5214007782101168,
+      "recall": 0.8375,
+      "auc": 0.711502659574468,
+      "average_precision": 0.7265422303290019
+    },
+    "settings": [
+      {
+        "fold": 1,
+        "calibration_patients": 147,
+        "evaluation_patients": 36,
+        "score": "locked_baseline",
+        "threshold": 0.36
+      },
+      {
+        "fold": 2,
+        "calibration_patients": 146,
+        "evaluation_patients": 37,
+        "score": "locked_baseline",
+        "threshold": 0.36
+      },
+      {
+        "fold": 3,
+        "calibration_patients": 148,
+        "evaluation_patients": 35,
+        "score": "proposal_b4_weight_1",
+        "threshold": 0.3747
+      },
+      {
+        "fold": 4,
+        "calibration_patients": 146,
+        "evaluation_patients": 37,
+        "score": "locked_baseline",
+        "threshold": 0.36
+      },
+      {
+        "fold": 5,
+        "calibration_patients": 145,
+        "evaluation_patients": 38,
+        "score": "locked_baseline",
+        "threshold": 0.36
+      }
+    ],
+    "subgroups": {},
+    "changes": {
+      "malignant_recovered": 0,
+      "malignant_lost": 1,
+      "benign_fp_removed": 0,
+      "benign_fp_added": 0
+    },
+    "passes_recall_and_f1_gate": false,
+    "additive_rescue": {
+      "tn": 65,
+      "fp": 123,
+      "fn": 25,
+      "tp": 135,
+      "f1": 0.645933014354067,
+      "precision": 0.5232558139534884,
+      "recall": 0.84375,
+      "settings": [
+        {
+          "fold": 1,
+          "rescue_threshold": null,
+          "calibration_malignant_rescues": 0
+        },
+        {
+          "fold": 2,
+          "rescue_threshold": null,
+          "calibration_malignant_rescues": 0
+        },
+        {
+          "fold": 3,
+          "rescue_threshold": null,
+          "calibration_malignant_rescues": 0
+        },
+        {
+          "fold": 4,
+          "rescue_threshold": null,
+          "calibration_malignant_rescues": 0
+        },
+        {
+          "fold": 5,
+          "rescue_threshold": null,
+          "calibration_malignant_rescues": 0
+        }
+      ],
+      "malignant_recovered": 0,
+      "benign_fp_added": 0,
+      "passes_recall_and_fp_gate": false
+    },
+    "mammogram_examples": {
+      "malignant_recovered": [],
+      "malignant_lost": [
+        {
+          "fold": 3,
+          "original_score": 0.3643,
+          "candidate_score": 0.3643,
+          "original_call": true,
+          "candidate_call": false,
+          "retained_proposals": 3
+        }
+      ],
+      "benign_fp_removed": [],
+      "benign_fp_added": []
+    }
+  }
+}
