@@ -1,0 +1,118 @@
+{
+  "baseline": {
+    "tn": 165,
+    "fp": 70,
+    "fn": 33,
+    "tp": 137,
+    "f1": 0.726790450928382,
+    "precision": 0.6618357487922706,
+    "recall": 0.8058823529411765,
+    "auc": 0.8350187734668335,
+    "average_precision": 0.8035271733512991
+  },
+  "calibrated": {
+    "tn": 165,
+    "fp": 70,
+    "fn": 33,
+    "tp": 137,
+    "f1": 0.726790450928382,
+    "precision": 0.6618357487922706,
+    "recall": 0.8058823529411765,
+    "auc": 0.8350187734668335,
+    "average_precision": 0.8035271733512991
+  },
+  "settings": [
+    {
+      "fold": 1,
+      "calibration_patients": 150,
+      "evaluation_patients": 33,
+      "score": "locked_baseline",
+      "threshold": 0.44
+    },
+    {
+      "fold": 2,
+      "calibration_patients": 146,
+      "evaluation_patients": 37,
+      "score": "locked_baseline",
+      "threshold": 0.44
+    },
+    {
+      "fold": 3,
+      "calibration_patients": 144,
+      "evaluation_patients": 39,
+      "score": "locked_baseline",
+      "threshold": 0.44
+    },
+    {
+      "fold": 4,
+      "calibration_patients": 145,
+      "evaluation_patients": 38,
+      "score": "locked_baseline",
+      "threshold": 0.44
+    },
+    {
+      "fold": 5,
+      "calibration_patients": 147,
+      "evaluation_patients": 36,
+      "score": "locked_baseline",
+      "threshold": 0.44
+    }
+  ],
+  "subgroups": {
+    "calc": {
+      "baseline": {
+        "tn": 83,
+        "fp": 36,
+        "fn": 19,
+        "tp": 59,
+        "f1": 0.6820809248554913,
+        "precision": 0.6210526315789474,
+        "recall": 0.7564102564102564,
+        "auc": 0.7984270631329455,
+        "average_precision": 0.6754187795534647
+      },
+      "calibrated": {
+        "tn": 83,
+        "fp": 36,
+        "fn": 19,
+        "tp": 59,
+        "f1": 0.6820809248554913,
+        "precision": 0.6210526315789474,
+        "recall": 0.7564102564102564,
+        "auc": 0.7984270631329455,
+        "average_precision": 0.6754187795534647
+      }
+    },
+    "mass": {
+      "baseline": {
+        "tn": 82,
+        "fp": 34,
+        "fn": 14,
+        "tp": 78,
+        "f1": 0.7647058823529411,
+        "precision": 0.6964285714285714,
+        "recall": 0.8478260869565217,
+        "auc": 0.8682533733133433,
+        "average_precision": 0.8847940472456894
+      },
+      "calibrated": {
+        "tn": 82,
+        "fp": 34,
+        "fn": 14,
+        "tp": 78,
+        "f1": 0.7647058823529411,
+        "precision": 0.6964285714285714,
+        "recall": 0.8478260869565217,
+        "auc": 0.8682533733133433,
+        "average_precision": 0.8847940472456894
+      }
+    }
+  },
+  "changes": {
+    "malignant_recovered": 0,
+    "malignant_lost": 0,
+    "benign_fp_removed": 0,
+    "benign_fp_added": 0
+  },
+  "passes_recall_and_f1_gate": false
+}

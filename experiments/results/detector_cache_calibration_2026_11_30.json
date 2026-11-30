@@ -1,0 +1,358 @@
+{
+  "mammograms": 348,
+  "lesions": 405,
+  "patients": 183,
+  "cache_sha256": "9af626d9422dc7019a5714586675738f436dc28157a601352b294660447e7514",
+  "baseline": {
+    "detector": {
+      "f1": 0.20395550061804696,
+      "tp": 165,
+      "fp": 1048,
+      "fn": 240,
+      "precision": 0.13602638087386645,
+      "recall": 0.4074074074074074,
+      "fp_per_image": 3.0114942528735633,
+      "calcification": {
+        "tp": 42,
+        "total": 197
+      },
+      "mass": {
+        "tp": 123,
+        "total": 208
+      }
+    },
+    "pipeline": {
+      "f1": 0.645933014354067,
+      "tp": 135,
+      "fp": 123,
+      "fn": 25,
+      "tn": 65,
+      "precision": 0.5232558139534884,
+      "recall": 0.84375,
+      "auc": 0.711502659574468
+    }
+  },
+  "arms": {
+    "confidence": {
+      "out_of_fold": {
+        "detector": {
+          "f1": 0.20395550061804696,
+          "tp": 165,
+          "fp": 1048,
+          "fn": 240,
+          "precision": 0.13602638087386645,
+          "recall": 0.4074074074074074,
+          "fp_per_image": 3.0114942528735633,
+          "calcification": {
+            "tp": 42,
+            "total": 197
+          },
+          "mass": {
+            "tp": 123,
+            "total": 208
+          }
+        },
+        "pipeline": {
+          "f1": 0.645933014354067,
+          "tp": 135,
+          "fp": 123,
+          "fn": 25,
+          "tn": 65,
+          "precision": 0.5232558139534884,
+          "recall": 0.84375,
+          "auc": 0.711502659574468
+        },
+        "malignant_calls_lost": 0,
+        "malignant_calls_gained": 0
+      },
+      "fold_settings": [
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        }
+      ]
+    },
+    "suppression": {
+      "out_of_fold": {
+        "detector": {
+          "f1": 0.20395550061804696,
+          "tp": 165,
+          "fp": 1048,
+          "fn": 240,
+          "precision": 0.13602638087386645,
+          "recall": 0.4074074074074074,
+          "fp_per_image": 3.0114942528735633,
+          "calcification": {
+            "tp": 42,
+            "total": 197
+          },
+          "mass": {
+            "tp": 123,
+            "total": 208
+          }
+        },
+        "pipeline": {
+          "f1": 0.645933014354067,
+          "tp": 135,
+          "fp": 123,
+          "fn": 25,
+          "tn": 65,
+          "precision": 0.5232558139534884,
+          "recall": 0.84375,
+          "auc": 0.711502659574468
+        },
+        "malignant_calls_lost": 0,
+        "malignant_calls_gained": 0
+      },
+      "fold_settings": [
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        }
+      ]
+    },
+    "combined": {
+      "out_of_fold": {
+        "detector": {
+          "f1": 0.20395550061804696,
+          "tp": 165,
+          "fp": 1048,
+          "fn": 240,
+          "precision": 0.13602638087386645,
+          "recall": 0.4074074074074074,
+          "fp_per_image": 3.0114942528735633,
+          "calcification": {
+            "tp": 42,
+            "total": 197
+          },
+          "mass": {
+            "tp": 123,
+            "total": 208
+          }
+        },
+        "pipeline": {
+          "f1": 0.645933014354067,
+          "tp": 135,
+          "fp": 123,
+          "fn": 25,
+          "tn": 65,
+          "precision": 0.5232558139534884,
+          "recall": 0.84375,
+          "auc": 0.711502659574468
+        },
+        "malignant_calls_lost": 0,
+        "malignant_calls_gained": 0
+      },
+      "fold_settings": [
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        },
+        {
+          "confidence": 0.05,
+          "suppression_iou": 1.0
+        }
+      ]
+    }
+  },
+  "fixed_diagnostics": [
+    {
+      "settings": {
+        "confidence": 0.01,
+        "suppression_iou": 1.0
+      },
+      "detector": {
+        "f1": 0.1188347274300548,
+        "tp": 206,
+        "fp": 2856,
+        "fn": 199,
+        "precision": 0.06727629000653168,
+        "recall": 0.508641975308642,
+        "fp_per_image": 8.206896551724139,
+        "calcification": {
+          "tp": 66,
+          "total": 197
+        },
+        "mass": {
+          "tp": 140,
+          "total": 208
+        }
+      },
+      "pipeline": {
+        "f1": 0.6247464503042597,
+        "tp": 154,
+        "fp": 179,
+        "fn": 6,
+        "tn": 9,
+        "precision": 0.4624624624624625,
+        "recall": 0.9625,
+        "auc": 0.6891788563829787
+      }
+    },
+    {
+      "settings": {
+        "confidence": 0.1,
+        "suppression_iou": 1.0
+      },
+      "detector": {
+        "f1": 0.27571115973741794,
+        "tp": 126,
+        "fp": 383,
+        "fn": 279,
+        "precision": 0.2475442043222004,
+        "recall": 0.3111111111111111,
+        "fp_per_image": 1.1005747126436782,
+        "calcification": {
+          "tp": 15,
+          "total": 197
+        },
+        "mass": {
+          "tp": 111,
+          "total": 208
+        }
+      },
+      "pipeline": {
+        "f1": 0.5899705014749262,
+        "tp": 100,
+        "fp": 79,
+        "fn": 60,
+        "tn": 109,
+        "precision": 0.5586592178770949,
+        "recall": 0.625,
+        "auc": 0.654720744680851
+      }
+    },
+    {
+      "settings": {
+        "confidence": 0.2,
+        "suppression_iou": 1.0
+      },
+      "detector": {
+        "f1": 0.29508196721311475,
+        "tp": 90,
+        "fp": 115,
+        "fn": 315,
+        "precision": 0.43902439024390244,
+        "recall": 0.2222222222222222,
+        "fp_per_image": 0.33045977011494254,
+        "calcification": {
+          "tp": 3,
+          "total": 197
+        },
+        "mass": {
+          "tp": 87,
+          "total": 208
+        }
+      },
+      "pipeline": {
+        "f1": 0.48148148148148145,
+        "tp": 65,
+        "fp": 45,
+        "fn": 95,
+        "tn": 143,
+        "precision": 0.5909090909090909,
+        "recall": 0.40625,
+        "auc": 0.5852726063829787
+      }
+    },
+    {
+      "settings": {
+        "confidence": 0.05,
+        "suppression_iou": 0.2
+      },
+      "detector": {
+        "f1": 0.25951219512195123,
+        "tp": 133,
+        "fp": 487,
+        "fn": 272,
+        "precision": 0.21451612903225806,
+        "recall": 0.32839506172839505,
+        "fp_per_image": 1.3994252873563218,
+        "calcification": {
+          "tp": 29,
+          "total": 197
+        },
+        "mass": {
+          "tp": 104,
+          "total": 208
+        }
+      },
+      "pipeline": {
+        "f1": 0.6390243902439025,
+        "tp": 131,
+        "fp": 119,
+        "fn": 29,
+        "tn": 69,
+        "precision": 0.524,
+        "recall": 0.81875,
+        "auc": 0.7015126329787235
+      }
+    }
+  ],
+  "low_confidence_rescue": {
+    "fold_rescue_thresholds": [
+      0.7646,
+      0.7283,
+      0.7646,
+      0.7646,
+      0.7646
+    ],
+    "out_of_fold": {
+      "tn": 64,
+      "fp": 124,
+      "fn": 24,
+      "tp": 136,
+      "f1": 0.6476190476190476,
+      "precision": 0.5230769230769231,
+      "recall": 0.85,
+      "auc": 0.7132147606382978,
+      "average_precision": 0.7259739162834921
+    },
+    "malignant_rescued": 1,
+    "benign_fp_added": 1
+  }
+}

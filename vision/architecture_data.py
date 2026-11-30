@@ -33,7 +33,7 @@ def incomplete_training_images(audit_path):
     return {row['image_uid'] for row in json.loads(audit_path.read_text()) if row['split'] == 'train'}
 
 
-def local_cache(cache_path, original_dev, dev):
+def local_cache(cache_path, original_dev, dev, *, minimum_confidence=.05):
     aliases = dict(zip(original_dev.image_uid, dev.image_uid))
     raw = json.loads(cache_path.read_text())
     if len(raw) != len(aliases) or {row['image_uid'] for row in raw} != set(aliases):
@@ -41,9 +41,10 @@ def local_cache(cache_path, original_dev, dev):
     records = {}
     for row in raw:
         uid = aliases[row['image_uid']]
-        proposals = sorted((p for p in row['lesions'] if p['detection_confidence'] >= .05),
+        proposals = sorted((p for p in row['lesions'] if p['detection_confidence'] >= minimum_confidence),
                            key=lambda p: -p['detection_confidence'])
         if uid in records and records[uid] != proposals:
             raise ValueError('Image aliases have different predictions')
         records[uid] = proposals
     return records
+
