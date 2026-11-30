@@ -1,0 +1,79 @@
+{
+  "metrics": {
+    "baseline": {
+      "accuracy_score": 0.5747126436781609,
+      "precision_score": 0.5232558139534884,
+      "recall_score": 0.84375,
+      "f1_score": 0.645933014354067,
+      "matrix": [
+        [
+          65,
+          123
+        ],
+        [
+          25,
+          135
+        ]
+      ],
+      "auc": 0.711502659574468
+    },
+    "gold": {
+      "accuracy_score": 0.6379310344827587,
+      "precision_score": 0.562962962962963,
+      "recall_score": 0.95,
+      "f1_score": 0.7069767441860465,
+      "matrix": [
+        [
+          70,
+          118
+        ],
+        [
+          8,
+          152
+        ]
+      ],
+      "auc": 0.819747340425532
+    },
+    "oracle": {
+      "accuracy_score": 0.7413793103448276,
+      "precision_score": 1.0,
+      "recall_score": 0.4375,
+      "f1_score": 0.6086956521739131,
+      "matrix": [
+        [
+          188,
+          0
+        ],
+        [
+          90,
+          70
+        ]
+      ],
+      "auc": 0.71875
+    },
+    "calibrated": {
+      "accuracy_score": 0.5747126436781609,
+      "precision_score": 0.5232558139534884,
+      "recall_score": 0.84375,
+      "f1_score": 0.645933014354067,
+      "matrix": [
+        [
+          65,
+          123
+        ],
+        [
+          25,
+          135
+        ]
+      ],
+      "auc": 0.711502659574468
+    }
+  },
+  "errors": {
+    "unmatched only": 86,
+    "no matched malignant lesion": 24,
+    "matched benign only": 10,
+    "both": 27,
+    "matched malignant below cutoff": 1
+  }
+}
