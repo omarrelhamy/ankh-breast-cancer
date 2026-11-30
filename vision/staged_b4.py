@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 import cv2
@@ -12,7 +14,7 @@ from torch.utils.data import DataLoader
 from torchvision.datasets import ImageFolder
 
 from .architecture_data import load_cohorts, local_cache
-from .baseline import sha256
+from .baseline import CHECKPOINTS, sha256
 from .cls_utils import CLASS_NAMES, IMG_SIZE, eval_transform, train_transform
 from .common import apply_clahe
 from .global_local import NATIVE_DEV_SHA
@@ -110,18 +112,10 @@ def score_pipeline(model, args, device):
     return {'baseline': baseline, 'candidate': metrics(y, candidate, .36)}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('archive', 'b4', 'manifest', 'corrected', 'cache', 'native-dev-archive', 'out'):
-        parser.add_argument('--' + name, type=Path, required=True)
-    args = parser.parse_args()
-    if not torch.cuda.is_available():
-        raise RuntimeError('GPU required for backbone training')
-    args.out.mkdir(parents=True, exist_ok=False)
+def run(args, root):
     seed_all(42)
     cv2.setNumThreads(1)
     device = torch.device('cuda:0')
-    root = args.out / 'verified_crops'
     lineage = stage_crops(args.archive, root)
     train = ImageFolder(root / 'train', transform=train_transform())
     val = ImageFolder(root / 'val', transform=eval_transform())
@@ -139,10 +133,31 @@ def main():
                                   {'params': model.classifier.parameters(), 'lr': 1e-4}],
                                  weight_decay=1e-4)
     scaler = torch.amp.GradScaler('cuda')
+    identity = {'code': sha256(Path(__file__)), 'archive': CROP_ARCHIVE_SHA,
+                'b4': sha256(args.b4), 'torch': str(torch.__version__),
+                'device': torch.cuda.get_device_name(device)}
     report = {'baseline': baseline, 'history': [], 'training_crops': len(train),
-              'validation_crops': len(val), 'frozen_b4_sha256': sha256(args.b4)}
-    best = None
-    for epoch in range(1, 5):
+              'validation_crops': len(val), 'frozen_b4_sha256': identity['b4']}
+    last_path = args.out / 'last.pt'
+    if args.resume:
+        state = torch.load(last_path, map_location='cpu', weights_only=True)
+        if state['identity'] != identity or state['epoch'] != len(state['history']):
+            raise ValueError('Staged B4 checkpoint identity or epoch history changed')
+        model.load_state_dict(state['model'])
+        optimizer.load_state_dict(state['optimizer'])
+        scaler.load_state_dict(state['scaler'])
+        report['history'] = state['history']
+        best_epoch = state['best_epoch']
+        completed = state['completed']
+        if sha256(args.out / f'best-epoch-{best_epoch}.pt') != state['best_sha256']:
+            raise ValueError('Staged B4 best checkpoint changed')
+    else:
+        best_epoch, completed = 0, False
+    start = len(report['history']) + 1
+    final_epoch = start - 1 if completed else 4
+    for epoch in range(start, final_epoch + 1):
+        # DataLoader workers and stochastic depth start from a reproducible epoch seed.
+        seed_all(42 + epoch)
         first_trainable = 7 if epoch == 1 else 5
         set_stage(model, first_trainable)
         total = 0.
@@ -160,23 +175,53 @@ def main():
         report['history'].append(row)
         checkpoint = {'model': model.state_dict(), 'img_size': IMG_SIZE, 'threshold': THRESHOLD,
                       'class_names': CLASS_NAMES, 'epoch': epoch}
-        save_atomic({**checkpoint, 'optimizer': optimizer.state_dict(), 'scaler': scaler.state_dict()},
-                    args.out / 'last.pt')
-        if epoch > 1 and (best is None or validation['overall']['f1'] > best['overall']['f1']):
-            best = validation
-            save_atomic(checkpoint, args.out / 'best.pt')
+        if (not best_epoch or
+                validation['overall']['f1'] > report['history'][best_epoch - 1]['validation']['overall']['f1']):
+            best_epoch = epoch
+            save_atomic(checkpoint, args.out / f'best-epoch-{best_epoch}.pt')
+        best = report['history'][best_epoch - 1]['validation']
+        completed = epoch == 4 or (epoch >= 3 and best['overall']['f1'] < BASELINE_F1 + .01)
+        save_atomic({**checkpoint, 'optimizer': optimizer.state_dict(), 'scaler': scaler.state_dict(),
+                     'identity': identity, 'history': report['history'], 'best_epoch': best_epoch,
+                     'best_sha256': sha256(args.out / f'best-epoch-{best_epoch}.pt'),
+                     'completed': completed},
+                    last_path)
         (args.out / 'metrics.json').write_text(json.dumps(report, indent=2) + '\n')
         print('B4 stage', epoch, 'validation F1', validation['overall']['f1'], flush=True)
-        if epoch == 3 and best['overall']['f1'] < BASELINE_F1 + .01:
+        if completed:
             break
+    best = report['history'][best_epoch - 1]['validation']
+    best_path = args.out / 'best.pt'
+    temporary = args.out / 'best.partial'
+    copyfile(args.out / f'best-epoch-{best_epoch}.pt', temporary)
+    temporary.replace(best_path)
+    report['best_epoch'] = best_epoch
     report['best_unfrozen'] = best
-    report['passes_crop_gate'] = (best['overall']['f1'] >= .7578347578347578
+    report['passes_crop_gate'] = (best['overall']['f1'] > baseline['overall']['f1']
+                                  and best['overall']['recall'] >= baseline['overall']['recall']
                                   and best['calc']['f1'] >= baseline['calc']['f1'])
-    report['candidate_sha256'] = sha256(args.out / 'best.pt')
+    report['candidate_sha256'] = sha256(best_path)
     if report['passes_crop_gate']:
-        model.load_state_dict(torch.load(args.out / 'best.pt', map_location='cpu', weights_only=True)['model'])
+        model.load_state_dict(torch.load(best_path, map_location='cpu', weights_only=True)['model'])
         report['full_development_pipeline'] = score_pipeline(model, args, device)
     (args.out / 'metrics.json').write_text(json.dumps(report, indent=2) + '\n')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('archive', 'b4', 'manifest', 'corrected', 'cache', 'native-dev-archive', 'out'):
+        parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--resume', action='store_true', help='Resume from last.pt in the existing output directory')
+    args = parser.parse_args()
+    if not torch.cuda.is_available():
+        raise RuntimeError('GPU required for backbone training')
+    if sha256(args.b4) != CHECKPOINTS['classifier'][1]:
+        raise ValueError('Frozen B4 checkpoint changed')
+    if args.resume and not (args.out / 'last.pt').is_file():
+        raise ValueError('Staged B4 resume requires an existing last.pt')
+    args.out.mkdir(parents=True, exist_ok=args.resume)
+    with TemporaryDirectory(prefix='ankh-b4-crops-') as root:
+        run(args, Path(root))
 
 
 if __name__ == '__main__':
