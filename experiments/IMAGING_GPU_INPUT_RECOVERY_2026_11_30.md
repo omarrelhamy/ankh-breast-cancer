@@ -1,6 +1,6 @@
 # ANKH imaging GPU input recovery | November 30
 
-The P2 and staged B4 jobs now have verified inputs. The available runtime has no CUDA device and the existing Colab notebook opens to Google sign-in. GPU training, fresh candidate scores and train-derived checkpoints are pending. The frozen YOLOv8s and B4 remain the selected models.
+The P2 and staged B4 jobs now have verified inputs. The existing Colab notebook connected to a T4 GPU. The browser disallows local file uploads, and automatic approval review requires explicit user authorization for a transfer of the scoped project inputs through short-lived links. The transfer was paused before execution. GPU training, fresh candidate scores and train-derived checkpoints are pending. The frozen YOLOv8s and B4 remain the selected models.
 
 | Development endpoint | Frozen F1 | Latest measured candidate F1 | Target |
 | --- | ---: | ---: | ---: |
