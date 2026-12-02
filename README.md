@@ -84,7 +84,8 @@ probability or clinical validation metric is invented.
 
 ## Installation and demonstration
 
-Install Python 3.11 and `uv` 0.13.x. From this branch's repository root:
+For the full imaging demonstration, install Python 3.11 and `uv` 0.13.5 or later
+in the 0.13 series on Linux or Windows. From this branch's repository root:
 
 ```bash
 uv sync --locked
@@ -94,7 +95,9 @@ uv pip install --python .venv -r dashboard/requirements-test.txt pysam==0.23.3
 Use the [exact demonstration instructions](docs/DEMO_2026-11-29.md) to obtain the
 already selected checkpoints and verified examples, prepare the local workspace,
 start the dashboard and verify exports. A public-data-only demonstration works
-without checkpoints. Medical data and model weights remain outside Git.
+without checkpoints. The [genomics handoff](docs/GENOMICS_FINALIZATION_2026-12-02.md)
+includes lightweight startup, exact demo inputs and the latest verification.
+Medical data and model weights remain outside Git.
 
 The selected deployment configuration is
 [configs/imaging-release.example.json](configs/imaging-release.example.json).

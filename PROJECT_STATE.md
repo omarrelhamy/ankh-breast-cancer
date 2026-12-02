@@ -1,3 +1,10 @@
+# Genomics finalization — 2 December 2026
+
+PR #26 now includes the [supervisor genomics handoff](docs/GENOMICS_FINALIZATION_2026-12-02.md)
+with tested lightweight startup, existing demonstration inputs, local and CI
+verification, and the checkpoint compatibility boundary. The diagnosed 5+5
+patient VCF cohort, verified patient linkage and clinical validation remain open.
+
 # Current integration state — 28 November 2026
 
 The supervisor integration branch consolidates PR #22 at `ab7f1f4`, PR #16 at
