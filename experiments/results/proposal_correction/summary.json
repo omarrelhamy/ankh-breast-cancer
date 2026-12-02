@@ -1,0 +1,104 @@
+{
+  "baseline": {
+    "tn": 65,
+    "fp": 123,
+    "fn": 25,
+    "tp": 135,
+    "f1": 0.645933014354067,
+    "recall": 0.84375,
+    "precision": 0.5232558139534884,
+    "accuracy": 0.5747126436781609,
+    "auc": 0.711502659574468,
+    "gained_malignant": 0,
+    "lost_malignant": 0,
+    "delta_f1_patient_bootstrap_95": [
+      0.0,
+      0.0
+    ]
+  },
+  "presence": {
+    "tn": 60,
+    "fp": 128,
+    "fn": 26,
+    "tp": 134,
+    "f1": 0.6350710900473934,
+    "recall": 0.8375,
+    "precision": 0.5114503816793893,
+    "accuracy": 0.5574712643678161,
+    "auc": 0.7050199468085107,
+    "gained_malignant": 7,
+    "lost_malignant": 8,
+    "delta_f1_patient_bootstrap_95": [
+      -0.04169272976221542,
+      0.01767824015174978
+    ]
+  },
+  "three_class": {
+    "tn": 52,
+    "fp": 136,
+    "fn": 24,
+    "tp": 136,
+    "f1": 0.6296296296296297,
+    "recall": 0.85,
+    "precision": 0.5,
+    "accuracy": 0.5402298850574713,
+    "auc": 0.6926196808510638,
+    "gained_malignant": 3,
+    "lost_malignant": 2,
+    "delta_f1_patient_bootstrap_95": [
+      -0.03567725730207595,
+      0.0018214953027567782
+    ]
+  },
+  "extra_low_confidence": {
+    "tn": 64,
+    "fp": 124,
+    "fn": 24,
+    "tp": 136,
+    "f1": 0.6476190476190476,
+    "recall": 0.85,
+    "precision": 0.5230769230769231,
+    "accuracy": 0.5747126436781609,
+    "auc": null,
+    "gained_malignant": 1,
+    "lost_malignant": 0,
+    "delta_f1_patient_bootstrap_95": [
+      -0.004346765011521139,
+      0.009411561674540717
+    ]
+  },
+  "extra_matching_among_19": 1,
+  "extra_proposals": 348,
+  "extra_matching_malignant_mammograms": 16,
+  "extra_matching_original_false_negatives": 2,
+  "veto_call": {
+    "tn": 69,
+    "fp": 119,
+    "fn": 26,
+    "tp": 134,
+    "f1": 0.648910411622276,
+    "recall": 0.8375,
+    "gained": 0,
+    "lost": 1,
+    "delta_f1_patient_bootstrap_95": [
+      -0.00582714696143008,
+      0.011034288996616688
+    ]
+  },
+  "combined": {
+    "tn": 68,
+    "fp": 120,
+    "fn": 25,
+    "tp": 135,
+    "f1": 0.6506024096385542,
+    "recall": 0.84375,
+    "gained": 1,
+    "lost": 1,
+    "delta_f1_patient_bootstrap_95": [
+      -0.006428880037911797,
+      0.016462347673794845
+    ]
+  },
+  "combined_status": "Exploratory combination assessed after component results",
+  "rescued_case_extra_box_iou": 0.42893862
+}
