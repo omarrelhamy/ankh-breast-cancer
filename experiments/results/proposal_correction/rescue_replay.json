@@ -1,0 +1,74 @@
+{
+  "evaluation": "exploratory patient-grouped replay of archived post-NMS candidates",
+  "candidates_per_mammogram": 1,
+  "metrics": {
+    "baseline": {
+      "tn": 65,
+      "fp": 123,
+      "fn": 25,
+      "tp": 135,
+      "f1": 0.645933014354067,
+      "precision": 0.5232558139534884,
+      "recall": 0.84375,
+      "specificity": 0.34574468085106386,
+      "accuracy": 0.5747126436781609,
+      "auc": 0.711502659574468,
+      "delta_f1": 0.0,
+      "delta_f1_patient_bootstrap_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "rescue_only": {
+      "tn": 64,
+      "fp": 124,
+      "fn": 24,
+      "tp": 136,
+      "f1": 0.6476190476190476,
+      "precision": 0.5230769230769231,
+      "recall": 0.85,
+      "specificity": 0.3404255319148936,
+      "accuracy": 0.5747126436781609,
+      "auc": null,
+      "delta_f1": 0.0016860332649806242,
+      "delta_f1_patient_bootstrap_95": [
+        -0.004438050298673862,
+        0.009485057288380644
+      ]
+    },
+    "veto_only": {
+      "tn": 69,
+      "fp": 119,
+      "fn": 26,
+      "tp": 134,
+      "f1": 0.648910411622276,
+      "precision": 0.5296442687747036,
+      "recall": 0.8375,
+      "specificity": 0.3670212765957447,
+      "accuracy": 0.5833333333333334,
+      "auc": null,
+      "delta_f1": 0.0029773972682090033,
+      "delta_f1_patient_bootstrap_95": [
+        -0.006087580989295713,
+        0.011500375738512387
+      ]
+    },
+    "combined": {
+      "tn": 68,
+      "fp": 120,
+      "fn": 25,
+      "tp": 135,
+      "f1": 0.6506024096385542,
+      "precision": 0.5294117647058824,
+      "recall": 0.84375,
+      "specificity": 0.3617021276595745,
+      "accuracy": 0.5833333333333334,
+      "auc": null,
+      "delta_f1": 0.004669395284487177,
+      "delta_f1_patient_bootstrap_95": [
+        -0.006792220989293695,
+        0.01625066154628452
+      ]
+    }
+  }
+}
