@@ -38,6 +38,8 @@ def main():
                 for b,c in zip(boxes.xyxy.numpy(),boxes.conf.numpy()):
                     if c>=.01:
                         continue
+                    if np.any(b[2:] <= b[:2]):
+                        continue
                     x,y,rgt,bot=pad_box(b,w,h)
                     patch=cv2.resize(im[y:bot,x:rgt],(32,32),interpolation=cv2.INTER_AREA)
                     bw,bh=b[2:]-b[:2]
