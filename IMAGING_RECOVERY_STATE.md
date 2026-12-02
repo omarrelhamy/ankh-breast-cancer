@@ -66,25 +66,92 @@ The extractor skips existing shard paths. The notebook gives the required stagin
 layout. The archived low-confidence source is
 [scripts/proposal_correction/low_score.py](scripts/proposal_correction/low_score.py).
 
-## Open work
+## Experimental single-image inference
 
-- **B** — Restore the pre-NMS cache or locate its persistent run and evaluate a
-  bounded proposal rescoring change with localization matching. The archived
-  run regenerated post-NMS proposals. There is no promoted live inference rule.
-- **C** — The Cloud executor exposes no CUDA device. The scoped archive contains
-  192 native training mammograms, insufficient for the requested full run.
-  Recover the full native training split in the authorized Colab runtime.
-  Prefer YOLOv8s initialization given the P2 pilot's .0794 localization F1
-  versus .2040 for the original detector. The historical
-  [P2 commands](experiments/IMAGING_GPU_INPUT_RECOVERY_2026_11_30.md)
-  are only suitable for the old six-epoch pilot, which was not repeated.
-- **D** — Recover native proposal crops in Colab, add matched proposals to the
-  2,375 annotated training crops, and train against the 405 annotated development
-  crops plus a separate proposal evaluation. The historical staged runner used
-  a different intervention. No new crop metric or checkpoint exists.
-- **E** — Train and evaluate a detector-independent B4 model on the same
-  development patients after staging eligible native training images. No
-  detector-independent scores exist.
+Run from the PR checkout with the original checkpoints and restored heads.
+The default output is the continuous score components. The optional binary
+decision requires two thresholds fitted on a separate calibration partition.
+The development fold thresholds are specific to their folds.
 
-Targets remain open. Phase C requires complete native inputs and an authorized
-GPU runtime. Phases D and E also require training code and execution.
+```bash
+export PYTHONPATH="$PWD:$PWD/vision"
+python -m vision.proposal_inference --image "$ANKH_IMAGE" \
+  --yolo "$ANKH_MODELS/detector_best.pt" --b4 "$ANKH_MODELS/classifier_best.pt" \
+  --heads "$ANKH_CACHE"
+```
+
+## C–E | Staged entry points and resume
+
+The Cloud executor exposes no CUDA device. The only located native training
+archive covers 192 images. The frozen manifest has 2,038 eligible training
+mammograms after excluding the known incomplete image. The detector and
+independent mammogram runners reject subset input. Neither C, D nor E has a
+new trained checkpoint or measured score. Their CUDA paths are unverified.
+
+Run from the PR checkout in the authorized Colab runtime using the locked
+project dependencies and Ultralytics 8.4.203. Set `ANKH_DATA` to the directory
+containing the existing scoped inputs, `ANKH_MODELS` to the original checkpoint
+directory, `ANKH_CACHE` to the restored December 2 shard directory and
+`ANKH_RUNS` to a persistent authorized output directory. The full native
+inputs for C and E must follow `native-train/<UID>/<filename>` and have an
+associated `full-native-fingerprints.json` with existing per-image hashes and
+the same schema as the scoped archive. The original full native images and
+their fingerprints still need recovery.
+
+```bash
+export PYTHONPATH="$PWD:$PWD/vision"
+
+# Coverage check on the full roster before training.
+python -m vision.sustained_detector --coverage-only \
+  --manifest "$ANKH_DATA/manifest.csv" --corrected "$ANKH_DATA/validation_manifest_v2.csv" \
+  --native-train-fingerprints "$ANKH_DATA/full-native-fingerprints.json" \
+  --excluded-source-rows "$ANKH_DATA/excluded_source_rows.json"
+
+# C. Reissue unchanged to resume v8s/weights/resume.pt and unfinished evaluation.
+python -u -m vision.sustained_detector \
+  --manifest "$ANKH_DATA/manifest.csv" --corrected "$ANKH_DATA/validation_manifest_v2.csv" \
+  --native-train-fingerprints "$ANKH_DATA/full-native-fingerprints.json" \
+  --excluded-source-rows "$ANKH_DATA/excluded_source_rows.json" \
+  --raw-train "$ANKH_DATA/native-train" --native-dev-archive "$ANKH_DATA/detector-transfer.zip" \
+  --yolo "$ANKH_MODELS/detector_best.pt" --b4 "$ANKH_MODELS/classifier_best.pt" \
+  --epochs 75 --out "$ANKH_RUNS/yolov8s-full-patches"
+
+# D. Reissue unchanged to resume last.pt.
+python -u -m vision.train_proposal_b4 \
+  --archive "$ANKH_DATA/scoped-crops.zip" --native-train-archive "$ANKH_DATA/train.zip" \
+  --native-dev-archive "$ANKH_DATA/detector-transfer.zip" \
+  --manifest "$ANKH_DATA/manifest.csv" --corrected "$ANKH_DATA/validation_manifest_v2.csv" \
+  --cache "$ANKH_CACHE" --b4 "$ANKH_MODELS/classifier_best.pt" \
+  --epochs 30 --out "$ANKH_RUNS/proposal-b4"
+
+# E. Reissue unchanged to resume last.pt.
+python -u -m vision.train_full_mammogram_b4 \
+  --manifest "$ANKH_DATA/manifest.csv" --corrected "$ANKH_DATA/validation_manifest_v2.csv" \
+  --native-train-fingerprints "$ANKH_DATA/full-native-fingerprints.json" \
+  --excluded-source-rows "$ANKH_DATA/excluded_source_rows.json" \
+  --raw-train "$ANKH_DATA/native-train" --native-dev-archive "$ANKH_DATA/detector-transfer.zip" \
+  --b4 "$ANKH_MODELS/classifier_best.pt" --epochs 30 --out "$ANKH_RUNS/full-mammogram-b4"
+```
+
+C uses the original YOLOv8s initialization, a 75-epoch cap and patch-validation
+early stopping with patience 15. It increases small calcification views and
+balances the targeted lesion views before geometry filtering. Hard negatives
+are tissue-containing detector proposals with annotation clearance. Full-image
+labels provide fallback coverage when lesion windows cannot preserve all
+intersecting annotations. Final model selection compares saved checkpoints by
+whole-mammogram AP50–95, then detection F1. Checkpoint-level full development
+metrics are written to `metrics.json` as evaluation proceeds.
+
+D uses all verified annotated crops, 196 matched detector crops and 287
+annotation-relative background crops. The three-class head and last B4
+blocks train jointly. It selects by annotated-crop F1 and also reports
+matched proposal, background and full mammogram results. E initializes from
+B4, replaces the output head, and trains on whole images with mammogram
+labels independently of YOLO. It selects by development AUC and reports
+metrics at .50. Stage E remains experimental.
+
+Next action is to run D using the existing scoped native archives and an
+authorized CUDA runtime. Recover the full native training images for C and E.
+Locate the pre-NMS cache before any further Phase B evaluation. All targets
+remain open. Original development anchors are detector F1 .2040, B4 crop
+F1 .7268 and mammogram F1 .645933.
