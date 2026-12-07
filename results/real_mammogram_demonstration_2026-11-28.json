@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-28",
+  "verification": {
+    "archived_mammogram_demo": false,
+    "status": "passed",
+    "endpoint": "/api/analyze",
+    "real_checkpoint_inference": true,
+    "synthetic_image": false,
+    "real_mammogram_input": true,
+    "genomic_classifications": {
+      "benign": 5,
+      "likely_pathogenic": 3,
+      "pathogenic": 2
+    },
+    "patient_pairing_verified": false,
+    "clinical_validation": false,
+    "export_formats": [
+      "html",
+      "json"
+    ],
+    "model_scores_are_not_accuracy_metrics": true,
+    "input_sha256": "bf41cbd024ff702a2ee92f1dfdcf8d73fe3ccb5cc712e77aa86f3e1b2d6100e6"
+  },
+  "image_source": {
+    "status": "downloaded",
+    "dataset": "awsaf49/cbis-ddsm-breast-cancer-image-dataset",
+    "sample_origin": "existing_development_row_0",
+    "sha256": "bf41cbd024ff702a2ee92f1dfdcf8d73fe3ccb5cc712e77aa86f3e1b2d6100e6",
+    "bytes": 938314,
+    "holdout_access": false,
+    "scope": "Fresh inference demonstration on one existing development sample; no performance evaluation",
+    "dataset_version": "not recovered from historical absolute path; no exact historical byte-replay claim",
+    "historical_input_identity": "same saved development row filename and image dimensions",
+    "pairing": "independent image and ClinVar catalog, not a matched patient",
+    "no_additional_clinical_dataset_search": true
+  },
+  "existing_endpoint_code_unchanged": true,
+  "existing_genomic_implementation_unchanged": true,
+  "clinical_metrics_computed": false,
+  "holdout_access": false,
+  "preservation": {
+    "base_commit": "c5575162dece754e1832b268f3cd4fd9d3f334ce",
+    "protected_code_files_identical": 25,
+    "existing_joint_endpoint_and_genomic_code_unchanged": true,
+    "windows_fix": "already_complete; final source CI on c5575162 passed Windows and Linux"
+  },
+  "academic_catalog": {
+    "original_files": 18,
+    "cataloged": 18,
+    "original_files_rewritten": 0,
+    "sprint_reports_index": "academic/sprints/README.md",
+    "local_links_checked": 114,
+    "broken_links": 0,
+    "client_brief_full_original_git_blob": "ee921a2226b6b5b80b145aceb1a56e5e518c5e9a",
+    "client_brief_truncated_copy_corrected": true
+  },
+  "demo_package": {
+    "bytes": 3315272,
+    "sha256": "86e70836a9fc6f485d36fbaa394cc1d63d616054120b37e37243e827fc7233aa",
+    "library_file_id": "libfile_e9ae929611708191b34a73baecfef880",
+    "library_version": 1
+  }
+}

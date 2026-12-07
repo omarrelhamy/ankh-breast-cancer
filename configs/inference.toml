@@ -1,0 +1,8 @@
+# Generic inference, not the frozen final evaluator. Use an original JPEG.
+[options]
+image = "local/validation-example.jpg"
+detector = "local/detector-best.pt"
+classifier = "local/classifier-best.pt"
+out = "local/prediction-new"
+det_conf = 0.10
+imgsz = 1024

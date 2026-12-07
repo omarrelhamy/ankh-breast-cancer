@@ -1,32 +1,25 @@
-# ANKH academic milestone roadmap
+# Remaining work after supervisor consolidation
 
-Status recorded on 14 November 2026. Academic acceptance remains subject to supervisor/client review.
+## Ready to demonstrate
 
-| Milestone | Completed evidence | Remaining work |
-| --- | --- | --- |
-| **M1 — Literature review and learning** | Sprint 1 [DOCX](sprint-01/research_report.docx) / [PDF](sprint-01/sprint_report.pdf) covering computer vision, CNNs, model rationale, CBIS-DDSM and TCGA-BRCA dataset research | Confirm report submission/review; retain original report without retroactively changing historical claims |
-| **M2 — Data collection and preparation** | Prepared 3,103 mammograms / 3,567 lesions; corrected patient-isolated manifest; 80 resized-mask cases screened and engineering QA recorded | Select and verify accessible genomic variant records when M4 begins; clinician-level annotation acceptance not claimed |
-| **M3 — Model development and evaluation** | YOLOv8s and EfficientNet-B4 checkpoints; rejected detector fine-tuning trial; trained ResNet-50 comparator; real inference; one frozen independent holdout test; charts/predictions and reproducible record | Compile final academic report, presentation and defense notes; obtain review/acceptance |
-| **M4 — Genomic interpretation and implementation** | Scope and limitations identified | Confirm VCF versus MAF, accessible variant data, biological interpretation rules, integration semantics and dashboard; implementation not begun |
+- Existing academic papers, presentation and defense notes, with a current addendum.
+- Original selected imaging checkpoints with verified hashes and configured thresholds.
+- VCF/MAF parsing, authentic ClinVar interpretation and independent evidence reporting.
+- Preserved dashboard, simultaneous uploads and HTML/JSON export.
+- Existing imaging/genomic source tests and explicit technical validation receipts.
 
-## Imaging milestone closure
+## Research and external requirements
 
-Selected architecture: **original YOLOv8s + original EfficientNet-B4**, selected from validation evidence. Final holdout: **349 patients, 709 mammograms, 787 lesion crops**. Detector mAP@0.5 **0.2722**, classifier F1 **0.6809**, mammogram-level pipeline F1 **0.6284**. The 0.80/0.85 aspirations were not achieved. The final holdout is locked; no further tuning on these test labels.
+1. Supervisor/client agreement on the scope conflict: classification emphasis in the
+   minutes versus segmentation/subtype confirmation in the broader specification.
+2. Clinically characterized patient VCF cohort, if required; no further extensive
+   dataset search is part of this demonstration sprint.
+3. Verified image/genomic patient linkage before patient-level concordance or subtype
+   validation can be evaluated. Independent examples remain unpaired demonstrations.
+4. Genuine mask pixels and independent evaluation before claiming trained segmentation.
+5. Independent/external clinical evaluation; the closed project holdout is not rerun.
+6. Optional approved LLM provider configuration and hosting target for deployment.
 
-Navigation: [handoff index](README.md). Full details: [Milestone 3 evidence](M3_RESULTS_AND_EVIDENCE.md) and [frozen execution state](EXECUTION_STATE.md).
-
-## Submission sequence
-
-1. Prepare a coherent M3 technical report grounded in frozen validation/holdout evidence, with the comparative literature review and genuine failure analysis.
-2. Create a presentation and concise defense notes consistent with the report; use saved original figures and annotated examples.
-3. Supervisor/client review of milestone outcomes, F1 acceptance target and any segmentation expectations.
-4. Start M4 only after identifying lawful accessible genomic datasets and defining what the combined display can, and cannot, prove.
-
-## Decisions requiring supervisor/client input
-
-- Is the F1 >0.85 statement a strict acceptance threshold? If so, for which component and evaluation unit?
-- Is lesion bounding-box localization sufficient, or is **pixel-wise segmentation** required?
-- What qualifies as genetic “verification” when imaging (CBIS-DDSM) and genomic (TCGA-BRCA) sources have no established matched patients?
-- Is VCF required, or may authenticated public MAF data and explicitly labeled fixtures be used for an initial interpretation demonstration?
-
-The dashboard is planned, not delivered. Genetic risk variants are not diagnostic proof of an existing malignancy.
+Agent 1 can replace release checkpoints through configuration after verification.
+The original retained pipeline is usable now; no improved checkpoint is required
+for the supervisor demonstration. Do not merge into main without approval.

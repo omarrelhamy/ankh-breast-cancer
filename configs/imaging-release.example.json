@@ -1,0 +1,20 @@
+{
+  "model_version": "original-yolov8s-b4-frozen-2026-11-28",
+  "device": "cpu",
+  "detector": {
+    "path": "local/models/yolo.pt",
+    "sha256": "108b5c818b4d211739309ed3ad386861dabe419cf1eb3216e8ae2b8cbb9e7ec5"
+  },
+  "classifier": {
+    "path": "local/models/b4.pt",
+    "sha256": "7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa"
+  },
+  "pipeline": {
+    "proposal_floor": 0.01,
+    "retained_confidence": 0.05,
+    "classifier_threshold": 0.36,
+    "imgsz": 1024,
+    "crop_pad": 0.1,
+    "max_lesions": 10
+  }
+}

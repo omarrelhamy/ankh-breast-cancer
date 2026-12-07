@@ -1,0 +1,23 @@
+name: Research container smoke
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  research-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose up --build -d
+      - name: Health, dashboard and schema with read-only container
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail http://127.0.0.1:8000/health; then break; fi
+            sleep 2
+          done
+          curl --fail http://127.0.0.1:8000/health
+          curl --fail http://127.0.0.1:8000/api/schema
+          curl --fail http://127.0.0.1:8000/ > /tmp/dashboard.html
+      - if: always()
+        run: docker compose down

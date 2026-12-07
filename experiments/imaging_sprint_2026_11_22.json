@@ -1,0 +1,133 @@
+{
+  "date": "2026-11-22",
+  "issue": 15,
+  "status": "blocked_before_real_model_execution",
+  "task_complete": false,
+  "source": {
+    "commit": "2e0cca40d80511967f34c1a006ce07aa398cb3e5",
+    "text_blobs_verified": 78,
+    "tree_verified": true,
+    "commit_object_verified": true,
+    "binary_academic_reports_omitted": 2
+  },
+  "dependency_stack": [
+    {
+      "pr": 10,
+      "head": "chore/python-uv-migration",
+      "sha": "ab2b675284baba1a9cba6360c17f5fad6b490006",
+      "base": "main",
+      "merged": false
+    },
+    {
+      "pr": 11,
+      "head": "experiment/3b-tiled-validation",
+      "sha": "450dff8619221843567b05af671375f2e7a020b6",
+      "base": "chore/python-uv-migration",
+      "merged": false
+    },
+    {
+      "pr": 12,
+      "head": "audit/task3d-colab-data-integrity",
+      "sha": "f2466abbf3472459a4907c7582629de711bfa226",
+      "base": "experiment/3b-tiled-validation",
+      "merged": false
+    },
+    {
+      "pr": 13,
+      "head": "experiment/4a-b4-weight-decay",
+      "sha": "2e0cca40d80511967f34c1a006ce07aa398cb3e5",
+      "base": "audit/task3d-colab-data-integrity",
+      "merged": false
+    }
+  ],
+  "checks": {
+    "locked_cpu_sync": "passed",
+    "pytest": {
+      "passed": 42,
+      "seconds": 19.65,
+      "scope": "CPU synthetic/unit tests; not clinical or model performance"
+    },
+    "compileall": "passed",
+    "cuda_available": false,
+    "nvidia_smi": "command not found"
+  },
+  "data": {
+    "original_manifest_sha256": "c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925",
+    "corrected_manifest_sha256": "5f641d2cd7a73d25d15ab4aedd30653685fbc9db7cf12a5c9489723937b3fded",
+    "fingerprints_sha256": "0a9e91d916353eac86ad7f494148c1f89fba3318a567285dc4a2660f7e9e5ee3",
+    "train": {
+      "lesions": 2375,
+      "patients": 1034
+    },
+    "validation": {
+      "lesions": 405,
+      "patients": 183,
+      "source_uids": 355,
+      "canonical_mammograms": 348,
+      "benign_mammograms": 188,
+      "malignant_mammograms": 160
+    },
+    "patient_overlap": 0,
+    "lesion_labels_and_boxes_preserved": true,
+    "current_pixel_preflight": false,
+    "prepared_crop_files_verified": false,
+    "holdout_pixels_read": false
+  },
+  "checkpoints": {
+    "classifier": {
+      "bytes": 70957499,
+      "sha256": "7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa",
+      "matched": true
+    },
+    "detector": {
+      "bytes": 22518314,
+      "sha256": "108b5c818b4d211739309ed3ad386861dabe419cf1eb3216e8ae2b8cbb9e7ec5",
+      "matched": true
+    }
+  },
+  "execution": {
+    "colab_signed_in": true,
+    "colab_notebook": "https://colab.research.google.com/drive/1KVceoM5ii-JCXK-bcRx4U4HIXR7BdoaS",
+    "observed_state": "Connected to Python 3 Google Compute Engine backend (GPU); Drive mount permission dialog awaiting approval",
+    "one_reload_and_reconnect": true,
+    "gpu_allocation_verified": true,
+    "real_preflight_executed": false,
+    "baseline_replay_executed": false,
+    "paired_inference_completed": 0,
+    "b4_training_runs": 0,
+    "additional_experiments": 0,
+    "holdout_runs": 0,
+    "colab_runtime_connected": true,
+    "configured_accelerator": "T4",
+    "drive_mounted": false
+  },
+  "blockers": {
+    "gpu": "Local CUDA unavailable; Colab GPU runtime connected but cannot access project inputs until Drive mount authorization",
+    "archive_connector": {
+      "http_status": 413,
+      "archive_bytes": 999049545,
+      "download_limit_bytes": 268435456,
+      "archive_downloaded": false
+    },
+    "drive_authorization": {
+      "action": "Connect to Google Drive",
+      "auto_review": "rejected",
+      "reason": "Grants the notebook broad permission to read and modify Google Drive files; explicit approval of that access scope is required",
+      "user_approval_required": true
+    }
+  },
+  "metrics": {
+    "new_crop_f1": null,
+    "new_pipeline_f1": null,
+    "new_auc": null,
+    "new_recall": null,
+    "new_runtime": null,
+    "objective_f1_0_80_assessed": false
+  },
+  "selection": {
+    "retained": "original YOLOv8s + original EfficientNet-B4",
+    "new_model_selected": false,
+    "deadline_freeze_completed": false
+  },
+  "next_action": "Approve the existing Colab notebook Drive mount (notebook code can read and modify Drive files), then continue current GPU session with strict preflights; no model execution has occurred"
+}

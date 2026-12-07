@@ -1,0 +1,12 @@
+# One change: AdamW weight decay 1e-4 -> 1e-3. Everything else uses original trainer defaults.
+# Supply private verified paths. No training occurs in the default preflight stage.
+[options]
+prepared = "local/data"
+raw_root = "local/original-cbis-ddsm"
+corrected_manifest = "local/amendment-v2/validation_manifest_v2.csv"
+fingerprints = "local/original_validation_fingerprints.json"
+baseline = "local/Ankh_Grad_Project/classifier/efficientnet_b4_baseline_v1/best.pt"
+out = "local/experiments/4a_b4_weight_decay_v1"
+stage = "preflight"
+weight_decay = 0.001
+device = "cuda:0"

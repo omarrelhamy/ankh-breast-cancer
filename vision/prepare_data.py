@@ -25,7 +25,10 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from common import apply_clahe, load_gray, mask_to_bbox, pad_box
+if __package__:
+    from .common import apply_clahe, load_gray, mask_to_bbox, pad_box
+else:
+    from common import apply_clahe, load_gray, mask_to_bbox, pad_box
 
 try:
     from tqdm import tqdm
@@ -169,7 +172,11 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="debug: process only N images")
     ap.add_argument("--inspect", action="store_true", help="print dataset checks and exit")
     ap.add_argument("--overlap-policy", choices=["error", "test-priority"], default="error")
-    a = ap.parse_args()
+    if __package__:
+        from .config import parse_args
+    else:
+        from config import parse_args
+    a = parse_args(ap)
 
     if a.inspect:
         return inspect(a.root)

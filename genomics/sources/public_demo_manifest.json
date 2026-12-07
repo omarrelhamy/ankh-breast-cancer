@@ -1,0 +1,206 @@
+{
+  "manifest_version": "ankh.public-demo.v1",
+  "clinvar": {
+    "reference_build": "GRCh38",
+    "retrieved_at": "2026-11-22",
+    "access": "open",
+    "provider": "ClinVar",
+    "source_accession": "ClinVar-GRCh38-20261115",
+    "file_format": "VCF",
+    "format_version": "VCFv4.1",
+    "sample_type": "reference_catalog",
+    "version": "2026-11-15",
+    "download_url": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar_20261115.vcf.gz",
+    "sha256": "a0984d79c24a6735c6c709142e81672d41c673e3011cafb3ce16d8d5390d6d68",
+    "md5": "8aa64cd0c6b40a0fbed10f99bb51a9d7",
+    "file_name": "clinvar_20261115.vcf.gz",
+    "size_bytes": 201601306
+  },
+  "clinvar_subset": {
+    "reference_build": "GRCh38",
+    "retrieved_at": "2026-11-22",
+    "access": "open",
+    "provider": "ClinVar",
+    "source_accession": "ClinVar-GRCh38-20261115-10-variant-subset",
+    "file_format": "VCF",
+    "format_version": "VCFv4.1",
+    "sample_type": "reference_catalog",
+    "version": "2026-11-15",
+    "download_url": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar_20261115.vcf.gz",
+    "sha256": "81b17460e6ab9c8a77604ebfc466113aad57520547c1f43c44f1338070a8c79f",
+    "file_name": "clinvar_demo.vcf",
+    "size_bytes": 12809,
+    "original_sha256": "a0984d79c24a6735c6c709142e81672d41c673e3011cafb3ce16d8d5390d6d68",
+    "derivation": "Original complete header and ten unchanged single-ALT SNV lines selected by Variation ID in source order"
+  },
+  "selection": [
+    {
+      "variation_id": "209597",
+      "gene": "BRCA2:675|ZAR1L:646799|LOC106721785:106721785",
+      "classification": "Benign",
+      "review_status": "reviewed_by_expert_panel",
+      "condition": "Breast-ovarian_cancer,_familial,_susceptibility_to,_2",
+      "reported_origins": "1",
+      "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/209597/"
+    },
+    {
+      "variation_id": "209598",
+      "gene": "BRCA2:675|ZAR1L:646799|LOC106721785:106721785",
+      "classification": "Benign",
+      "review_status": "reviewed_by_expert_panel",
+      "condition": "not_provided|Breast-ovarian_cancer,_familial,_susceptibility_to,_2",
+      "reported_origins": "1",
+      "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/209598/"
+    },
+    {
+      "variation_id": "940200",
+      "gene": "BRCA2:675|LOC106721785:106721785",
+      "classification": "Likely_pathogenic",
+      "review_status": "reviewed_by_expert_panel",
+      "condition": "BRCA2-related_cancer_predisposition|Hereditary_breast_ovarian_cancer_syndrome|Hereditary_cancer-predisposing_syndrome",
+      "reported_origins": "1",
+      "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/940200/"
+    },
+    {
+      "variation_id": "403704",
+      "gene": "BRCA2:675",
+      "classification": "Likely_pathogenic",
+      "review_status": "criteria_provided,_multiple_submitters,_no_conflicts",
+      "condition": "BRCA2-related_cancer_predisposition|Breast-ovarian_cancer,_familial,_susceptibility_to,_2|Familial_cancer_of_breast",
+      "reported_origins": "1",
+      "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/403704/"
+    },
+    {
+      "variation_id": "35555",
+      "gene": "TP53:7157",
+      "classification": "Benign",
+      "review_status": "reviewed_by_expert_panel",
+      "condition": "TP53-related_disorder|Hereditary_cancer-predisposing_syndrome|not_provided|Basal_cell_carcinoma,_susceptibility_to,_7|Li-Fraumeni_syndrome_1|Li-Fraumeni_syndrome",
+      "reported_origins": "1",
+      "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/35555/"
+    },
+    {
+      "variation_id": "2431091",
+      "gene": "TP53:7157",
+      "classification": "Pathogenic",
+      "review_status": "criteria_provided,_multiple_submitters,_no_conflicts",
+      "condition": "Li-Fraumeni_syndrome_1|Lung_adenocarcinoma",
+      "reported_origins": "2",
+      "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/2431091/"
+    },
+    {
+      "variation_id": "209219",
+      "gene": "BRCA1:672",
+      "classification": "Benign",
+      "review_status": "reviewed_by_expert_panel",
+      "condition": "Breast-ovarian_cancer,_familial,_susceptibility_to,_1",
+      "reported_origins": "1",
+      "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/209219/"
+    },
+    {
+      "variation_id": "209220",
+      "gene": "BRCA1:672",
+      "classification": "Benign",
+      "review_status": "reviewed_by_expert_panel",
+      "condition": "Breast-ovarian_cancer,_familial,_susceptibility_to,_1",
+      "reported_origins": "1",
+      "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/209220/"
+    },
+    {
+      "variation_id": "55631",
+      "gene": "BRCA1:672",
+      "classification": "Likely_pathogenic",
+      "review_status": "reviewed_by_expert_panel",
+      "condition": "Hereditary_cancer-predisposing_syndrome|Breast-ovarian_cancer,_familial,_susceptibility_to,_1|BRCA1-related_cancer_predisposition|not_provided|Hereditary_breast_ovarian_cancer_syndrome|Familial_cancer_of_breast",
+      "reported_origins": "1",
+      "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/55631/"
+    },
+    {
+      "variation_id": "55630",
+      "gene": "BRCA1:672",
+      "classification": "Pathogenic",
+      "review_status": "reviewed_by_expert_panel",
+      "condition": "Hereditary_cancer-predisposing_syndrome|Breast-ovarian_cancer,_familial,_susceptibility_to,_1|Hereditary_breast_ovarian_cancer_syndrome|Familial_cancer_of_breast",
+      "reported_origins": "1",
+      "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/55630/"
+    }
+  ],
+  "gdc_mafs": [
+    {
+      "reference_build": "GRCh38",
+      "retrieved_at": "2026-11-22",
+      "access": "open",
+      "provider": "NCI GDC",
+      "source_accession": "ae4e23d8-78a4-474f-9ccb-4242fff41438",
+      "file_format": "MAF",
+      "format_version": "gdc-1.0.0",
+      "sample_type": "somatic",
+      "version": "GDC data release 46.0; annotation gdc-2.0.0-aliquot-merged-masked; filedate 20220517",
+      "download_url": "https://api.gdc.cancer.gov/data/ae4e23d8-78a4-474f-9ccb-4242fff41438",
+      "sha256": "768a372e1c43dd3c14e51b28ef1c377da4b942898c79252ecf0173f8dbe9e4f0",
+      "md5": "9101391160a8ae381a8df742b810d6cd",
+      "file_name": "4c5f6397-fd33-4346-8044-829d85e273b5.wxs.aliquot_ensemble_masked.maf.gz",
+      "size_bytes": 1724,
+      "project": "TCGA-BRCA",
+      "data_type": "Masked Somatic Mutation",
+      "workflow": "Aliquot Ensemble Somatic Variant Merging and Masking",
+      "updated_datetime": "2024-07-31T04:15:27.661960-05:00"
+    },
+    {
+      "reference_build": "GRCh38",
+      "retrieved_at": "2026-11-22",
+      "access": "open",
+      "provider": "NCI GDC",
+      "source_accession": "2fbe34fd-cea9-4d4e-90f3-2f7afc54c5c6",
+      "file_format": "MAF",
+      "format_version": "gdc-1.0.0",
+      "sample_type": "somatic",
+      "version": "GDC data release 46.0; annotation gdc-2.0.0-aliquot-merged-masked; filedate 20220517",
+      "download_url": "https://api.gdc.cancer.gov/data/2fbe34fd-cea9-4d4e-90f3-2f7afc54c5c6",
+      "sha256": "82dbe63e6e3f91fdc9201893d11549ee2eb27a49001f6d1e6d9ff5a9233f56b8",
+      "md5": "c7fec253c9dbdbb4bb1624dd6c352026",
+      "file_name": "6b4c158c-c617-43b6-9d77-43d0d2f1064f.wxs.aliquot_ensemble_masked.maf.gz",
+      "size_bytes": 2191,
+      "project": "TCGA-BRCA",
+      "data_type": "Masked Somatic Mutation",
+      "workflow": "Aliquot Ensemble Somatic Variant Merging and Masking",
+      "updated_datetime": "2024-07-31T03:57:52.846027-05:00"
+    }
+  ],
+  "gdc_status": {
+    "commit": "8f7c2a51ab0084b216ad1b62a3fae8b945439c53",
+    "data_release": "Data Release 46.0 - August 10, 2026",
+    "data_release_version": {
+      "major": 46,
+      "minor": 0,
+      "release_date": "2026-08-10"
+    },
+    "status": "OK",
+    "tag": "8.5.0",
+    "version": 1
+  },
+  "scope": "Ten variant interpretations; not ten patient cases. Provisional demonstration semantics pending client decision. No matched CBIS-DDSM/TCGA patients.",
+  "additional_catalogs": [
+    {
+      "reference_build": "GRCh38",
+      "retrieved_at": "2026-11-23",
+      "access": "open",
+      "provider": "ClinVar",
+      "source_accession": "ClinVar-GRCh38-20261115-uncertainty-subset",
+      "file_format": "VCF",
+      "format_version": "VCFv4.1",
+      "sample_type": "reference_catalog",
+      "version": "2026-11-15",
+      "download_url": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar_20261115.vcf.gz",
+      "sha256": "9fd017734a0e35a2ef138cc17ffc690e16701bfbaf17ebb889be3fe676154350",
+      "file_name": "clinvar_uncertainty.vcf",
+      "size_bytes": 7871,
+      "original_sha256": "a0984d79c24a6735c6c709142e81672d41c673e3011cafb3ce16d8d5390d6d68",
+      "derivation": "Original complete header and two unchanged single-ALT SNV lines selected by Variation ID in source order"
+    }
+  ],
+  "uncertainty_selection": [
+    "2174981",
+    "882070"
+  ]
+}

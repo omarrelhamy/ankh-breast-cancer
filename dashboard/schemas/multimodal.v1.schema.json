@@ -1,0 +1,831 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ankh:multimodal:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "imaging",
+    "genomics",
+    "segmentation",
+    "evidence_comparison",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ankh.multimodal.v1"
+    },
+    "imaging": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "model",
+        "original_output",
+        "boxes",
+        "provenance"
+      ],
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "original_output": {
+          "additionalProperties": false,
+          "properties": {
+            "schema_version": {
+              "const": "1.0",
+              "title": "Schema Version",
+              "type": "string"
+            },
+            "image": {
+              "$ref": "#/$defs/ImageInfo"
+            },
+            "lesions": {
+              "items": {
+                "$ref": "#/$defs/Lesion"
+              },
+              "maxItems": 100,
+              "title": "Lesions",
+              "type": "array"
+            },
+            "summary": {
+              "$ref": "#/$defs/ImagingSummary"
+            }
+          },
+          "required": [
+            "schema_version",
+            "image",
+            "lesions",
+            "summary"
+          ],
+          "title": "ImagingInput",
+          "type": "object"
+        },
+        "boxes": {
+          "type": "array",
+          "maxItems": 100
+        },
+        "provenance": {
+          "type": "object",
+          "required": [
+            "model",
+            "model_version",
+            "source_accession",
+            "data_kind"
+          ]
+        }
+      }
+    },
+    "genomics": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "input_source",
+            "reference_build",
+            "sample_context",
+            "processing",
+            "genomics",
+            "linkage_status",
+            "subtype_validation",
+            "patient_specific_confirmation",
+            "imaging",
+            "warnings"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "ankh.genomics.integration.v1"
+            },
+            "input_source": {
+              "$ref": "#/$defs/source"
+            },
+            "reference_build": {
+              "enum": [
+                "GRCh37",
+                "GRCh38"
+              ]
+            },
+            "sample_context": {
+              "type": "object",
+              "required": [
+                "material_type",
+                "selection",
+                "identifiers_disclosed"
+              ],
+              "properties": {
+                "material_type": {
+                  "type": "string"
+                },
+                "selection": {
+                  "enum": [
+                    "explicit_sample_call",
+                    "no_retained_sample_call"
+                  ]
+                },
+                "identifiers_disclosed": {
+                  "const": false
+                }
+              }
+            },
+            "processing": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "genomics": {
+              "title": "Independent ANKH genomic research evidence",
+              "type": "object",
+              "required": [
+                "schema_version",
+                "file_format",
+                "reference_build",
+                "source_accession",
+                "sample_type",
+                "source",
+                "variants",
+                "counts",
+                "warnings"
+              ],
+              "properties": {
+                "schema_version": {
+                  "const": "ankh.genomics.v1"
+                },
+                "file_format": {
+                  "enum": [
+                    "VCF",
+                    "MAF"
+                  ]
+                },
+                "reference_build": {
+                  "enum": [
+                    "GRCh37",
+                    "GRCh38"
+                  ]
+                },
+                "source_accession": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sample_type": {
+                  "enum": [
+                    "unknown",
+                    "germline",
+                    "somatic",
+                    "reference_catalog",
+                    "synthetic"
+                  ]
+                },
+                "source": {
+                  "$ref": "#/$defs/source"
+                },
+                "variants": {
+                  "type": "array",
+                  "maxItems": 10000,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "chromosome",
+                      "position",
+                      "ref",
+                      "alt",
+                      "reference_build",
+                      "gene",
+                      "clinical_significance",
+                      "condition",
+                      "review_status",
+                      "evidence_source",
+                      "interpretation_status",
+                      "warnings"
+                    ],
+                    "properties": {
+                      "chromosome": {
+                        "type": "string"
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "ref": {
+                        "type": "string",
+                        "pattern": "^[ACGTN]+$|^-$"
+                      },
+                      "alt": {
+                        "type": "string",
+                        "pattern": "^[ACGTN]+$|^-$|^<(DEL|DUP|INV|INS|CNV)>$|^[ACGTN]*[\\[\\]][A-Z0-9a-z:]+[\\[\\]][ACGTN]*$"
+                      },
+                      "reference_build": {
+                        "enum": [
+                          "GRCh37",
+                          "GRCh38"
+                        ]
+                      },
+                      "clinical_significance": {
+                        "enum": [
+                          "benign",
+                          "conflicting",
+                          "likely_benign",
+                          "likely_pathogenic",
+                          "pathogenic",
+                          "unavailable",
+                          "uncertain_significance"
+                        ]
+                      },
+                      "interpretation_status": {
+                        "enum": [
+                          "unresolved",
+                          "source_reported_variant_classification"
+                        ]
+                      },
+                      "evidence_provenance": {
+                        "$ref": "#/$defs/source"
+                      },
+                      "warnings": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "gene": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "condition": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "review_status": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "evidence_source": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "quality": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "minimum": 0
+                      },
+                      "sample_call": {
+                        "anyOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "$ref": "#/$defs/sample_call"
+                          }
+                        ]
+                      }
+                    },
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "clinical_significance": {
+                              "not": {
+                                "const": "unavailable"
+                              }
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": [
+                            "evidence_provenance"
+                          ],
+                          "properties": {
+                            "condition": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "review_status": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "evidence_source": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "counts": {
+                  "type": "object",
+                  "required": [
+                    "input",
+                    "retained",
+                    "excluded"
+                  ],
+                  "properties": {
+                    "input": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "retained": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "excluded": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "linkage_status": {
+              "const": "unpaired_demo"
+            },
+            "subtype_validation": {
+              "type": "object",
+              "required": [
+                "status",
+                "subtype",
+                "patient_linkage_verified"
+              ],
+              "properties": {
+                "status": {
+                  "const": "not_evaluable"
+                },
+                "subtype": {
+                  "type": "null"
+                },
+                "patient_linkage_verified": {
+                  "const": false
+                }
+              }
+            },
+            "patient_specific_confirmation": {
+              "const": false
+            },
+            "imaging": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "segmentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "polygons",
+        "model_version"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "available",
+            "unavailable"
+          ]
+        },
+        "polygons": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 1000,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "model_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "evidence_comparison": {
+      "type": "object",
+      "required": [
+        "algorithm_version",
+        "combined_probability",
+        "subtype_confirmation",
+        "cross_modal_concordance",
+        "status",
+        "imaging_status",
+        "genomic_classifications",
+        "conflicting_variant_count",
+        "reason_codes"
+      ],
+      "properties": {
+        "algorithm_version": {
+          "const": "independent-evidence.v1"
+        },
+        "combined_probability": {
+          "type": "null"
+        },
+        "subtype_confirmation": {
+          "const": false
+        },
+        "cross_modal_concordance": {
+          "const": "not_evaluable_without_verified_pairing"
+        },
+        "status": {
+          "enum": [
+            "independent_unpaired",
+            "missing_stream"
+          ]
+        },
+        "imaging_status": {
+          "enum": [
+            "missing",
+            "no_lesion_detected",
+            "benign",
+            "malignant_suspected"
+          ]
+        },
+        "genomic_classifications": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "conflicting_variant_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": [
+        "source_accession",
+        "provider",
+        "download_url",
+        "version",
+        "format_version",
+        "reference_build",
+        "sha256",
+        "retrieved_at",
+        "access",
+        "file_format",
+        "sample_type"
+      ],
+      "properties": {
+        "source_accession": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "download_url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retrieved_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sample_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "reference_build": {
+          "enum": [
+            "GRCh37",
+            "GRCh38"
+          ]
+        },
+        "file_format": {
+          "enum": [
+            "VCF",
+            "MAF"
+          ]
+        },
+        "access": {
+          "enum": [
+            "open",
+            "synthetic",
+            "user_authorized"
+          ]
+        }
+      }
+    },
+    "sample_call": {
+      "type": "object",
+      "required": [
+        "genotype",
+        "phased",
+        "ploidy",
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "genotype": {
+          "type": "string",
+          "pattern": "^(?:[0-9]+|[.])(?:[/|](?:[0-9]+|[.]))?$"
+        },
+        "phased": {
+          "type": "boolean"
+        },
+        "ploidy": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "state": {
+          "enum": [
+            "alternate_present",
+            "reference_only",
+            "no_call"
+          ]
+        },
+        "DP": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "GQ": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "PS": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "FT": {
+          "type": "string"
+        },
+        "AD": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 2,
+          "maxItems": 17,
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "PL": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 2,
+          "maxItems": 153,
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "selected_alt_index": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "original_allele_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 17
+        }
+      }
+    },
+    "ImageInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "maxLength": 1024,
+          "title": "Path",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 20000,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 20000,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "width",
+        "height"
+      ],
+      "title": "ImageInfo",
+      "type": "object"
+    },
+    "ImagingSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "num_lesions": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Num Lesions",
+          "type": "integer"
+        },
+        "max_malignancy_probability": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "ge": 0,
+          "le": 1,
+          "title": "Max Malignancy Probability"
+        },
+        "overall_label": {
+          "enum": [
+            "benign",
+            "malignant_suspected",
+            "no_lesion_detected"
+          ],
+          "title": "Overall Label",
+          "type": "string"
+        },
+        "classifier_threshold": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "ge": 0,
+          "le": 1,
+          "title": "Classifier Threshold"
+        }
+      },
+      "required": [
+        "num_lesions",
+        "max_malignancy_probability",
+        "overall_label",
+        "classifier_threshold"
+      ],
+      "title": "ImagingSummary",
+      "type": "object"
+    },
+    "Lesion": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "exclusiveMinimum": 0,
+          "title": "Id",
+          "type": "integer"
+        },
+        "bbox_xyxy": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Bbox Xyxy",
+          "type": "array"
+        },
+        "detection_confidence": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "ge": 0,
+          "le": 1,
+          "title": "Detection Confidence"
+        },
+        "malignancy_probability": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "ge": 0,
+          "le": 1,
+          "title": "Malignancy Probability"
+        },
+        "label": {
+          "enum": [
+            "benign",
+            "malignant"
+          ],
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "bbox_xyxy",
+        "detection_confidence",
+        "malignancy_probability",
+        "label"
+      ],
+      "title": "Lesion",
+      "type": "object"
+    }
+  }
+}

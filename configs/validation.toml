@@ -1,0 +1,7 @@
+# Optional validation only. Do not point to or run the final holdout.
+[options]
+data = "local/prepared"
+detector = "local/detector-best.pt"
+classifier = "local/classifier-best.pt"
+out = "local/validation-new"
+device = "cpu"

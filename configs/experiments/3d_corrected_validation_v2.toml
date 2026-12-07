@@ -1,0 +1,16 @@
+# Explicit user-authorized development amendment; no change to the original-v1 contract.
+# Supply a private copy with actual paths. Original manifest is still mandatory.
+[options]
+prepared = "local/original-prepared"
+raw_root = "local/original-validation-v1"
+artifact_root = "local/Ankh_Grad_Project"
+corrected_manifest = "local/amendment-v2/validation_manifest_v2.csv"
+fingerprints = "local/original_validation_fingerprints.json"
+cohort = "corrected-v2"
+out = "local/experiments/3d_corrected_validation_v2"
+stage = "preflight"
+device = "cuda:0"
+tile_size = 1024
+overlap = 0.25
+max_passes = 64
+max_minutes = 90

@@ -1,0 +1,133 @@
+{
+  "baseline": {
+    "f1": 0.645933014354067,
+    "precision": 0.5232558139534884,
+    "recall": 0.84375,
+    "auc": 0.711502659574468,
+    "threshold": 0.36
+  },
+  "exploratory_best": {
+    "f1": 0.6490384615384616,
+    "precision": 0.52734375,
+    "recall": 0.84375,
+    "auc": 0.7098071808510639,
+    "threshold": 0.36
+  },
+  "selected_config": [
+    0.05,
+    0.7,
+    5,
+    "max"
+  ],
+  "selection_oof": {
+    "f1": 0.6442307692307693,
+    "precision": 0.5234375,
+    "recall": 0.8375,
+    "auc": 0.7042054521276596,
+    "threshold": 0.36
+  },
+  "folds": [
+    {
+      "config": [
+        0.05,
+        0.7,
+        5,
+        "max"
+      ],
+      "patient_overlap": 0
+    },
+    {
+      "config": [
+        0.05,
+        0.5,
+        5,
+        "max"
+      ],
+      "patient_overlap": 0
+    },
+    {
+      "config": [
+        0.05,
+        0.7,
+        5,
+        "max"
+      ],
+      "patient_overlap": 0
+    },
+    {
+      "config": [
+        0.05,
+        0.5,
+        5,
+        "max"
+      ],
+      "patient_overlap": 0
+    },
+    {
+      "config": [
+        0.05,
+        0.7,
+        5,
+        "max"
+      ],
+      "patient_overlap": 0
+    }
+  ],
+  "n": 348,
+  "patients": 183,
+  "inference_calls": 0,
+  "holdout_access": false,
+  "target_080_met": false,
+  "limitations": [
+    "Only already post-NMS/top10 cached proposals available.",
+    "NMS is additional suppression only; original suppression cannot be undone.",
+    "Margins and KNN rescoring require predicted-crop pixels or embeddings.",
+    "OOF selection uses a historically reused development cohort; not independent validation."
+  ],
+  "detector_localization": {
+    "original_cached_operating_point": {
+      "tp": 165,
+      "fp": 1048,
+      "fn": 240,
+      "f1": 0.20395550061804696,
+      "precision": 0.13602638087386645,
+      "recall": 0.4074074074074074,
+      "by_type": {
+        "mass": {
+          "matched": 123,
+          "total": 208
+        },
+        "calc": {
+          "matched": 42,
+          "total": 197
+        }
+      }
+    },
+    "exploratory_top5": {
+      "tp": 161,
+      "fp": 843,
+      "fn": 244,
+      "f1": 0.22853087295954577,
+      "precision": 0.1603585657370518,
+      "recall": 0.39753086419753086,
+      "by_type": {
+        "mass": {
+          "matched": 122,
+          "total": 208
+        },
+        "calc": {
+          "matched": 39,
+          "total": 197
+        }
+      }
+    },
+    "coordinate_audit": {
+      "lesions": 405,
+      "bounds_valid": true,
+      "pixel_mask_alignment_reaudited": false
+    }
+  },
+  "cache_sha256": "9af626d9422dc7019a5714586675738f436dc28157a601352b294660447e7514",
+  "grid_configurations_evaluated": 72,
+  "full_grid_saved_in": "ANKH_Imaging_Optimization_2026-11-28.zip"
+}

@@ -1,0 +1,19 @@
+{
+  "source_accession": "GIAB-HG002-CMRG-v1.00",
+  "provider": "NIST GIAB",
+  "download_url": "https://ftp-trace.ncbi.nlm.nih.gov/giab/ftp/release/AshkenazimTrio/HG002_NA24385_son/CMRG_v1.00/GRCh38/SmallVariant/HG002_GRCh38_CMRG_smallvar_v1.00.vcf.gz",
+  "version": "CMRG v1.00",
+  "format_version": "VCFv4.2",
+  "reference_build": "GRCh38",
+  "sha256": "80f18efa283d953cfc615d30dd01b1ff80debcc46f52042b942da783acd48da2",
+  "retrieved_at": "2026-11-24",
+  "access": "open",
+  "file_format": "VCF",
+  "sample_type": "germline",
+  "size_bytes": 231237,
+  "diagnosis": null,
+  "clinical_label": null,
+  "label_provenance": "Not supplied: technical germline benchmark, not benign breast diagnosis",
+  "unit": "one public benchmark sample",
+  "permitted_use": "Public NIST GIAB research benchmark; cite NIST CMRG dataset DOI 10.18434/mds2-2475; no patient diagnosis inferred"
+}

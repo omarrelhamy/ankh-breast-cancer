@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-28",
+  "local_checks": {
+    "genomics": {
+      "passed": 65,
+      "skipped": 0
+    },
+    "hts": {
+      "passed": 16,
+      "skipped": 0
+    },
+    "dashboard": {
+      "passed": 37,
+      "skipped": 0
+    },
+    "total_passed": 118,
+    "compilation": "passed",
+    "javascript_syntax": "passed",
+    "diff_check": "passed"
+  },
+  "runtime_checks": {
+    "chromium": "blocked_missing_binary_download_403",
+    "docker": "unavailable",
+    "real_imaging_inference": "not_run_weights_unavailable",
+    "live_llm": "not_run_credentials_unavailable"
+  },
+  "clinical_validation": false,
+  "matched_patients": 0,
+  "diagnosed_patient_vcf": {
+    "benign": 0,
+    "malignant": 0
+  },
+  "merge_status": "unmerged"
+}

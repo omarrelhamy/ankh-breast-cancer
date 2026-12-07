@@ -1,0 +1,110 @@
+{
+  "date": "2026-11-28",
+  "python": ".venv Python 3.11.18; original uv.lock preserved",
+  "tests": {
+    "vision": {
+      "passed": 47,
+      "skipped": 0
+    },
+    "genomics": {
+      "passed": 65,
+      "skipped": 0
+    },
+    "hts": {
+      "passed": 16,
+      "skipped": 0
+    },
+    "dashboard": {
+      "passed": 41,
+      "skipped": 0
+    },
+    "total_passed": 169
+  },
+  "checks": {
+    "compilation": "passed",
+    "javascript_syntax": "passed",
+    "diff_check": "passed",
+    "navigation": "passed",
+    "agent1_files_identical": 50,
+    "agent1_source_mismatches": [],
+    "local_links_checked": 139,
+    "broken_links": 0
+  },
+  "live_demo": {
+    "archived_mammogram_demo": true,
+    "status": "passed",
+    "endpoint": "/api/analyze",
+    "real_checkpoint_inference": true,
+    "synthetic_image": true,
+    "genomic_classifications": {
+      "benign": 5,
+      "likely_pathogenic": 3,
+      "pathogenic": 2
+    },
+    "patient_pairing_verified": false,
+    "clinical_validation": false,
+    "export_formats": [
+      "html",
+      "json"
+    ],
+    "model_scores_are_not_accuracy_metrics": true
+  },
+  "archived_demo": {
+    "status": "passed",
+    "archived_development_prediction_and_preview": true,
+    "record_kind": "derived_presentation_adapter",
+    "new_model_inference": false,
+    "holdout_access": false,
+    "clinical_validation": false,
+    "patient_pairing_verified": false,
+    "export_formats": [
+      "html",
+      "json"
+    ]
+  },
+  "checkpoints": {
+    "b4": {
+      "bytes": 70957499,
+      "sha256": "7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa",
+      "hash_reverified": true
+    },
+    "yolo": {
+      "bytes": 22518314,
+      "sha256": "108b5c818b4d211739309ed3ad386861dabe419cf1eb3216e8ae2b8cbb9e7ec5",
+      "hash_reverified": true
+    }
+  },
+  "demo_package": {
+    "name": "ANKH_Meeting_Demo_Inputs_2026-11-29.zip",
+    "bytes": 2472014,
+    "sha256": "13e132d931a7ed6c1b0a7e5307afa17c7c3588d40444ee452a65cb17792423fc",
+    "library_file_id": "libfile_e9ae929611708191b34a73baecfef880",
+    "contains_weights": false,
+    "historical_library_version": 0
+  },
+  "genomic_validation_scope": {
+    "GIAB_genotype_agreement": "958/958 comparable biallelic calls; shared HTSlib",
+    "reference_checks": "20/20 REF/sequence-equivalence/genotype",
+    "clinical_accuracy": null
+  },
+  "runtime": {
+    "torch": "2.15.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "ultralytics": "8.4.203",
+    "fastapi": "0.141.1",
+    "Pillow": "13.0.0"
+  },
+  "remaining": {
+    "live_LLM_provider": "credentials_not_supplied",
+    "production_deployment": "host_not_supplied",
+    "trained_segmentation": "untrained_foundation_only",
+    "diagnosed_patient_VCF_cohort": "not_acquired",
+    "verified_patient_pairing": false,
+    "clinical_validation": false
+  },
+  "local_browser_and_docker": "not_available; final branch CI is authoritative for browser/container checks",
+  "main_merged": false,
+  "new_model_performance_metrics": false,
+  "holdout_rerun": false,
+  "followup_real_mammogram_verification": "results/real_mammogram_demonstration_2026-11-28.json"
+}
