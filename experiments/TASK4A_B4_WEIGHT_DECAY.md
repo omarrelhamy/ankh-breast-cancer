@@ -53,7 +53,7 @@ The existing frozen manifest and approved348-image amendment were reused, not re
 Metadata confirms2375training lesions/1034patients (1400benign,975malignant),405validation
 lesions/183patients (235benign,170malignant), and **zero training/validation patient
 intersection**. The corrected grouping preserves all lesion fields and348unique
-validation mammograms. See [authorized correction](../docs/TASK3D_COHORT_AMENDMENT_V2.md).
+validation mammograms. See [authorized correction](../docs/methodology/COHORT_AMENDMENT_V2.md).
 
 The classifier's unit is a **lesion crop**. Preserve all405crop labels. A benign mass
 on a mammogram with a malignant calcification remains a benign crop; any-malignant
@@ -133,7 +133,7 @@ can be substantial. No paid resource was provisioned, no dollar estimate is asse
 
 ## Exact commands (not executed on a real dataset/GPU here)
 
-First use the Windows/Colab setup in [the uv guide](../docs/PYTHON_UV_GUIDE.md), select
+First use the Windows/Colab setup in [the uv guide](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/docs/PYTHON_UV_GUIDE.md), select
 this branch/reviewed commit, and copy the TOML to private storage. Supply `prepared`
 (original manifest plus classifier/train and classifier/val; extract only these
 development members from the saved archive, leaving test images unopened), `raw_root` (original
