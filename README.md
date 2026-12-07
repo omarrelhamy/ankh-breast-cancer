@@ -1,126 +1,119 @@
 # ANKH
 
-**Breast cancer imaging and genomic evidence research**
+**Breast cancer detection from mammograms, with a simulated genomic evidence panel.**
 UPEI Cairo graduation project · Omar Elhamy and Mohamed Rabie
 Supervisor: Dr. Hisham Hussein · Client: Eng. Paula Kamel, Ankh Bio
 
-ANKH combines a two-stage mammography model with an independently sourced genomic
-variant evidence engine in one research dashboard. The system accepts images and
-VCF/MAF files, displays lesion proposals and variant annotations, and exports a
-report with provenance and limitations. **It is a research prototype, not a
-clinically validated diagnostic or screening device.**
+> Research prototype. Not clinically validated. Do not use for diagnosis.
 
-This integration branch consolidates PR #22 (application), PR #16 (genomics) and
-PR #21 (imaging) at documented, verified revisions. Main and active training
-branches are unchanged. Start with the [meeting demonstration](docs/DEMO_2026-11-29.md)
-and the [requirements checklist](academic/REQUIREMENTS_TRACEABILITY.md).
+## What it does
 
-## Rabie: start here
+1. **Detector (YOLOv8s)** finds suspicious regions on a mammogram and draws boxes.
+2. **Classifier (EfficientNet-B4)** scores each box as benign or malignant.
+3. **Decision rule** turns the box scores into one answer per mammogram.
+4. **Genomics panel** reads a VCF/MAF file and flags known breast-cancer variants
+   using ClinVar. It is a **simulation**: no public dataset pairs a patient's
+   mammogram with that patient's genome, so image and genome are never matched.
+5. **Dashboard** (FastAPI) accepts both uploads and exports an HTML/JSON report.
 
-**This README on `integration/supervisor-demo-2026-11-29` is the canonical entry point.**
+Imaging is the only active workstream. The genomics module is frozen until the
+imaging work is finished.
 
-1. Follow the [exact setup and demonstration](docs/DEMO_2026-11-29.md).
-2. Use the [academic catalog by topic](academic/DELIVERABLES_BY_TOPIC.md) for research,
-   methodology, results, genomics, original sprint reports and supporting deliverables.
-3. Present the [concise supervisor summary](academic/SUPERVISOR_PROGRESS_2026-11-29.md)
-   and [outstanding requirements](academic/REQUIREMENTS_TRACEABILITY.md).
+## Current results
 
-The real development mammogram and authentic genomic records are independently sourced;
-all demonstrations retain `unpaired_demo` and do not establish clinical confirmation.
+Baseline: the frozen original pipeline, run **once** on the test set (14 Nov 2026).
 
-## Repository navigation
+| Level | Test set | F1 | Recall | Precision | ROC AUC |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Detector, per lesion | 787 lesions | 0.212 | 0.488 | 0.135 | – |
+| Classifier, per GT crop | 787 crops | 0.681 | – | – | 0.806 |
+| **Whole system, per mammogram** | 709 mammograms | **0.628** | 0.831 | 0.505 | 0.697 |
 
-| Area | Contents |
+On the 348 validation mammograms the whole system scores F1 0.646, recall 0.844.
+The detector finds 42 of 197 calcifications (21%) and 123 of 208 masses (59%).
+
+**Goal:** whole-mammogram F1 ≥ 0.70 with recall ≥ 0.80. Every experiment, kept or
+rejected, is one row in [experiments/runs.csv](experiments/runs.csv).
+
+## Repository layout
+
+| Path | Contents |
 | --- | --- |
-| [research/](research/README.md) | Computer vision, breast imaging, architecture comparison and bioinformatics research |
-| [methodology/](methodology/README.md) | Dataset selection, patient splits, image processing, VCF interpretation and integration methods |
-| [results/](results/README.md) | Imaging endpoints, genomic validation, software checks and explicit limitations |
-| [academic/](academic/README.md) | Original Sprint 1 reports, recovered papers, presentation, defense notes, milestones and traceability |
-| [vision/](vision/README.md) | Existing detector, classifier, inference, segmentation foundation and imaging tests |
-| [genomics/](genomics/README.md) | VCF/MAF processing, trusted ClinVar evidence, HTS preprocessing and source manifests |
-| [dashboard/](dashboard/README.md) | FastAPI service, preserved dashboard, shared schemas and HTML/JSON reporting |
-| [experiments/](experiments/README.md) | Preserved experimental protocols, failed candidates and aggregate results |
-| [configs/](configs/README.md) | Selected release configuration and original experiment configurations |
-| [tests/](tests/README.md) | Test-suite navigation and reproducible verification commands |
-| [docs/](docs/README.md) | Setup, demonstration, repository audit and developer handoff |
+| `src/vision/` | Data preparation, detector and classifier training, inference pipeline |
+| `src/genomics/` | VCF/MAF parsing, ClinVar annotation, public-source manifests |
+| `src/dashboard/` | FastAPI app, dashboard page, schemas, reports, demo CLI |
+| `tests/` | `vision/`, `genomics/`, `genomics_hts/`, `dashboard/` test suites |
+| `experiments/` | `runs.csv`, one-off scripts and notebooks, past experiment records |
+| `configs/` | Inference settings and the selected model release (paths + hashes) |
+| `docs/` | Academic deliverables, research, methodology and evidence files |
 
-## Current evidence
+Data, crops, model weights and credentials are never committed. Checkpoints live on
+Google Drive and their location is logged in `runs.csv`.
 
-| Endpoint | Cohort / meaning | Result |
-| --- | --- | --- |
-| Original EfficientNet-B4 crop classifier | 405 annotated development crops | F1 0.726790; AUC 0.835019 |
-| ResNet-50 crop reference | Same 405 crops, threshold 0.48 | F1 0.754717; retained as crop reference |
-| Selected YOLOv8s + B4 pipeline | 348 corrected unique development mammograms, threshold 0.36 | F1 0.645933 |
-| Historical selected-pipeline holdout | One completed evaluation, 709 mammograms | F1 0.628352; AUC 0.696584 |
-| ClinVar examples | Authentic variant classifications, not diagnosed patients | 5 benign + 3 likely pathogenic + 2 pathogenic |
-| GIAB technical GT comparison | Comparable original biallelic calls; shared HTSlib | 958/958 agreement; not clinical accuracy |
-| Reference-aware small-variant checks | Authentic hg38 prefix and 20 variants | 20/20 REF, sequence-equivalence and genotype checks |
+## How to run
 
-The requested F1 aspirations were not reached. KNN and cached-detector candidates
-were rejected; the original full pipeline remains selected. Crop F1, detector
-mAP, full-image F1 and software test counts measure different things. See the
-[results index](results/README.md) for authoritative scopes and source records.
-The holdout is closed; the demonstration does not rerun or tune on it. Fresh real-mammogram joint inference is verified in the [demonstration receipt](results/real_mammogram_demonstration_2026-11-28.json). A separate archived presentation uses saved predictions without new inference.
-
-## Architecture
-
-```mermaid
-flowchart TD
-    I["Mammogram upload"] --> V["YOLOv8s + EfficientNet-B4"]
-    G["VCF / MAF upload"] --> B["Parsing, filtering and allele-exact evidence"]
-    V --> C["Versioned independent-evidence report"]
-    B --> C
-    C --> U["Dashboard and HTML / JSON export"]
-    C --> L["Optional constrained LLM synthesis"]
-    L --> U
-```
-
-Imaging retains JSON `1.0`; the shared interface is `ankh.multimodal.v1`, nesting
-`ankh.genomics.integration.v1`. Segmentation polygons are optional and explicitly
-unavailable when absent. Evidence comparison is deterministic. Inherited genetic
-susceptibility is separate from current malignancy; unrelated files do not
-establish patient identity or confirm a molecular subtype. No combined malignancy
-probability or clinical validation metric is invented.
-
-## Installation and demonstration
-
-For the full imaging demonstration, install Python 3.11 and `uv` 0.13.5 or later
-in the 0.13 series on Linux or Windows. From this branch's repository root:
+Needs Python 3.11 and [uv](https://docs.astral.sh/uv/) 0.13.x. Run everything from
+the repository root.
 
 ```bash
+uv python install 3.11
 uv sync --locked
-uv pip install --python .venv -r dashboard/requirements-test.txt pysam==0.23.3
+uv pip install --python .venv -r src/dashboard/requirements-test.txt pysam==0.23.3
+export PYTHONPATH=src          # Windows PowerShell: $env:PYTHONPATH='src'
 ```
 
-Use the [exact demonstration instructions](docs/DEMO_2026-11-29.md) to obtain the
-already selected checkpoints and verified examples, prepare the local workspace,
-start the dashboard and verify exports. A public-data-only demonstration works
-without checkpoints. The [genomics handoff](docs/GENOMICS_FINALIZATION_2026-12-02.md)
-includes lightweight startup, exact demo inputs and the latest verification.
-Medical data and model weights remain outside Git.
+**Start the dashboard** (downloads public ClinVar/TCGA examples, needs internet once):
 
-The selected deployment configuration is
+```bash
+uv run --no-sync python -m genomics.acquire_public_demo --out-dir local/genomics-public
+uv run --no-sync python -m dashboard.supervisor_demo prepare --genomics-dir local/genomics-public --out local/demo
+uv run --no-sync python -m dashboard.supervisor_demo serve --out local/demo --port 8000
+```
+
+Open <http://127.0.0.1:8000>. Without model weights the genomics panel works and image
+upload returns a clear "model not configured" error.
+
+**Add the trained models:** download the two selected checkpoints from Drive,
+save them as `local/models/yolo.pt` and `local/models/b4.pt`, then prepare again
+with `--models-dir local/models --out local/demo-models` and serve that folder.
+Their SHA-256 hashes are checked against
 [configs/imaging-release.example.json](configs/imaging-release.example.json).
-It checks both checkpoint hashes and applies the 1024-pixel detector, 0.01
-proposal floor, confidence >=0.05, top 10 and 0.36 pipeline threshold. The generic
-CLI and standalone 0.44 crop threshold remain distinct. Future model releases are
-replaceable through operator configuration without modifying training files.
+Checkpoints: [YOLOv8s](https://drive.google.com/file/d/1er7jkR90NgNCNb4Iwg5E6JnPQRiJJZVs/view) ·
+[EfficientNet-B4](https://drive.google.com/file/d/1qBZO6rjuqfDOYh_r6zF47qlXQ1P6NP4S/view).
 
-For a local API-only container: `docker compose up --build`. See
-[container and inference setup](dashboard/README.md) for optional vision support,
-read-only mounts and access controls.
+**Container:** `docker compose up --build` serves the API on port 8000.
 
-## Academic deliverables and meeting status
+**Tests:**
 
-The [recovered submission package](academic/README.md) includes both academic
-papers, a 30-slide presentation, defense notes, bibliography and evidence logs.
-These are historical review copies dated 14 November, not proof of supervisor
-acceptance. The [28 November imaging results](experiments/FINAL_IMAGING_OPTIMIZATION_2026_11_28.md)
-and the [current progress report](academic/SUPERVISOR_PROGRESS_2026-11-29.md)
-supplement them. Original reports remain unchanged.
+```bash
+uv run --no-sync python -m pytest -q tests/vision
+uv run --no-sync python -m unittest discover -s tests/genomics -v
+uv run --no-sync python -m unittest discover -s tests/dashboard -v
+```
 
-Remaining research requirements include a clinically characterized VCF cohort,
-verified patient pairing, trained segmentation, subtype validation and independent
-clinical evaluation. Live LLM credentials and a production hosting target are
-optional deployment inputs. The independent-modality demonstration is useful
-technical evidence, not a substitute for those requirements.
+Some genomics and dashboard tests skip unless public data is downloaded
+(`ANKH_PUBLIC_DEMO_DIR=local/genomics-public`). CI runs all suites on every push.
+
+## Training (GPU)
+
+Training runs on a free cloud GPU (Kaggle or Colab), never in this repository.
+Each run saves a checkpoint to Drive every epoch so a disconnected session can
+resume. Rules: keep the existing patient split, tune on validation only, change one
+thing per run, and open the test set once at the end.
+
+## Known limits
+
+- Trained and evaluated on **CBIS-DDSM only**: one public dataset of scanned film.
+- CBIS-DDSM has **no healthy mammograms**; every image contains a lesion.
+- **Not clinically validated.** Scores are research metrics on public data.
+- The **VCF part is simulated**: images and genomes come from different people,
+  pairing is always unverified, subtype is never confirmed, and no combined
+  malignancy probability is reported.
+- Segmentation is not trained; the dashboard shows boxes only.
+
+## More
+
+- [Academic deliverables, papers and requirements](docs/academic/README.md)
+- [Research](docs/research/README.md) · [Methodology](docs/methodology/README.md) · [Evidence files](docs/evidence/)
+- Older handoff and status documents were removed during cleanup; they remain in
+  Git history at commit `5ef832b`.

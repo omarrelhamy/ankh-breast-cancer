@@ -2,6 +2,8 @@ name: HTS genomic validation
 on: [push, pull_request]
 permissions:
   contents: read
+env:
+  PYTHONPATH: src
 jobs:
   genomics-hts:
     runs-on: ubuntu-latest
@@ -12,18 +14,18 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install uv==0.13.9
-      - run: uv sync --project genomics/runtime --frozen
-      - run: uv pip install --python genomics/runtime/.venv/bin/python -r dashboard/requirements-test.txt
-      - run: uv run --project genomics/runtime python -m genomics.acquire_public_demo --out-dir data/genomics-hts
-      - run: uv run --project genomics/runtime python -m genomics.verify_giab --data-dir data/genomics-hts
-      - run: uv run --project genomics/runtime python -m genomics.final_acceptance --data-dir data/genomics-hts
+      - run: uv sync --project src/genomics/runtime --frozen
+      - run: uv pip install --python src/genomics/runtime/.venv/bin/python -r src/dashboard/requirements-test.txt
+      - run: uv run --project src/genomics/runtime python -m genomics.acquire_public_demo --out-dir data/genomics-hts
+      - run: uv run --project src/genomics/runtime python -m genomics.verify_giab --data-dir data/genomics-hts
+      - run: uv run --project src/genomics/runtime python -m genomics.final_acceptance --data-dir data/genomics-hts
       - name: HTS adapter and real GIAB checks
         env:
           ANKH_HTS_DATA: data/genomics-hts
-        run: uv run --project genomics/runtime python -m unittest discover -s genomics/hts_tests -v
+        run: uv run --project src/genomics/runtime python -m unittest discover -s tests/genomics_hts -v
 
       - name: Multimodal API using archived authentic workflows
         env:
           ANKH_PUBLIC_DEMO_DIR: data/genomics-hts
           ANKH_FINAL_EXAMPLES: data/genomics-hts
-        run: uv run --project genomics/runtime python -m unittest discover -s dashboard/tests -v
+        run: uv run --project src/genomics/runtime python -m unittest discover -s tests/dashboard -v

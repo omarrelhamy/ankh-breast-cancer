@@ -56,5 +56,5 @@ The0.25–1GPU-hour estimate is an extrapolation, not measured execution or a sp
 commitment. There is no training command/checkpoint for an inference-only experiment;
 resumption uses atomic paired prediction caches in private run folders.
 
-See [preregistered protocol](../docs/TASK3A_DIAGNOSIS_AND_3B_PROTOCOL.md) and
-[learning handoff/commands](../docs/TASK3_LEARNING_HANDOFF.md).
+See [preregistered protocol](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/docs/TASK3A_DIAGNOSIS_AND_3B_PROTOCOL.md) and
+[learning handoff/commands](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/docs/TASK3_LEARNING_HANDOFF.md).

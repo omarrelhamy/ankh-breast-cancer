@@ -74,4 +74,4 @@ and is included in CI; local Windows execution was not available. Do not infer a
 GPU/Windows pass from Linux results. Additional Python versions and macOS are outside
 the declared support matrix.
 
-See [learning/setup guide](../docs/PYTHON_UV_GUIDE.md) for exact commands and exercise.
+See [learning/setup guide](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/docs/PYTHON_UV_GUIDE.md) for exact commands and exercise.
