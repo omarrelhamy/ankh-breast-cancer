@@ -74,7 +74,7 @@ Freeze JSON was written exclusively, read back and matched. It contains selected
 
 Inference contract: original full-image detector, no tiles; uint8 grayscale/CLAHE clip2.0 grid8; YOLO imgsz1024 proposal confidence.01, top10 proposals; retain rounded4 confidence>=.05 for mammogram scoring. Crop10% context/min64, RGB, centered black square pad,380 bilinear resize/ImageNet normalization; benign0/malignant1 sigmoid. Crop threshold.44; maximum rounded4 retained-crop probability at mammogram threshold.36; empty detections are not a clinical negative. Preserve schema1.0 and exact locked source. Full source/config/manifest hashes remain in [recovery contract](IMAGING_RECOVERY_2026_11_23.md); it is now superseded only in interruption/authorization/selection status and completed-last checkpoint identity.
 
-[Student Thursday handoff](../docs/THURSDAY_IMAGING_HANDOFF_2026_11_26.md) · [Private evidence](https://drive.google.com/drive/folders/1J5FQEOhSJDwWLA1acOgHuMykFBNwnpCS).
+[Student Thursday handoff](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/docs/THURSDAY_IMAGING_HANDOFF_2026_11_26.md) · [Private evidence](https://drive.google.com/drive/folders/1J5FQEOhSJDwWLA1acOgHuMykFBNwnpCS).
 
 ## Supervisor-ready conclusion
 
