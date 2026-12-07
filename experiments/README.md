@@ -1,35 +1,25 @@
-# Experiment navigation — current selected release
+# Experiments
 
-The [November 28 optimization](FINAL_IMAGING_OPTIMIZATION_2026_11_28.md) and
-[final freeze](results/final_imaging_freeze_2026_11_28.json) retain original
-YOLOv8s/B4. KNN and cached-postprocessing candidates were rejected. The standalone
-ResNet crop reference is a different endpoint. Source code, preregistrations,
-failed trials and evidence remain available; none was deleted merely to tidy the
-meeting view. [Branch/PR audit](../docs/CONSOLIDATION_AUDIT_2026-11-28.json).
+**[runs.csv](runs.csv) is the experiment log.** One row per run: date, commit, what
+changed, validation metrics (whole-system F1, recall and ROC AUC first), checkpoint
+location, and the decision (kept, rejected or not run). A run that failed or was
+not finished is logged as such. Do not add new dated report files.
 
-No experiments need to run for the demonstration. Use the
-[selected runtime configuration](../configs/imaging-release.example.json).
+Rules for every new run:
 
-## Preserved original experiment register
+1. Keep the existing patient split; `src/vision/baseline.py` audits must pass.
+2. Tune on the 348 validation mammograms only. The test set is opened once, at the end.
+3. Change one thing per run and compare against the current best on the same images.
+4. Store checkpoints on Google Drive, saved every epoch, and record the path.
 
-# Imaging experiment register
-
-The completed sequence is recorded in [runs.csv](runs.csv). All metrics come from existing saved artifacts; no experiment was run during repository handoff. `metrics_path` may identify validation or final holdout evidence; the status column distinguishes them. Paths are relative to `/content/drive/MyDrive/Ankh_Grad_Project`. Blank fields mean that a dedicated Git commit or environment file was not established for that historical run; no value has been inferred.
-
-| Record | Outcome |
+| Path | Contents |
 | --- | --- |
-| Original YOLOv8s | Selected; saved best weights retained |
-| Original EfficientNet-B4 | Selected; saved best weights retained |
-| Five-epoch detector fine-tuning trial | Rejected: validation mAP50 .2956 to .2946 and fixed calibrated pipeline F1 .6449 to .6000 |
-| ResNet-50, one 18-epoch run | Archived: crop validation F1 .7547, but matched pipeline F1 .6313 versus EfficientNet .6302 did not meet the documented promotion rule |
-| Frozen original-pipeline holdout | Complete once: detector mAP50 .2722, crop classifier F1 .6809, mammogram pipeline F1 .6284 |
+| `runs.csv` | Current log, back-filled with every experiment run before 7 Dec 2026 |
+| `runs_legacy_register.csv` | Original register with dataset hashes and Drive metric paths |
+| `scripts/` | One-off experiment scripts kept for reproducibility |
+| `notebooks/` | Colab/Kaggle notebooks |
+| `results/` | Aggregate JSON results from past experiments |
+| `*.md`, `*.json` | Past experiment records, kept unchanged as history |
 
-Use the [artifact index](../docs/README.md) for original logs, settings, figures, comparisons and selection records. The historical full-resolution pipeline and cached-proposal comparator use distinct crop protocols; their scores are not interchangeable. Threshold/model selection used validation only. The completed holdout must not become a tuning set.
-
-## Task 3 development preparation
-
-[Diagnosis/protocol](../docs/TASK3A_DIAGNOSIS_AND_3B_PROTOCOL.md),
-[commands/learning](../docs/TASK3_LEARNING_HANDOFF.md), and
-[verification](TASK3_VERIFICATION.md) describe the prepared zero-training tiled
-inference experiment. Its status is prepared, not executed; do not interpret its
-configuration or synthetic tests as new model-performance evidence.
+Commits in `runs.csv` after 14 Nov 2026 are on the closed PR #21 branch
+`audit/imaging-sprint-2026-11-22`, which is kept for history.

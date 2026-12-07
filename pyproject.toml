@@ -34,6 +34,7 @@ ankh-tiled-experiment = "vision.tiled_experiment:main"
 
 [tool.setuptools]
 packages = ["vision"]
+package-dir = {"" = "src"}
 
 [tool.uv]
 default-groups = ["dev", "cpu"]
@@ -56,4 +57,4 @@ url = "https://download.pytorch.org/whl/cu130"
 explicit = true
 
 [tool.pytest.ini_options]
-testpaths = ["vision/tests"]
+testpaths = ["tests/vision"]

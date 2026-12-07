@@ -2,6 +2,8 @@ name: Source checks
 on: [push, pull_request]
 permissions:
   contents: read
+env:
+  PYTHONPATH: src
 jobs:
   vision-tests:
     runs-on: ubuntu-latest
@@ -14,13 +16,13 @@ jobs:
       - name: Install CPU PyTorch
         run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
       - name: Install vision and test dependencies
-        run: python -m pip install -r vision/requirements.txt
+        run: python -m pip install -r src/vision/requirements.txt
       - name: Import smoke check (no models or data)
-        run: PYTHONPATH=vision python -c "import baseline, cls_utils, common, imaging_qa, losses, pipeline, prepare_data, train_classifier, train_detector"
+        run: PYTHONPATH=src/vision python -c "import baseline, cls_utils, common, imaging_qa, losses, pipeline, prepare_data, train_classifier, train_detector"
       - name: Syntax check
-        run: python -m compileall -q vision
+        run: python -m compileall -q src/vision
       - name: Unit tests
-        run: python -m pytest -q vision/tests
+        run: python -m pytest -q tests/vision
 
   genomics-unit:
     runs-on: ${{ matrix.os }}
@@ -34,8 +36,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m compileall -q genomics
-      - run: python -m unittest discover -s genomics/tests -v
+      - run: python -m compileall -q src/genomics
+      - run: python -m unittest discover -s tests/genomics -v
 
   genomics-public:
     runs-on: ubuntu-latest
@@ -45,19 +47,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install -r dashboard/requirements-test.txt
+      - run: python -m pip install -r src/dashboard/requirements-test.txt
       - run: python -m playwright install --with-deps chromium
       - name: Acquire pinned official public data (no uploads)
         run: python -m genomics.acquire_public_demo --out-dir data/genomics-public
       - name: Real public examples, schema and regression tests
         env:
           ANKH_PUBLIC_DEMO_DIR: data/genomics-public
-        run: python -m unittest discover -s genomics/tests -v
+        run: python -m unittest discover -s tests/genomics -v
 
       - name: API integration with genuine genomic records and synthetic imaging
         env:
           ANKH_PUBLIC_DEMO_DIR: data/genomics-public
-        run: python -m unittest discover -s dashboard/tests -v
+        run: python -m unittest discover -s tests/dashboard -v
       - name: Desktop and mobile Chromium workflow
         run: python -m dashboard.browser_smoke --data-dir data/genomics-public --screenshots demo-screenshots
 
@@ -81,6 +83,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install -r dashboard/requirements-test.txt
-      - run: python -m compileall -q dashboard
-      - run: python -m unittest discover -s dashboard/tests -v
+      - run: python -m pip install -r src/dashboard/requirements-test.txt
+      - run: python -m compileall -q src/dashboard
+      - run: python -m unittest discover -s tests/dashboard -v
