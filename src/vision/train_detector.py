@@ -5,10 +5,34 @@ Phase 2: 0 = mass, 1 = calcification). Ultralytics saves weights/last.pt every e
 so an interrupted run continues with --resume.
 """
 import argparse
+import os
+import time
 from pathlib import Path
 
 from ultralytics import YOLO
 from ultralytics.utils import YAML
+
+
+STOP_MARKER = "STOPPED_FOR_TIME"
+
+
+def time_budget_callback(hours, run_dir, clock=time.monotonic, stop=lambda: os._exit(0)):
+    """Stop right after an epoch's last.pt is written once `hours` have passed.
+
+    last.pt then still holds the optimizer state, so a new session can resume it.
+    (Ultralytics' own `time=` option finishes training and strips the optimizer.)"""
+    start = clock()
+
+    def callback(trainer):
+        elapsed = (clock() - start) / 3600
+        if hours and elapsed >= hours:
+            Path(run_dir).mkdir(parents=True, exist_ok=True)
+            (Path(run_dir) / STOP_MARKER).write_text(
+                f"stopped after epoch {getattr(trainer, 'epoch', -1) + 1} at {elapsed:.2f} h\n")
+            print(f"Time budget {hours} h reached; resumable weights/last.pt saved", flush=True)
+            stop()
+
+    return callback
 
 
 def main():
@@ -26,6 +50,8 @@ def main():
     ap.add_argument("--cache", choices=["none", "disk", "ram"], default="none",
                     help="cache decoded images (disk/ram); speeds up full-resolution data")
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--time-budget-hours", type=float, default=0,
+                    help="stop after the first epoch ending past this many hours (0 = no limit)")
     if __package__:
         from .config import parse_args
     else:
@@ -46,6 +72,8 @@ def main():
         if a.resume.resolve() != (run / "weights" / "last.pt").resolve():
             ap.error("Resume from weights/last.pt in the requested run directory.")
         model = YOLO(str(a.resume.resolve()))
+        model.add_callback("on_model_save", time_budget_callback(a.time_budget_hours, run))
+        (run / STOP_MARKER).unlink(missing_ok=True)
         state = model.ckpt
         if not state.get("optimizer") or state.get("epoch", -1) < 0:
             ap.error("This is a finished or stripped checkpoint. Resume requires an interrupted last.pt.")
@@ -60,6 +88,7 @@ def main():
         if run.exists():
             ap.error("The detector output already exists. Resume it or choose a fresh name.")
         model = YOLO(a.model)
+        model.add_callback("on_model_save", time_budget_callback(a.time_budget_hours, run))
         model.train(
             data=str(data), imgsz=a.imgsz, epochs=a.epochs, batch=a.batch, device=a.device,
             project=str(project), name=a.name, patience=a.patience, seed=42,

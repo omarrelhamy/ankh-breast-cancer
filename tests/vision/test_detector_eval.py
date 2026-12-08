@@ -43,3 +43,15 @@ def test_summarize_rule_and_recall():
 
 def test_parse_detector():
     assert parse_detector("new=/x/best.pt@1536")[2] == 1536
+
+
+def test_time_budget_callback(tmp_path):
+    from vision.train_detector import time_budget_callback, STOP_MARKER
+    now = [0.0]
+    stopped = []
+    cb = time_budget_callback(1.0, tmp_path / "run", clock=lambda: now[0], stop=lambda: stopped.append(1))
+    trainer = type("T", (), {"epoch": 4})()
+    now[0] = 1800; cb(trainer)
+    assert not stopped
+    now[0] = 3700; cb(trainer)
+    assert stopped and "epoch 5" in (tmp_path / "run" / STOP_MARKER).read_text()
