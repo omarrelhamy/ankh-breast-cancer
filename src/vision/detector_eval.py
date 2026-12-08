@@ -185,6 +185,8 @@ def main():
     metrics = summarize(val, boxes, [d[0] for d in detectors], a.conf, a.max_boxes, a.system_threshold)
     a.out.mkdir(parents=True)
     boxes.to_csv(a.out / "boxes.csv", index=False)
+    val.groupby("mammogram").label.apply(lambda x: int(x.eq("malignant").any())).rename("truth") \
+        .to_csv(a.out / "truth.csv")
     report = {"split": "val", "cohort": counts, "cohort_matches_expected": counts == EXPECTED,
               "rule": {"conf": a.conf, "max_boxes": a.max_boxes, "score": "max malignant probability",
                        "system_threshold": a.system_threshold, "match_iou": 0.5},
