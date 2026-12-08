@@ -34,8 +34,9 @@ from pathlib import Path
 from vision.baseline import CHECKPOINTS, sha256
 dest = Path(sys.argv[1]); dest.mkdir(parents=True, exist_ok=True)
 wanted = {digest: name for name, (_, digest) in CHECKPOINTS.items()}
-for z in Path("/kaggle/input").rglob("*.zip"):
-    if "baseline" in z.name:
+for z in [p for p in Path("/kaggle/input").rglob("*")
+          if p.is_file() and "baseline" in str(p) and p.suffix != ".pt" and zipfile.is_zipfile(p)]:
+    if True:
         with zipfile.ZipFile(z) as archive:
             for m in archive.namelist():
                 if m.endswith("best.pt"):
