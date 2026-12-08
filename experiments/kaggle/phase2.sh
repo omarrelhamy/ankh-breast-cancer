@@ -50,8 +50,11 @@ audit_prepared(data)
 print("Phase 1 data audit passed")
 dest.mkdir(parents=True, exist_ok=True)
 wanted = {digest: (name, rel) for name, (rel, digest) in CHECKPOINTS.items()}
-for z in Path("/kaggle/input").rglob("*.zip"):
-    if "baseline" in z.name:
+# The Kaggle dataset ankh-baseline-models holds the Drive zip as a file named "download".
+candidates = [p for p in Path("/kaggle/input").rglob("*")
+              if p.is_file() and "baseline" in str(p) and p.suffix != ".pt" and zipfile.is_zipfile(p)]
+for z in candidates:
+    if True:
         with zipfile.ZipFile(z) as archive:
             for member in archive.namelist():
                 if member.endswith("best.pt"):
