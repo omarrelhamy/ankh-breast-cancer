@@ -29,6 +29,9 @@ python -m pip install -q uv==0.13.9
 uv python install 3.11
 uv sync --locked --no-default-groups --group dev --group gpu
 export PYTHONPATH=src
+# Kaggle's Jupyter sets MPLBACKEND to its inline backend, which the venv's matplotlib
+# rejects (Ultralytics then fails to load the dataset). Use the file-only backend.
+export MPLBACKEND=Agg
 if ! uv run --no-sync python -c "import torch,sys; sys.exit(0 if torch.cuda.is_available() else 1)"; then
   echo "DEVIATION: locked cu130 torch cannot see this GPU driver; installing torch 2.14.1 cu126 instead"
   uv pip install --python .venv torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu126
@@ -53,15 +56,21 @@ wanted = {digest: (name, rel) for name, (rel, digest) in CHECKPOINTS.items()}
 # The Kaggle dataset ankh-baseline-models holds the Drive zip as a file named "download".
 candidates = [p for p in Path("/kaggle/input").rglob("*")
               if p.is_file() and "baseline" in str(p) and p.suffix != ".pt" and zipfile.is_zipfile(p)]
+print("baseline candidates:", [str(p) for p in candidates] or "none")
+for p in Path("/kaggle/input").rglob("*"):
+    if p.is_file() and "baseline" in str(p):
+        print("  baseline input file:", p, p.stat().st_size, "bytes, zip" if zipfile.is_zipfile(p) else "")
 for z in candidates:
     if True:
         with zipfile.ZipFile(z) as archive:
+            print("  members ending .pt:", [m for m in archive.namelist() if m.endswith(".pt")])
             for member in archive.namelist():
                 if member.endswith("best.pt"):
                     archive.extract(member, dest / "zip")
 found = {}
 for path in [*Path("/kaggle/input").rglob("best.pt"), *(dest / "zip").rglob("best.pt")]:
     digest = sha256(path)
+    print("  found", path, digest[:16], "(known)" if digest in wanted else "(hash not in CHECKPOINTS)")
     if digest in wanted:
         found[wanted[digest][0]] = path
 for name, path in found.items():
