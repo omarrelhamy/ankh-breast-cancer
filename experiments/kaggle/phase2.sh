@@ -5,7 +5,9 @@
 # Inputs to attach: the Phase 1 notebook output, the CBIS-DDSM dataset, the baseline
 # checkpoints (ankh_vision_baseline_v1.zip or its two best.pt files), and, to continue an
 # interrupted run, the previous version of this notebook's output.
-# Training stops itself before Kaggle's 12-hour limit; the next version resumes from last.pt.
+# Training stops itself after the first epoch past TRAIN_HOURS (before Kaggle's 12-hour
+# limit) with a resumable last.pt; the next version resumes from it.
+# Use the "GPU T4 x2" accelerator: the locked CUDA 13 torch does not support P100 (Pascal).
 set -euo pipefail
 
 IMGSZ="${IMGSZ:-1536}"
@@ -84,16 +86,16 @@ if [ -n "$PREV" ] && [ ! -f "$RUNDIR/weights/last.pt" ]; then
   cp -r "$(dirname "$(dirname "$PREV")")" "$RUNDIR"
 fi
 if [ -f "$RUNDIR/weights/last.pt" ]; then
-  timeout --signal=INT "${TRAIN_HOURS}h" uv run --no-sync python -m vision.train_detector \
+  uv run --no-sync python -m vision.train_detector \
     --data "$TEMP/phase1/detector/dataset.yaml" --project "$WORK/runs/detector" --name "$RUN" \
-    --resume "$RUNDIR/weights/last.pt" || STATUS=$?
+    --resume "$RUNDIR/weights/last.pt" --time-budget-hours "$TRAIN_HOURS" || STATUS=$?
 else
-  timeout --signal=INT "${TRAIN_HOURS}h" uv run --no-sync python -m vision.train_detector \
+  uv run --no-sync python -m vision.train_detector \
     --data "$TEMP/phase1/detector/dataset.yaml" --project "$WORK/runs/detector" --name "$RUN" \
     --model yolov8s.pt --imgsz "$IMGSZ" --batch "$BATCH" --epochs "$EPOCHS" --patience "$PATIENCE" \
-    --cache disk --workers 4 || STATUS=$?
+    --cache disk --workers 4 --time-budget-hours "$TRAIN_HOURS" || STATUS=$?
 fi
-if [ "$STATUS" -ne 0 ]; then
+if [ "$STATUS" -ne 0 ] || [ -f "$RUNDIR/STOPPED_FOR_TIME" ]; then
   echo "TRAINING NOT FINISHED (exit $STATUS). Save this version, then run a new version with this output attached to resume."
   tail -3 "$RUNDIR/results.csv" 2>/dev/null || true
   exit 0
