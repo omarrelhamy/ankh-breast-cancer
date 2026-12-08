@@ -3,7 +3,8 @@
 # CPU only; no GPU needed. Run from the repository root inside a Kaggle notebook:
 #   bash experiments/kaggle/phase1.sh
 # Needs: Kaggle internet ON, the CBIS-DDSM dataset added as input (or it is downloaded),
-# and SPLIT_MANIFEST_ID = Google Drive file ID of the existing manifest.csv (link-shared).
+# and the existing manifest.csv attached as a dataset (or SPLIT_MANIFEST_ID = its Drive
+# file ID, shared by link).
 set -euo pipefail
 
 SPLIT_MANIFEST_ID="${SPLIT_MANIFEST_ID:-1JfOX8atIgInKbiMp5jbiXMctacvGnvy2}"
@@ -26,7 +27,11 @@ if [ -z "$ROOT" ]; then
 fi
 echo "dataset root: $ROOT"; ls "$ROOT"
 
-echo "== 3/6 existing split manifest from Drive =="
+echo "== 3/6 existing split manifest =="
+ATTACHED="$(find /kaggle/input -maxdepth 6 -type f -name 'manifest.csv' 2>/dev/null | head -1)"
+if [ -n "$ATTACHED" ]; then
+  echo "using attached $ATTACHED"; cp "$ATTACHED" "$OUT/old_manifest.csv"
+else
 uv run --no-sync python - "$SPLIT_MANIFEST_ID" "$OUT/old_manifest.csv" <<'PY'
 import sys, urllib.request
 file_id, dest = sys.argv[1], sys.argv[2]
@@ -37,7 +42,14 @@ if not data.startswith(b"split,") and b"patient_id" not in data[:300]:
 open(dest, "wb").write(data)
 print("saved", dest, len(data), "bytes")
 PY
+fi
 sha256sum "$OUT/old_manifest.csv"
+EXPECTED=c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925
+if [ "$(sha256sum "$OUT/old_manifest.csv" | cut -d' ' -f1)" = "$EXPECTED" ]; then
+  echo "manifest matches the frozen baseline hash"
+else
+  echo "WARNING: manifest hash differs from the frozen baseline ($EXPECTED)"
+fi
 
 echo "== 4/6 prepare full-resolution two-class data =="
 uv run --no-sync python -m vision.prepare_data --root "$ROOT" --out "$OUT/data" \
