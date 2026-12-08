@@ -1,12 +1,17 @@
 """Convert the Kaggle CBIS-DDSM JPEG dataset into two training sets:
 
   out/detector/   YOLO format (images/, labels/, dataset.yaml)  -> Stage 1 (YOLOv8)
+                  two classes by default: 0 = mass, 1 = calcification
   out/classifier/ ImageFolder format (split/benign|malignant)   -> Stage 2 (EfficientNet-B4)
   out/manifest.csv  one row per lesion (split, patient, label, bbox)
 
 Expected input layout (Kaggle "cbis-ddsm-breast-cancer-image-dataset"):
   <root>/csv/{mass,calc}_case_description_{train,test}_set.csv
   <root>/jpeg/<SeriesInstanceUID>/*.jpg
+
+Detector images are stored at full resolution unless --max-side is given (the
+original baseline used 1536). Use --split-manifest to reuse an existing patient
+split exactly instead of drawing a new one.
 
 Boxes come from the ROI mask images. Splits are by PATIENT so the same patient never
 appears in both train and validation/test. Run with --inspect first to check that your
@@ -35,6 +40,9 @@ try:
 except ImportError:  # tqdm is optional
     def tqdm(x, **kw):
         return x
+
+DETECTOR_CLASSES = {"two": {"mass": 0, "calc": 1}, "one": {"mass": 0, "calc": 0}}
+DETECTOR_NAMES = {"two": ["mass", "calcification"], "one": ["lesion"]}
 
 CASE_FILES = [f"{k}_case_description_{s}_set.csv" for k in ("mass", "calc") for s in ("train", "test")]
 
@@ -81,6 +89,49 @@ def assign_splits(cases, val_frac=0.15, seed=42, overlap_policy="error"):
     return cases, {"seed": seed, "val_frac": val_frac, "overlap_policy": overlap_policy,
                    "overlap_patients": overlap, "reassigned_source_train_rows": int(
                        (cases.official_split.eq("train") & cases.patient_id.isin(test)).sum())}
+
+
+def splits_from_manifest(cases, manifest_path):
+    """Reuse the patient split of an existing manifest exactly.
+
+    Patients absent from the old manifest get split "excluded" and are not written,
+    so the new data can never move a patient across splits."""
+    old = pd.read_csv(manifest_path, dtype={"patient_id": str, "image_uid": str})
+    if not {"patient_id", "split"} <= set(old.columns):
+        raise ValueError("Split manifest needs patient_id and split columns")
+    per_patient = old.groupby("patient_id").split.nunique()
+    if (per_patient > 1).any():
+        raise ValueError("Split manifest puts a patient in more than one split")
+    mapping = old.drop_duplicates("patient_id").set_index("patient_id").split
+    cases = cases.copy()
+    labels = cases.pathology.astype(str).str.strip().str.upper()
+    mapping_label = {"BENIGN": 0, "BENIGN_WITHOUT_CALLBACK": 0, "MALIGNANT": 1}
+    unknown = sorted(set(labels) - set(mapping_label))
+    if unknown:
+        raise ValueError(f"Unexpected pathology values: {unknown}")
+    cases["label"] = labels.map(mapping_label)
+    cases["split"] = cases.patient_id.astype(str).map(mapping).fillna("excluded")
+    return cases, {"split_source": str(manifest_path),
+                   "split_source_sha256": hashlib.sha256(Path(manifest_path).read_bytes()).hexdigest(),
+                   "excluded_patients": sorted(cases.loc[cases.split.eq("excluded"), "patient_id"].astype(str).unique())}
+
+
+def compare_splits(old_manifest, new_manifest):
+    """Patient, image and lesion counts per split, old against new."""
+    old = pd.read_csv(old_manifest, dtype={"patient_id": str, "image_uid": str})
+    new = pd.read_csv(new_manifest, dtype={"patient_id": str, "image_uid": str})
+    report = {"splits": {}}
+    for split in ("train", "val", "test"):
+        o, n = old[old.split.eq(split)], new[new.split.eq(split)]
+        op, np_ = set(o.patient_id), set(n.patient_id)
+        report["splits"][split] = {
+            "patients_old": len(op), "patients_new": len(np_),
+            "images_old": o.image_uid.nunique(), "images_new": n.image_uid.nunique(),
+            "lesions_old": len(o), "lesions_new": len(n),
+            "patients_missing_in_new": sorted(op - np_), "patients_added_in_new": sorted(np_ - op)}
+    report["patients_identical"] = all(not v["patients_missing_in_new"] and not v["patients_added_in_new"]
+                                       for v in report["splits"].values())
+    return report
 
 
 def norm_cols(df: pd.DataFrame) -> pd.DataFrame:
@@ -165,7 +216,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, required=True, help="Kaggle dataset folder (contains csv/ and jpeg/)")
     ap.add_argument("--out", type=Path, default=Path("data"))
-    ap.add_argument("--max-side", type=int, default=1536, help="longest side of the detector images")
+    ap.add_argument("--max-side", type=int, default=0,
+                    help="longest side of the detector images; 0 keeps full resolution (baseline used 1536)")
+    ap.add_argument("--detector-classes", choices=["two", "one"], default="two",
+                    help="two: 0=mass, 1=calcification; one: single 'lesion' class (baseline)")
+    ap.add_argument("--split-manifest", type=Path,
+                    help="existing manifest.csv whose patient split is reused exactly")
     ap.add_argument("--val-frac", type=float, default=0.15, help="share of TRAIN patients used for validation")
     ap.add_argument("--crop-pad", type=float, default=0.10)
     ap.add_argument("--seed", type=int, default=42)
@@ -187,7 +243,12 @@ def main():
     cases = load_cases(a.root / "csv")
     jpeg = a.root / "jpeg"
     cases["full_uid"] = cases["image_file_path"].map(series_uid)
-    cases, split_audit = assign_splits(cases, a.val_frac, a.seed, a.overlap_policy)
+    if a.split_manifest:
+        cases, split_audit = splits_from_manifest(cases, a.split_manifest)
+    else:
+        cases, split_audit = assign_splits(cases, a.val_frac, a.seed, a.overlap_policy)
+    split_audit.update(max_side=a.max_side, detector_classes=DETECTOR_NAMES[a.detector_classes])
+    class_ids = DETECTOR_CLASSES[a.detector_classes]
     if a.out.exists() and any(a.out.iterdir()):
         raise ValueError("Output is not empty; choose a fresh directory to avoid stale samples")
 
@@ -197,13 +258,18 @@ def main():
         for cls in ("benign", "malignant"):
             (a.out / "classifier" / sub / cls).mkdir(parents=True, exist_ok=True)
 
-    stats = {"images": 0, "lesions": 0, "skipped_no_full": 0, "skipped_no_mask": 0, "mask_resized": 0}
+    stats = {"images": 0, "lesions": 0, "skipped_no_full": 0, "skipped_no_mask": 0, "mask_resized": 0,
+             "excluded_images": 0}
     manifest = []
     groups = list(cases.groupby("full_uid"))
     if a.limit:
         groups = groups[: a.limit]
 
     for uid, g in tqdm(groups, desc="images"):
+        split = g["split"].iloc[0]
+        if split == "excluded":
+            stats["excluded_images"] += 1
+            continue
         files = list_images(jpeg / uid)
         if not files:
             stats["skipped_no_full"] += 1
@@ -211,7 +277,6 @@ def main():
         gray = load_gray(files[0])
         H, W = gray.shape
         enh = apply_clahe(gray)
-        split = g["split"].iloc[0]
         label_lines = []
         for i, (_, r) in enumerate(g.iterrows()):
             mask = find_mask(r, jpeg, (H, W), stats)
@@ -220,7 +285,8 @@ def main():
                 stats["skipped_no_mask"] += 1
                 continue
             x1, y1, x2, y2 = box
-            label_lines.append(f"0 {(x1 + x2) / 2 / W:.6f} {(y1 + y2) / 2 / H:.6f} {(x2 - x1) / W:.6f} {(y2 - y1) / H:.6f}")
+            cls_id = class_ids[r["abnormality_type"]]
+            label_lines.append(f"{cls_id} {(x1 + x2) / 2 / W:.6f} {(y1 + y2) / 2 / H:.6f} {(x2 - x1) / W:.6f} {(y2 - y1) / H:.6f}")
             cx1, cy1, cx2, cy2 = pad_box(box, W, H, pad=a.crop_pad)
             cls = "malignant" if r["label"] == 1 else "benign"
             cv2.imwrite(str(a.out / "classifier" / split / cls / f"{uid}_{i}.jpg"),
@@ -230,7 +296,7 @@ def main():
             stats["lesions"] += 1
         if not label_lines:
             continue
-        scale = min(1.0, a.max_side / max(H, W))
+        scale = min(1.0, a.max_side / max(H, W)) if a.max_side else 1.0
         det_img = enh if scale == 1.0 else cv2.resize(enh, (round(W * scale), round(H * scale)), interpolation=cv2.INTER_AREA)
         cv2.imwrite(str(a.out / "detector" / "images" / split / f"{uid}.jpg"), det_img, [cv2.IMWRITE_JPEG_QUALITY, 95])
         (a.out / "detector" / "labels" / split / f"{uid}.txt").write_text("\n".join(label_lines) + "\n")
@@ -241,8 +307,17 @@ def main():
     split_audit["stats"] = stats
     (a.out / "split_audit.json").write_text(json.dumps(split_audit, indent=2))
     det = (a.out / "detector").resolve()
+    names = "".join(f"  {i}: {n}\n" for i, n in enumerate(DETECTOR_NAMES[a.detector_classes]))
     (det / "dataset.yaml").write_text(
-        f"path: {det}\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n  0: lesion\n")
+        f"path: {det}\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n{names}")
+    if a.split_manifest:
+        diff = compare_splits(a.split_manifest, a.out / "manifest.csv")
+        (a.out / "split_diff.json").write_text(json.dumps(diff, indent=2))
+        print("\n=== split check against", a.split_manifest, "===")
+        for split, v in diff["splits"].items():
+            print(f"{split:5s} patients {v['patients_old']} -> {v['patients_new']}  "
+                  f"images {v['images_old']} -> {v['images_new']}  lesions {v['lesions_old']} -> {v['lesions_new']}")
+        print("patients identical per split:", diff["patients_identical"])
 
     print("\n=== summary ===")
     print(stats)

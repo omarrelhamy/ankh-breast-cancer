@@ -70,9 +70,15 @@ def test_prepare_data(tmp_path):
     p0 = m[m.patient_id == "P_00000"].iloc[0]
     assert (p0.x1, p0.y1, p0.x2, p0.y2) == (100, 150, 220, 260)
     # YOLO labels are normalised and the yaml points at an existing folder
-    lab = next((out / "detector" / "labels" / "test").glob("*.txt")).read_text().split()
-    assert lab[0] == "0" and all(0 <= float(v) <= 1 for v in lab[1:])
-    assert "names:" in (out / "detector" / "dataset.yaml").read_text()
+    for row in m.itertuples():
+        lab = (out / "detector" / "labels" / row.split / f"{row.image_uid}.txt").read_text().split()
+        assert lab[0] == ("0" if row.abnormality_type == "mass" else "1")
+        assert all(0 <= float(v) <= 1 for v in lab[1:])
+    yaml = (out / "detector" / "dataset.yaml").read_text()
+    assert "0: mass" in yaml and "1: calcification" in yaml
+    # full resolution by default: detector image keeps the source size
+    img = cv2.imread(str(next((out / "detector" / "images" / "test").glob("*.jpg"))), cv2.IMREAD_GRAYSCALE)
+    assert img.shape == (H, W)
     # crops exist in both class folders
     n_ben = len(list((out / "classifier").rglob("benign/*.jpg")))
     n_mal = len(list((out / "classifier").rglob("malignant/*.jpg")))
@@ -87,3 +93,50 @@ def test_pad_box():
     from common import pad_box
     x1, y1, x2, y2 = pad_box((10, 10, 20, 20), 100, 100, pad=0.1, min_size=64)
     assert x1 >= 0 and y1 >= 0 and x2 <= 100 and y2 <= 100 and (x2 - x1) >= 40
+
+
+def run_prepare(root, out, *extra):
+    r = subprocess.run([sys.executable, str(ROOT / "prepare_data.py"), "--root", str(root), "--out", str(out), *extra],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return r
+
+
+def test_split_manifest_is_reused_exactly(tmp_path):
+    import json
+    root = tmp_path / "kaggle"
+    make_fake(root)
+    run_prepare(root, tmp_path / "old", "--max-side", "300", "--detector-classes", "one", "--seed", "7")
+    old = pd.read_csv(tmp_path / "old" / "manifest.csv", dtype=str)
+    # a different seed would normally draw a different validation set
+    run_prepare(root, tmp_path / "new", "--seed", "123", "--split-manifest", str(tmp_path / "old" / "manifest.csv"))
+    new = pd.read_csv(tmp_path / "new" / "manifest.csv", dtype=str)
+    assert dict(zip(old.patient_id, old.split)) == dict(zip(new.patient_id, new.split))
+    diff = json.loads((tmp_path / "new" / "split_diff.json").read_text())
+    assert diff["patients_identical"] is True
+    assert all(v["lesions_old"] == v["lesions_new"] for v in diff["splits"].values())
+    # old one-class, 300 px data is unchanged in meaning; new data is full size with two classes
+    small = cv2.imread(str(next((tmp_path / "old" / "detector" / "images" / "train").glob("*.jpg"))), cv2.IMREAD_GRAYSCALE)
+    assert max(small.shape) == 300
+    assert "0: lesion" in (tmp_path / "old" / "detector" / "dataset.yaml").read_text()
+
+
+def test_split_manifest_excludes_unknown_patients(tmp_path):
+    root = tmp_path / "kaggle"
+    make_fake(root)
+    run_prepare(root, tmp_path / "old")
+    old = pd.read_csv(tmp_path / "old" / "manifest.csv", dtype=str)
+    dropped = old.patient_id.iloc[0]
+    old[old.patient_id != dropped].to_csv(tmp_path / "partial.csv", index=False)
+    run_prepare(root, tmp_path / "new", "--split-manifest", str(tmp_path / "partial.csv"))
+    new = pd.read_csv(tmp_path / "new" / "manifest.csv", dtype=str)
+    assert dropped not in set(new.patient_id) and len(new) == len(old) - 1
+
+
+def test_compare_splits_reports_moved_patient(tmp_path):
+    from prepare_data import compare_splits
+    pd.DataFrame({"split": ["train", "val"], "patient_id": ["A", "B"], "image_uid": ["1", "2"]}).to_csv(tmp_path / "o.csv", index=False)
+    pd.DataFrame({"split": ["train", "train"], "patient_id": ["A", "B"], "image_uid": ["1", "2"]}).to_csv(tmp_path / "n.csv", index=False)
+    d = compare_splits(tmp_path / "o.csv", tmp_path / "n.csv")
+    assert d["patients_identical"] is False
+    assert d["splits"]["val"]["patients_missing_in_new"] == ["B"]
