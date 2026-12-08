@@ -1,4 +1,9 @@
-"""Stage 1: fine-tune YOLOv8 to localise lesions (single class: 'lesion')."""
+"""Stage 1: fine-tune YOLOv8 to localise lesions.
+
+The classes come from the prepared dataset.yaml (baseline: one 'lesion' class;
+Phase 2: 0 = mass, 1 = calcification). Ultralytics saves weights/last.pt every epoch,
+so an interrupted run continues with --resume.
+"""
 import argparse
 from pathlib import Path
 
@@ -18,6 +23,9 @@ def main():
     ap.add_argument("--name", default="yolov8s_lesion")
     ap.add_argument("--patience", type=int, default=20)
     ap.add_argument("--resume", type=Path, help="resume an interrupted last.pt checkpoint")
+    ap.add_argument("--cache", choices=["none", "disk", "ram"], default="none",
+                    help="cache decoded images (disk/ram); speeds up full-resolution data")
+    ap.add_argument("--workers", type=int, default=8)
     if __package__:
         from .config import parse_args
     else:
@@ -55,6 +63,7 @@ def main():
         model.train(
             data=str(data), imgsz=a.imgsz, epochs=a.epochs, batch=a.batch, device=a.device,
             project=str(project), name=a.name, patience=a.patience, seed=42,
+            cache=False if a.cache == "none" else a.cache, workers=a.workers,
             # Preserve the augmentations used in the historical Colab run.
             hsv_h=0.0, hsv_s=0.0, hsv_v=0.2, flipud=0.0, fliplr=0.5, degrees=0.0, scale=0.3,
         )
