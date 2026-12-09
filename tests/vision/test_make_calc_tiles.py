@@ -44,3 +44,19 @@ def test_build_keeps_calcs_only_and_samples_negatives(tmp_path):
         assert tile.shape == (100, 100)  # native resolution, no resize
     audit = json.loads((out / "tiles_audit.json").read_text())
     assert audit["settings"]["size"] == 100
+
+
+def test_with_masses_keeps_two_classes(tmp_path):
+    src = tmp_path / "src"
+    for sub in ("images/train", "labels/train", "images/val", "labels/val"):
+        (src / sub).mkdir(parents=True)
+    image = np.full((200, 300), 120, np.uint8)
+    for split in ("train", "val"):
+        cv2.imwrite(str(src / "images" / split / "a.jpg"), image)
+        (src / "labels" / split / "a.txt").write_text("1 0.1 0.1 0.04 0.04\n0 0.7 0.8 0.1 0.1\n")
+    out = tmp_path / "tiles"
+    stats = build(src, out, size=100, overlap=0.0, neg_ratio=0.0, with_masses=True)
+    assert stats["train"]["positive_tiles"] == 2
+    lines = [l for p in (out / "labels" / "train").glob("*.txt") for l in p.read_text().split("\n") if l]
+    assert sorted(l[0] for l in lines) == ["0", "1"]
+    assert "1: calcification" in (out / "dataset.yaml").read_text()

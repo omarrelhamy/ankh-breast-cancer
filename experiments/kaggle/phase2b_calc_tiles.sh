@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Phase 2b on Kaggle (GPU): calcification-only YOLOv8s on full-resolution tiles.
+# Phase 2b on Kaggle (GPU): YOLOv8s on full-resolution tiles. Default CLASSES=both
+# (mass + calcification, so its masses can be compared with the 1536 px detector);
+# CLASSES=calc trains calcifications only.
 # Run from the repository root inside a Kaggle notebook ("GPU T4 x2"; not P100):
 #   bash experiments/kaggle/phase2b_calc_tiles.sh
 # Inputs: the Phase 1 notebook output (ankh-phase1-data); to resume, also this
@@ -14,8 +16,9 @@ BATCH="${BATCH:-16}"
 EPOCHS="${EPOCHS:-80}"
 PATIENCE="${PATIENCE:-20}"
 NEG_RATIO="${NEG_RATIO:-1.0}"
+CLASSES="${CLASSES:-both}"
 TRAIN_HOURS="${TRAIN_HOURS:-10.5}"
-RUN="yolov8s_calc_tiles_${TILE}"
+RUN="yolov8s_tiles_${CLASSES}_${TILE}"
 WORK=/kaggle/working
 TEMP=/kaggle/temp
 mkdir -p "$WORK/phase2b" "$TEMP"
@@ -30,13 +33,14 @@ uv sync --locked --no-default-groups --group dev --group gpu
 export PYTHONPATH=src MPLBACKEND=Agg PYTHONUNBUFFERED=1
 uv run --no-sync python -c "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 
-echo "== 2/4 build calcification tiles from Phase 1 data =="
+echo "== 2/4 build tiles ($CLASSES) from Phase 1 data =="
 SRC="$(find /kaggle/input -maxdepth 8 -path '*phase1/data/detector/dataset.yaml' 2>/dev/null | head -1 | xargs -r dirname)"
 [ -n "$SRC" ] || { echo "Phase 1 output not attached"; exit 1; }
-TILES="$TEMP/calc_tiles_${TILE}"
+TILES="$TEMP/tiles_${CLASSES}_${TILE}"
+EXTRA=(); [ "$CLASSES" = both ] && EXTRA=(--with-masses)
 if [ ! -f "$TILES/dataset.yaml" ]; then
   uv run --no-sync python -m vision.make_calc_tiles --src "$SRC" --out "$TILES" \
-    --size "$TILE" --neg-ratio "$NEG_RATIO"
+    --size "$TILE" --neg-ratio "$NEG_RATIO" "${EXTRA[@]}"
 fi
 cp "$TILES/tiles_audit.json" "$WORK/phase2b/"
 
