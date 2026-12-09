@@ -65,10 +65,12 @@ for z in candidates:
         with zipfile.ZipFile(z) as archive:
             print("  members ending .pt:", [m for m in archive.namelist() if m.endswith(".pt")])
             for member in archive.namelist():
-                if member.endswith("best.pt"):
+                if member.endswith(".pt"):
                     archive.extract(member, dest / "zip")
 found = {}
-for path in [*Path("/kaggle/input").rglob("best.pt"), *(dest / "zip").rglob("best.pt")]:
+# The Drive zip stores models/detector_best.pt and models/classifier_best.pt, so match any
+# .pt file by hash, not by the name best.pt.
+for path in [*Path("/kaggle/input").rglob("*best.pt"), *(dest / "zip").rglob("*.pt")]:
     digest = sha256(path)
     print("  found", path, digest[:16], "(known)" if digest in wanted else "(hash not in CHECKPOINTS)")
     if digest in wanted:
