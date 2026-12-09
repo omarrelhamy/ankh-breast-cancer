@@ -6,7 +6,6 @@ No weights, training behavior or existing pipeline defaults are modified.
 from types import SimpleNamespace
 
 import numpy as np
-import torch
 
 
 def tile_windows(width, height, size=1024, overlap=0.25):
@@ -54,6 +53,8 @@ class TiledDetector:
         self.max_passes = max_passes
 
     def predict(self, image, **kwargs):
+        import torch  # only inference needs torch; tile_windows is also used to build training tiles
+
         h, w = image.shape[:2]
         windows = tile_windows(w, h, self.size, self.overlap)
         # A small image needs one global pass, not an identical second pass.
