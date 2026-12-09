@@ -15,6 +15,7 @@ BATCH="${BATCH:-4}"
 EPOCHS="${EPOCHS:-100}"
 PATIENCE="${PATIENCE:-20}"
 TRAIN_HOURS="${TRAIN_HOURS:-10.5}"
+CACHE="${CACHE:-disk}"
 RUN="yolov8s_2class_${IMGSZ}"
 WORK=/kaggle/working
 TEMP=/kaggle/temp
@@ -32,6 +33,8 @@ export PYTHONPATH=src
 # Kaggle's Jupyter sets MPLBACKEND to its inline backend, which the venv's matplotlib
 # rejects (Ultralytics then fails to load the dataset). Use the file-only backend.
 export MPLBACKEND=Agg
+# Unbuffered Python output so Kaggle shows progress lines while training runs.
+export PYTHONUNBUFFERED=1
 if ! uv run --no-sync python -c "import torch,sys; sys.exit(0 if torch.cuda.is_available() else 1)"; then
   echo "DEVIATION: locked cu130 torch cannot see this GPU driver; installing torch 2.14.1 cu126 instead"
   uv pip install --python .venv torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu126
@@ -107,7 +110,7 @@ else
   uv run --no-sync python -m vision.train_detector \
     --data "$TEMP/phase1/detector/dataset.yaml" --project "$WORK/runs/detector" --name "$RUN" \
     --model yolov8s.pt --imgsz "$IMGSZ" --batch "$BATCH" --epochs "$EPOCHS" --patience "$PATIENCE" \
-    --cache disk --workers 4 --time-budget-hours "$TRAIN_HOURS" || STATUS=$?
+    --cache "$CACHE" --workers 4 --time-budget-hours "$TRAIN_HOURS" || STATUS=$?
 fi
 if [ "$STATUS" -ne 0 ] || [ -f "$RUNDIR/STOPPED_FOR_TIME" ]; then
   echo "TRAINING NOT FINISHED (exit $STATUS). Save this version, then run a new version with this output attached to resume."
