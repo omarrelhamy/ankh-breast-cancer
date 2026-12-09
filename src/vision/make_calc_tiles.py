@@ -1,4 +1,4 @@
-"""Phase 2b: full-resolution tiles for a calcification-only detector.
+"""Phase 2b: full-resolution tiles for a calcification detector (optionally masses too).
 
 Reads the Phase 1 two-class YOLO data (images at full resolution, class 1 =
 calcification) and writes a one-class YOLO dataset of square tiles cut at native
@@ -11,7 +11,9 @@ resolution, so specks a few pixels wide are not shrunk away.
 - Every tile with a calcification is kept. Tiles without one are kept only if they
   contain breast tissue (mean grey >= --min-tissue) and are sampled at
   --neg-ratio negatives per positive tile, per split, with a fixed seed.
-- Masses are ignored (they are the 1536 px detector's job).
+- By default only calcifications are kept (one class). With --with-masses, masses are
+  kept as well (0 = mass, 1 = calcification), so the tile detector can be compared with
+  the 1536 px whole-image detector on masses too.
 
 Only train and val are tiled; the test split is never read.
 
@@ -28,7 +30,7 @@ import numpy as np
 
 from .tiling import tile_windows
 
-CALC = 1
+MASS, CALC = 0, 1
 
 
 def read_boxes(label_path, width, height, cls=CALC):
@@ -45,8 +47,8 @@ def read_boxes(label_path, width, height, cls=CALC):
     return boxes
 
 
-def tile_labels(boxes, window, min_visible=0.5):
-    """Boxes clipped to the window, as YOLO lines relative to the tile (class 0)."""
+def tile_labels(boxes, window, min_visible=0.5, cls=0):
+    """Boxes clipped to the window, as YOLO lines relative to the tile."""
     x1, y1, x2, y2 = window
     tw, th = x2 - x1, y2 - y1
     lines = []
@@ -58,13 +60,13 @@ def tile_labels(boxes, window, min_visible=0.5):
         # it fills at least a quarter of the tile, even if under min_visible of the box.
         if area <= 0 or (inside / area < min_visible and inside < 0.25 * tw * th):
             continue
-        lines.append(f"0 {((cx1 + cx2) / 2 - x1) / tw:.6f} {((cy1 + cy2) / 2 - y1) / th:.6f} "
+        lines.append(f"{cls} {((cx1 + cx2) / 2 - x1) / tw:.6f} {((cy1 + cy2) / 2 - y1) / th:.6f} "
                      f"{(cx2 - cx1) / tw:.6f} {(cy2 - cy1) / th:.6f}")
     return lines
 
 
 def build(src, out, size=1024, overlap=0.25, min_visible=0.5, neg_ratio=1.0,
-          min_tissue=20, seed=42, splits=("train", "val")):
+          min_tissue=20, seed=42, splits=("train", "val"), with_masses=False):
     src, out = Path(src), Path(out)
     rng = random.Random(seed)
     stats = {}
@@ -78,11 +80,14 @@ def build(src, out, size=1024, overlap=0.25, min_visible=0.5, neg_ratio=1.0,
             if image is None:
                 raise ValueError(f"Unreadable image {image_path}")
             h, w = image.shape
-            boxes = read_boxes(src / "labels" / split / f"{image_path.stem}.txt", w, h)
+            label_path = src / "labels" / split / f"{image_path.stem}.txt"
+            calcs = read_boxes(label_path, w, h, CALC)
+            masses = read_boxes(label_path, w, h, MASS) if with_masses else []
             for window in tile_windows(w, h, size, overlap):
                 x1, y1, x2, y2 = window
                 name = f"{image_path.stem}_{x1}_{y1}"
-                lines = tile_labels(boxes, window, min_visible)
+                lines = (tile_labels(masses, window, min_visible, cls=MASS) +
+                         tile_labels(calcs, window, min_visible, cls=CALC if with_masses else 0))
                 if lines:
                     cv2.imwrite(str(out / "images" / split / f"{name}.jpg"), image[y1:y2, x1:x2],
                                 [cv2.IMWRITE_JPEG_QUALITY, 95])
@@ -98,10 +103,11 @@ def build(src, out, size=1024, overlap=0.25, min_visible=0.5, neg_ratio=1.0,
             (out / "labels" / split / f"{name}.txt").write_text("")
         stats[split] = {"positive_tiles": positives, "negative_tiles": len(keep),
                         "negative_candidates": len(negatives)}
+    names = "  0: mass\n  1: calcification\n" if with_masses else "  0: calcification\n"
     (out / "dataset.yaml").write_text(
-        f"path: {out.resolve()}\ntrain: images/train\nval: images/val\nnames:\n  0: calcification\n")
+        f"path: {out.resolve()}\ntrain: images/train\nval: images/val\nnames:\n{names}")
     settings = dict(size=size, overlap=overlap, min_visible=min_visible, neg_ratio=neg_ratio,
-                    min_tissue=min_tissue, seed=seed)
+                    min_tissue=min_tissue, seed=seed, with_masses=with_masses)
     (out / "tiles_audit.json").write_text(json.dumps({"settings": settings, "stats": stats}, indent=2))
     return stats
 
@@ -116,8 +122,10 @@ def main():
     ap.add_argument("--neg-ratio", type=float, default=1.0)
     ap.add_argument("--min-tissue", type=float, default=20)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--with-masses", action="store_true", help="also keep masses (2 classes)")
     a = ap.parse_args()
-    stats = build(a.src, a.out, a.size, a.overlap, a.min_visible, a.neg_ratio, a.min_tissue, a.seed)
+    stats = build(a.src, a.out, a.size, a.overlap, a.min_visible, a.neg_ratio, a.min_tissue, a.seed,
+                  with_masses=a.with_masses)
     print(json.dumps(stats, indent=2))
 
 
