@@ -11,7 +11,15 @@ scores each candidate rule per mammogram:
 
 For each rule the threshold is the one with the best F1 among thresholds keeping
 recall >= --min-recall. The winner is the rule with the best F1 at that threshold;
-rule, threshold and scores are written to frozen_rule.json. Never run on test data.
+rule, threshold and scores are written to frozen_rule.json, with a patient-free
+bootstrap 95% interval (mammograms resampled) for the winner's F1 and AUC at the frozen
+threshold. Both rule and threshold are chosen on validation, so that F1 is optimistic:
+the honest number is the single test run in Phase 5. Never run on test data.
+
+Only boxes the Phase 2 rule keeps are used (confidence >= --conf, rank <= --max-boxes),
+because detector_eval scores more boxes than that for merged systems. If the eval
+folder has no truth.csv, pass --manifest and --raw-root to rebuild it with the same
+validation cohort (identical images merged, 348 mammograms).
 """
 import argparse
 import json
@@ -22,8 +30,9 @@ import pandas as pd
 from sklearn.metrics import f1_score, roc_auc_score
 
 
-def rule_scores(boxes, mammograms):
-    kept = boxes[boxes.malignant_probability.notna()].copy()
+def rule_scores(boxes, mammograms, conf=0.10, max_boxes=10):
+    kept = boxes[boxes.malignant_probability.notna() & (boxes.confidence >= conf)
+                 & (boxes["rank"] <= max_boxes)].copy()
     kept["cxp"] = kept.confidence * kept.malignant_probability
     rules = {
         "max_prob": kept.groupby("mammogram").malignant_probability.max(),
@@ -53,20 +62,50 @@ def pick_threshold(y, score, min_recall):
     return best
 
 
+def bootstrap(y, score, threshold, n=2000, seed=42):
+    """95% intervals for F1 and AUC at a fixed threshold, resampling mammograms."""
+    rng = np.random.default_rng(seed)
+    f1s, aucs = [], []
+    for _ in range(n):
+        idx = rng.integers(0, len(y), len(y))
+        if len(np.unique(y[idx])) < 2:
+            continue
+        f1s.append(f1_score(y[idx], score[idx] >= threshold, zero_division=0))
+        aucs.append(roc_auc_score(y[idx], score[idx]))
+    q = lambda v: [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
+    return {"f1_95ci": q(f1s), "auc_95ci": q(aucs), "resamples": len(f1s)}
+
+
+def load_truth(eval_dir, manifest=None, raw_root=None):
+    if (eval_dir / "truth.csv").exists():
+        return pd.read_csv(eval_dir / "truth.csv", index_col=0)["truth"]
+    if manifest is None or raw_root is None:
+        raise SystemExit("No truth.csv: pass --manifest and --raw-root")
+    from .detector_eval import validation_cohort
+    val, _, counts = validation_cohort(manifest, raw_root)
+    print("rebuilt validation truth:", counts)
+    return val.groupby("mammogram").label.apply(lambda x: int(x.eq("malignant").any())).rename("truth")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--eval-dir", type=Path, required=True, help="detector_eval output (boxes.csv, truth.csv)")
     ap.add_argument("--detector", required=True, help="detector name inside boxes.csv")
     ap.add_argument("--min-recall", type=float, default=0.80)
+    ap.add_argument("--conf", type=float, default=0.10)
+    ap.add_argument("--max-boxes", type=int, default=10)
+    ap.add_argument("--manifest", type=Path)
+    ap.add_argument("--raw-root", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
 
-    truth = pd.read_csv(a.eval_dir / "truth.csv", index_col=0)["truth"]
+    truth = load_truth(a.eval_dir, a.manifest, a.raw_root)
     boxes = pd.read_csv(a.eval_dir / "boxes.csv")
     boxes = boxes[boxes.detector.eq(a.detector)]
     y = truth.to_numpy()
     table = []
-    for name, score in rule_scores(boxes, truth.index).items():
+    scores = rule_scores(boxes, truth.index, a.conf, a.max_boxes)
+    for name, score in scores.items():
         s = score.to_numpy()
         choice = pick_threshold(y, s, a.min_recall)
         row = {"rule": name, "auc": float(roc_auc_score(y, s))}
@@ -76,8 +115,10 @@ def main():
     table = pd.DataFrame(table).sort_values("f1", ascending=False, na_position="last")
     print(table.to_string(index=False))
     winner = table.iloc[0].to_dict()
+    winner.update(bootstrap(y, scores[winner["rule"]].to_numpy(), winner["threshold"]))
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps({"split": "val", "mammograms": int(len(y)), "min_recall": a.min_recall,
+                                 "box_filter": {"conf": a.conf, "max_boxes": a.max_boxes},
                                  "detector": a.detector, "frozen_rule": winner,
                                  "all_rules": table.to_dict(orient="records")}, indent=2))
     print("frozen:", winner)

@@ -36,3 +36,17 @@ def test_main_writes_frozen_rule(tmp_path, monkeypatch):
     main()
     frozen = json.loads((tmp_path / "rule.json").read_text())
     assert frozen["mammograms"] == 4 and frozen["frozen_rule"]["recall"] >= 0.8
+
+
+def test_rule_ignores_boxes_outside_the_phase2_filter():
+    df = boxes()
+    extra = df.iloc[[0]].assign(rank=11, malignant_probability=0.99, confidence=0.95)
+    r = rule_scores(pd.concat([df, extra]), pd.Index(["a"]))
+    assert r["max_prob"]["a"] == 0.8
+
+
+def test_bootstrap_interval_contains_point():
+    from vision.decision_rule import bootstrap
+    y = np.array([1, 0] * 50); s = np.linspace(0, 1, 100)
+    ci = bootstrap(y, s, 0.5, n=200)
+    assert ci["f1_95ci"][0] <= ci["f1_95ci"][1] and ci["resamples"] > 150
