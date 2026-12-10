@@ -48,6 +48,7 @@ def test_coordinate_offsets_nms_and_small_image_single_pass():
     assert detector.calls == 3  # global and two tiles
     np.testing.assert_allclose(boxes.xyxy, [[1, 2, 10, 12], [51, 2, 60, 12]])
     # Shared origin global and tile duplicate gets suppressed. Other tile is offset correctly.
+    assert boxes.cls.tolist() == [0, 0]  # stub has no classes: zeros
     detector.calls = 0
     TiledDetector(detector).predict(np.zeros((20, 30, 3)))
     assert detector.calls == 1

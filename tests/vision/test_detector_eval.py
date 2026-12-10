@@ -55,3 +55,28 @@ def test_time_budget_callback(tmp_path):
     assert not stopped
     now[0] = 3700; cb(trainer)
     assert stopped and "epoch 5" in (tmp_path / "run" / STOP_MARKER).read_text()
+
+
+def test_parse_tiled_and_combine():
+    from vision.detector_eval import parse_combine
+    assert parse_detector("t=/x/best.pt@tile1024")[2:] == (1024, True)
+    assert parse_detector("n=/x/best.pt@1536")[3] is False
+    assert parse_combine("split=new:0+tiles:1") == ("split", [("new", {0}), ("tiles", {1})])
+    assert parse_combine("u=new+tiles")[1] == [("new", None), ("tiles", None)]
+
+
+def test_combine_boxes_filters_classes_merges_and_reranks():
+    from vision.detector_eval import combine_boxes
+    row = lambda det, rank, box, conf, cls: dict(detector=det, mammogram="a", rank=rank, x1=box[0], y1=box[1],
+                                                 x2=box[2], y2=box[3], confidence=conf, box_class=cls,
+                                                 malignant_probability=0.5)
+    boxes = pd.DataFrame([row("new", 1, (0, 0, 10, 10), 0.6, 0),     # mass, kept
+                          row("new", 2, (50, 50, 60, 60), 0.5, 1),   # calc from new: dropped by class
+                          row("tiles", 1, (0, 0, 10, 11), 0.9, 0),   # mass from tiles: dropped by class
+                          row("tiles", 2, (70, 70, 80, 80), 0.7, 1),  # calc, kept
+                          row("tiles", 3, (70, 70, 80, 81), 0.3, 1)])  # duplicate calc: NMS
+    merged = combine_boxes(boxes, "split", [("new", {0}), ("tiles", {1})])
+    assert list(merged.confidence) == [0.7, 0.6] and list(merged["rank"]) == [1, 2]
+    assert set(merged.detector) == {"split"}
+    union = combine_boxes(boxes, "u", [("new", None), ("tiles", None)])
+    assert list(union.confidence) == [0.9, 0.7, 0.5]  # overlapping mass boxes merged across detectors

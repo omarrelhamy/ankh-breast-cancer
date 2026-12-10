@@ -15,6 +15,18 @@ one mammogram, as in the authorised cohort amendment: 355 UIDs -> 348 mammograms
 Writes metrics.json (per detector: per-class recall, unmatched boxes per image,
 detector F1, whole-system F1/recall/AUC) and boxes.csv (every kept box, for Phase 4).
 
+A detector given as NAME=PATH@tile1024 runs tiled at native resolution (one global
+pass plus 1024 px tiles with 25% overlap, merged by NMS), as the tile detector was
+trained. --combine builds a merged system from detectors already run, optionally
+keeping only some classes from each (0 = mass, 1 = calcification):
+
+  --combine split=new:0+tiles:1     masses from new, calcifications from tiles
+  --combine union=new+tiles         every box from both
+
+Merged boxes go through NMS (--combine-iou) and are re-ranked by confidence, then the
+same rule applies. Boxes up to rank --classify-boxes are scored by the classifier so
+merged top-10 boxes have probabilities; metrics report any kept box left unscored.
+
 Usage:
   python -m vision.detector_eval --raw-root CBIS --manifest DATA/manifest.csv \
       --classifier b4.pt --detector old=yolo_old.pt@1024 --detector new=best.pt@1536 --out OUT
@@ -66,11 +78,54 @@ def validation_cohort(manifest_path, raw_root):
 
 
 def parse_detector(spec):
+    """NAME=PATH@IMGSZ (whole image) or NAME=PATH@tileSIZE (tiled at native resolution)."""
     name, rest = spec.split("=", 1)
     path, _, size = rest.rpartition("@")
+    tiled = size.startswith("tile")
+    size = size[4:] if tiled else size
     if not path or not size.isdigit():
-        raise argparse.ArgumentTypeError("Use NAME=PATH@IMGSZ, e.g. new=best.pt@1536")
-    return name, Path(path), int(size)
+        raise argparse.ArgumentTypeError("Use NAME=PATH@IMGSZ or NAME=PATH@tile1024")
+    return name, Path(path), int(size), tiled
+
+
+def parse_combine(spec):
+    """NAME=DET[:CLS[,CLS]]+DET[:CLS] -> (name, [(det, classes or None), ...])."""
+    name, _, rest = spec.partition("=")
+    parts = []
+    for part in rest.split("+"):
+        det, _, cls = part.partition(":")
+        if not det:
+            raise argparse.ArgumentTypeError("Use NAME=DET[:CLS]+DET[:CLS], e.g. split=new:0+tiles:1")
+        parts.append((det, {int(c) for c in cls.split(",")} if cls else None))
+    if not name or len(parts) < 2:
+        raise argparse.ArgumentTypeError("A combination needs a name and at least two parts")
+    return name, parts
+
+
+def combine_boxes(boxes, name, parts, iou_threshold=0.5):
+    """Merge saved boxes of several detectors into one detector NAME (NMS, re-ranked)."""
+    from .tiling import merge_nms
+
+    pieces = []
+    for det, classes in parts:
+        mine = boxes[boxes.detector == det]
+        if mine.empty:
+            raise ValueError(f"Combination {name}: detector {det} has no boxes")
+        if classes is not None:
+            mine = mine[mine.box_class.isin(classes)]
+        pieces.append(mine)
+    pool = pd.concat(pieces, ignore_index=True)
+    out = []
+    for mammogram, group in pool.groupby("mammogram", sort=True):
+        group = group.sort_values("confidence", ascending=False, kind="stable").reset_index(drop=True)
+        _, _, keep = merge_nms(group[["x1", "y1", "x2", "y2"]].to_numpy(float),
+                               group.confidence.to_numpy(float), iou_threshold, return_index=True)
+        kept = group.iloc[keep].copy()
+        kept["rank"] = np.arange(1, len(kept) + 1)
+        out.append(kept)
+    merged = pd.concat(out, ignore_index=True) if out else pool.iloc[:0].copy()
+    merged["detector"] = name
+    return merged
 
 
 def detector_f1(loc):
@@ -84,7 +139,7 @@ def summarize(val, boxes, names, conf, max_boxes, threshold):
     truth = val.groupby("mammogram").label.apply(lambda x: int(x.eq("malignant").any()))
     for name in names:
         kept = boxes[(boxes.detector == name) & (boxes.confidence >= conf) & (boxes["rank"] <= max_boxes)]
-        tp = unmatched = total = 0
+        tp = unmatched = total = unscored = 0
         by_type = {"mass": [0, 0], "calc": [0, 0]}
         scores = []
         for mammogram, annotations in lesions_by_image.items():
@@ -95,7 +150,8 @@ def summarize(val, boxes, names, conf, max_boxes, threshold):
             for kind in by_type:
                 by_type[kind][0] += loc["by_type"][kind]["matched"]
                 by_type[kind][1] += loc["by_type"][kind]["total"]
-            scores.append(float(mine.malignant_probability.max()) if len(mine) else 0.0)
+            unscored += int(mine.malignant_probability.isna().sum())
+            scores.append(float(mine.malignant_probability.max()) if mine.malignant_probability.notna().any() else 0.0)
         y = truth.loc[list(lesions_by_image)].to_numpy()
         system = classification(y, np.array(scores), threshold)
         loc_all = {"tp": tp, "unmatched": unmatched, "total": total}
@@ -106,7 +162,8 @@ def summarize(val, boxes, names, conf, max_boxes, threshold):
                          "unmatched_per_image": unmatched / len(lesions_by_image),
                          "mass_recall": by_type["mass"][0] / by_type["mass"][1],
                          "calc_recall": by_type["calc"][0] / by_type["calc"][1],
-                         "mass": by_type["mass"], "calc": by_type["calc"]},
+                         "mass": by_type["mass"], "calc": by_type["calc"],
+                         "kept_boxes_unscored": unscored},
         }
     return result
 
@@ -116,7 +173,13 @@ def main():
     ap.add_argument("--raw-root", type=Path, required=True, help="CBIS-DDSM folder with jpeg/")
     ap.add_argument("--manifest", type=Path, required=True, help="prepared manifest.csv (validation rows are used)")
     ap.add_argument("--classifier", type=Path, required=True)
-    ap.add_argument("--detector", type=parse_detector, action="append", required=True, help="NAME=PATH@IMGSZ")
+    ap.add_argument("--detector", type=parse_detector, action="append", required=True,
+                    help="NAME=PATH@IMGSZ or NAME=PATH@tile1024")
+    ap.add_argument("--combine", type=parse_combine, action="append", default=[],
+                    help="NAME=DET[:CLS]+DET[:CLS], e.g. split=new:0+tiles:1")
+    ap.add_argument("--combine-iou", type=float, default=0.5)
+    ap.add_argument("--classify-boxes", type=int, default=20,
+                    help="score boxes up to this rank (>= --max-boxes) so merged systems are scored")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--conf", type=float, default=0.10)
     ap.add_argument("--max-boxes", type=int, default=10)
@@ -132,6 +195,11 @@ def main():
 
     if a.out.exists():
         ap.error("Output exists; choose a fresh directory")
+    names = [d[0] for d in a.detector]
+    for cname, parts in a.combine:
+        if cname in names or any(det not in names for det, _ in parts):
+            ap.error(f"--combine {cname}: unknown detector or duplicate name")
+    classify_rank = max(a.max_boxes, a.classify_boxes)
     val, paths, counts = validation_cohort(a.manifest, a.raw_root)
     print("validation cohort:", counts, "expected:", EXPECTED)
 
@@ -144,7 +212,9 @@ def main():
     classifier.load_state_dict(ckpt["model"])
     classifier.to(device).eval()
     transform = eval_transform(ckpt.get("img_size", 380))
-    detectors = [(name, YOLO(str(path)), size, file_sha256(path)) for name, path, size in a.detector]
+    from .tiling import TiledDetector
+    detectors = [(name, TiledDetector(YOLO(str(path)), size=size, max_passes=128) if tiled else YOLO(str(path)),
+                  size, file_sha256(path), tiled) for name, path, size, tiled in a.detector]
 
     rows = []
     with torch.no_grad():
@@ -153,7 +223,7 @@ def main():
             H, W = gray.shape
             enh = apply_clahe(gray)
             image = to_3ch(enh)
-            for name, model, size, _ in detectors:
+            for name, model, size, _, _ in detectors:
                 res = model.predict(image, imgsz=size, conf=a.save_conf, device=det_device,
                                     verbose=False, max_det=300)[0]
                 xyxy = res.boxes.xyxy.cpu().numpy()
@@ -161,7 +231,7 @@ def main():
                 classes = res.boxes.cls.cpu().numpy().astype(int)
                 for rank, j in enumerate(confs.argsort()[::-1], start=1):
                     probability = np.nan
-                    if confs[j] >= a.conf and rank <= a.max_boxes:
+                    if confs[j] >= a.conf and rank <= classify_rank:
                         x1, y1, x2, y2 = pad_box(xyxy[j], W, H, pad=0.10)
                         crop = Image.fromarray(enh[y1:y2, x1:x2]).convert("RGB")
                         probability = torch.sigmoid(classifier(transform(crop).unsqueeze(0).to(device))).item()
@@ -175,21 +245,28 @@ def main():
 
     boxes = pd.DataFrame(rows, columns=["detector", "mammogram", "rank", "x1", "y1", "x2", "y2",
                                         "confidence", "box_class", "malignant_probability"])
-    metrics = summarize(val, boxes, [d[0] for d in detectors], a.conf, a.max_boxes, a.system_threshold)
+    for cname, parts in a.combine:
+        boxes = pd.concat([boxes, combine_boxes(boxes, cname, parts, a.combine_iou)], ignore_index=True)
+    metrics = summarize(val, boxes, names + [c[0] for c in a.combine], a.conf, a.max_boxes, a.system_threshold)
     a.out.mkdir(parents=True)
     boxes.to_csv(a.out / "boxes.csv", index=False)
     report = {"split": "val", "cohort": counts, "cohort_matches_expected": counts == EXPECTED,
               "rule": {"conf": a.conf, "max_boxes": a.max_boxes, "score": "max malignant probability",
                        "system_threshold": a.system_threshold, "match_iou": 0.5},
               "classifier_sha256": file_sha256(a.classifier),
-              "detectors": {name: {"imgsz": size, "sha256": digest} for name, _, size, digest in detectors},
+              "detectors": {name: {"imgsz": size, "tiled": tiled, "sha256": digest}
+                            for name, _, size, digest, tiled in detectors},
+              "combinations": {cname: [[det, sorted(cls) if cls else "all"] for det, cls in parts]
+                               for cname, parts in a.combine},
+              "combine_iou": a.combine_iou, "classify_boxes": classify_rank,
               "results": metrics}
     (a.out / "metrics.json").write_text(json.dumps(report, indent=2))
     for name, m in metrics.items():
         s, d = m["whole_system"], m["detector"]
         print(f"{name:10s} system F1 {s['f1']:.4f} recall {s['sensitivity']:.4f} AUC {s['auc']:.4f} | "
               f"mass {d['mass'][0]}/{d['mass'][1]} calc {d['calc'][0]}/{d['calc'][1]} "
-              f"unmatched/img {d['unmatched_per_image']:.2f} detF1 {d['detector_f1']:.4f}")
+              f"unmatched/img {d['unmatched_per_image']:.2f} detF1 {d['detector_f1']:.4f}"
+              f" unscored {d['kept_boxes_unscored']}")
 
 
 if __name__ == "__main__":
