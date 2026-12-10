@@ -191,7 +191,7 @@ def main():
     import torch
     from PIL import Image
     from ultralytics import YOLO
-    from .cls_utils import CLASS_NAMES, build_model, eval_transform
+    from .cls_utils import CLASS_NAMES, CLASS_NAMES_3, build_model, eval_transform
 
     if a.out.exists():
         ap.error("Output exists; choose a fresh directory")
@@ -206,9 +206,10 @@ def main():
     device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
     det_device = (device.index or 0) if device.type == "cuda" else "cpu"
     ckpt = torch.load(a.classifier, map_location="cpu", weights_only=True)
-    if ckpt.get("class_names", CLASS_NAMES) != CLASS_NAMES:
+    outputs = int(ckpt.get("outputs", 1))
+    if ckpt.get("class_names", CLASS_NAMES) != (CLASS_NAMES_3 if outputs == 3 else CLASS_NAMES):
         raise ValueError("Classifier class order differs from the pipeline")
-    classifier = build_model(pretrained=False)
+    classifier = build_model(pretrained=False, outputs=outputs)
     classifier.load_state_dict(ckpt["model"])
     classifier.to(device).eval()
     transform = eval_transform(ckpt.get("img_size", 380))
@@ -230,21 +231,27 @@ def main():
                 confs = res.boxes.conf.cpu().numpy()
                 classes = res.boxes.cls.cpu().numpy().astype(int)
                 for rank, j in enumerate(confs.argsort()[::-1], start=1):
-                    probability = np.nan
+                    probability = normal = np.nan
                     if confs[j] >= a.conf and rank <= classify_rank:
                         x1, y1, x2, y2 = pad_box(xyxy[j], W, H, pad=0.10)
                         crop = Image.fromarray(enh[y1:y2, x1:x2]).convert("RGB")
-                        probability = torch.sigmoid(classifier(transform(crop).unsqueeze(0).to(device))).item()
+                        logits = classifier(transform(crop).unsqueeze(0).to(device))
+                        if outputs == 1:
+                            probability = torch.sigmoid(logits).item()
+                        else:
+                            soft = torch.softmax(logits, dim=1)[0]
+                            probability, normal = soft[1].item(), soft[2].item()
                     rows.append({"detector": name, "mammogram": mammogram, "rank": rank,
                                  "x1": float(xyxy[j][0]), "y1": float(xyxy[j][1]),
                                  "x2": float(xyxy[j][2]), "y2": float(xyxy[j][3]),
                                  "confidence": float(confs[j]), "box_class": int(classes[j]),
-                                 "malignant_probability": probability})
+                                 "malignant_probability": probability, "normal_probability": normal})
             if i % 25 == 0:
                 print(f"{i}/{len(paths)} mammograms")
 
     boxes = pd.DataFrame(rows, columns=["detector", "mammogram", "rank", "x1", "y1", "x2", "y2",
-                                        "confidence", "box_class", "malignant_probability"])
+                                        "confidence", "box_class", "malignant_probability",
+                                        "normal_probability"])
     for cname, parts in a.combine:
         boxes = pd.concat([boxes, combine_boxes(boxes, cname, parts, a.combine_iou)], ignore_index=True)
     metrics = summarize(val, boxes, names + [c[0] for c in a.combine], a.conf, a.max_boxes, a.system_threshold)
