@@ -51,12 +51,12 @@ def file_sha256(path):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def validation_cohort(manifest_path, raw_root):
+def validation_cohort(manifest_path, raw_root, split="val"):
     """Validation lesions with byte-identical images merged to one canonical UID."""
     rows = pd.read_csv(manifest_path, dtype={"image_uid": str, "patient_id": str})
-    val = rows[rows.split.eq("val")].reset_index(drop=True)
+    val = rows[rows.split.eq(split)].reset_index(drop=True)
     if val.empty:
-        raise ValueError("No validation rows in the manifest")
+        raise ValueError(f"No {split} rows in the manifest")
     paths, digests = {}, {}
     for uid in sorted(val.image_uid.unique()):
         files = list_images(Path(raw_root) / "jpeg" / uid)
@@ -186,7 +186,18 @@ def main():
     ap.add_argument("--system-threshold", type=float, default=0.36)
     ap.add_argument("--save-conf", type=float, default=0.001, help="boxes saved for Phase 4")
     ap.add_argument("--device", default=None)
+    ap.add_argument("--split", default="val", choices=["val", "test"],
+                    help="test only for the single Phase 5 run, with the frozen rule")
+    ap.add_argument("--frozen-rule", type=Path, help="Phase 4 frozen_rule json (required for --split test)")
     a = ap.parse_args()
+    if a.split == "test":
+        if not a.frozen_rule:
+            ap.error("--split test needs --frozen-rule: the test set is scored once, with the frozen rule")
+        frozen = json.loads(a.frozen_rule.read_text())["frozen_rule"]
+        if frozen["rule"] != "max_prob":
+            ap.error("This evaluator implements the max_prob rule only")
+        a.system_threshold = float(frozen["threshold"])
+        print("frozen rule:", frozen["rule"], "threshold", a.system_threshold)
 
     import torch
     from PIL import Image
@@ -200,8 +211,8 @@ def main():
         if cname in names or any(det not in names for det, _ in parts):
             ap.error(f"--combine {cname}: unknown detector or duplicate name")
     classify_rank = max(a.max_boxes, a.classify_boxes)
-    val, paths, counts = validation_cohort(a.manifest, a.raw_root)
-    print("validation cohort:", counts, "expected:", EXPECTED)
+    val, paths, counts = validation_cohort(a.manifest, a.raw_root, a.split)
+    print(f"{a.split} cohort:", counts, "expected (val):", EXPECTED)
 
     device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
     det_device = (device.index or 0) if device.type == "cuda" else "cpu"
@@ -259,7 +270,8 @@ def main():
     boxes.to_csv(a.out / "boxes.csv", index=False)
     val.groupby("mammogram").label.apply(lambda x: int(x.eq("malignant").any())).rename("truth") \
         .to_csv(a.out / "truth.csv")
-    report = {"split": "val", "cohort": counts, "cohort_matches_expected": counts == EXPECTED,
+    report = {"split": a.split, "cohort": counts,
+              "cohort_matches_expected": counts == EXPECTED if a.split == "val" else None,
               "rule": {"conf": a.conf, "max_boxes": a.max_boxes, "score": "max malignant probability",
                        "system_threshold": a.system_threshold, "match_iou": 0.5},
               "classifier_sha256": file_sha256(a.classifier),
