@@ -27,6 +27,34 @@ set `ANKH_IMAGING_CONFIG` to a copy of `configs/imaging-release.json` whose thre
 On a 4-core CPU one full-field mammogram takes about 8 to 22 s (the first upload also
 loads the models and can take about a minute).
 
+## How to use the dashboard (December 2026 version)
+
+On Windows, from the repository folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1
+```
+
+The browser opens by itself once the server answers. The AI models load in the
+background (about a minute); the top bar shows **Imaging models: ready** when done.
+
+1. **Mammogram:** pick a sample (CBIS-DDSM test images) or *Upload my own file…* (PNG/JPEG,
+   up to 20 MB and 40 megapixels; 16-bit PNGs are scaled to 8-bit, not clipped).
+2. **Genome (optional):** pick a sample VCF or upload your own `.vcf` / `.vcf.gz`. No
+   provenance JSON is needed: the record is filled from the file and marked
+   "local upload, no source URL". The header must contain `##reference=GRCh38` (or GRCh37).
+   By default only `PASS` records are kept; *Options* has a switch for files without FILTER.
+3. Press **Analyze case**. Both files go to `POST /api/analyze` in one request and are
+   processed at the same time. The page shows a progress box with a timer.
+
+Results are two separate panels (Mammogram AI, Genomic variants), a plain summary and
+HTML/JSON report downloads. The image and the VCF are unpaired by design, so no
+combined score is produced. Saved prediction JSON, provenance-file uploads, MAF files
+and the synthetic demonstration are under **Advanced tools**.
+
+If the ClinVar download fails (no internet), `run_demo.ps1` warns and still starts the
+dashboard with imaging only; run the script again later to add genomics.
+
 ## History: supervisor integration — 28 November 2026
 
 > Run commands from the repository root with `src` on the import path: `export PYTHONPATH=src` (Windows PowerShell: `$env:PYTHONPATH='src'`). See the [root README](../../README.md).
