@@ -200,6 +200,11 @@ async def upload_bytes(file, *, max_bytes, types, suffixes):
     return data
 
 
+# Full-field CBIS-DDSM scans reach about 25-35 MP; Pillow's decompression-bomb
+# check (about 89 MP) still applies on top of this limit.
+MAX_IMAGE_PIXELS = 40_000_000
+
+
 def preview_image(data, expected):
     try:
         with warnings.catch_warnings():
@@ -207,9 +212,9 @@ def preview_image(data, expected):
             with Image.open(BytesIO(data)) as image:
                 if (
                     image.format not in ("PNG", "JPEG")
-                    or image.width * image.height > 16_000_000
+                    or image.width * image.height > MAX_IMAGE_PIXELS
                 ):
-                    raise ValueError("Preview supports PNG/JPEG up to 16 megapixels")
+                    raise ValueError("Preview supports PNG/JPEG up to 40 megapixels")
                 if image.size != (expected["width"], expected["height"]):
                     raise ValueError("Image dimensions do not match imaging JSON")
                 if getattr(image, "n_frames", 1) != 1:
