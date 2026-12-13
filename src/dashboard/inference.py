@@ -11,12 +11,48 @@ DEFAULT_PIPELINE = {
     'proposal_floor': 0.01, 'retained_confidence': 0.05, 'classifier_threshold': 0.36,
     'imgsz': 1024, 'crop_pad': 0.10, 'max_lesions': 10,
 }
+# Final system (Phase 4 frozen, Phase 5 tested): 1536 masses + tiled calcifications + 3-class B4.
+MERGED_PIPELINE = {'classifier_threshold': 0.1976, 'conf': 0.10, 'max_lesions': 10}
+MERGED_CHECKPOINTS = ('mass_detector', 'calc_detector', 'classifier')
+
+
+def _checked_path(item, config_path):
+    location = Path(item['path']).expanduser()
+    if not location.is_absolute():
+        location = Path(config_path).resolve().parent / location
+    with location.open('rb') as checkpoint:
+        digest = hashlib.file_digest(checkpoint, 'sha256').hexdigest()
+    if digest != item['sha256']:
+        raise ValueError('Server checkpoint hash mismatch')
+    item['path'] = str(location.resolve())
+
+
+def _merged_config(config, path):
+    settings = dict(MERGED_PIPELINE)
+    supplied = config.get('pipeline', {})
+    if not isinstance(supplied, dict) or set(supplied) - set(settings):
+        raise ValueError('Unsupported imaging release settings')
+    settings.update(supplied)
+    for name in ('classifier_threshold', 'conf'):
+        value = settings[name]
+        if type(value) not in (float, int) or not math.isfinite(value) or not 0 <= value <= 1:
+            raise ValueError('Invalid imaging release probability')
+    if type(settings['max_lesions']) is not int or not 1 <= settings['max_lesions'] <= 100:
+        raise ValueError('Expected a bounded lesion count')
+    for name in MERGED_CHECKPOINTS:
+        _checked_path(config[name], path)
+    config['pipeline'] = settings
+    return config
 
 
 def release_config(path):
     config = json.loads(Path(path).read_text())
     if not isinstance(config.get('model_version'), str) or not 1 <= len(config['model_version']) <= 200:
         raise ValueError('Server model version is required')
+    if config.get('system', 'single') == 'merged':
+        return _merged_config(config, path)
+    if config.get('system', 'single') != 'single':
+        raise ValueError('Unknown imaging system')
     settings = dict(DEFAULT_PIPELINE)
     supplied = config.get('pipeline', {})
     if not isinstance(supplied, dict) or set(supplied) - set(settings):
@@ -31,15 +67,7 @@ def release_config(path):
     if settings['imgsz'] != 1024 or type(settings['max_lesions']) is not int or not 1 <= settings['max_lesions'] <= 100:
         raise ValueError('Expected 1024-pixel detector and bounded lesion count')
     for name in ('detector', 'classifier'):
-        item = config[name]
-        location = Path(item['path']).expanduser()
-        if not location.is_absolute():
-            location = Path(path).resolve().parent / location
-        with location.open('rb') as checkpoint:
-            digest = hashlib.file_digest(checkpoint, 'sha256').hexdigest()
-        if digest != item['sha256']:
-            raise ValueError('Server checkpoint hash mismatch')
-        item['path'] = str(location.resolve())
+        _checked_path(config[name], path)
     config['pipeline'] = settings
     return config
 
@@ -60,17 +88,28 @@ class LocalInference:
         with self.lock:
             if self.pipe is None:
                 config = release_config(self.config_path)
-                from vision.pipeline import MammogramPipeline
                 settings = config['pipeline']
-                self.pipe = MammogramPipeline(config['detector']['path'], config['classifier']['path'],
-                    device=config.get('device', 'cpu'), det_conf=settings['proposal_floor'],
-                    imgsz=settings['imgsz'], crop_pad=settings['crop_pad'], max_lesions=settings['max_lesions'])
+                if config.get('system') == 'merged':
+                    from vision.system import MergedSystem
+                    self.pipe = MergedSystem(config['mass_detector']['path'], config['calc_detector']['path'],
+                        config['classifier']['path'], settings['classifier_threshold'],
+                        device=config.get('device', 'cpu'), conf=settings['conf'], max_lesions=settings['max_lesions'])
+                    model, detector = 'YOLOv8s 1536 + YOLOv8s tiles + EfficientNet-B4 (3-class)', 'mass_detector'
+                    # The frozen system already keeps only boxes >= conf; nothing more to drop.
+                    settings = dict(settings, retained_confidence=settings['conf'])
+                else:
+                    from vision.pipeline import MammogramPipeline
+                    self.pipe = MammogramPipeline(config['detector']['path'], config['classifier']['path'],
+                        device=config.get('device', 'cpu'), det_conf=settings['proposal_floor'],
+                        imgsz=settings['imgsz'], crop_pad=settings['crop_pad'], max_lesions=settings['max_lesions'])
+                    model, detector = 'YOLOv8s + EfficientNet-B4', 'detector'
                 # Deployment threshold changes the inference instance only, never the checkpoint.
                 self.pipe.threshold = settings['classifier_threshold']
                 self.settings = settings
-                self.provenance = {'model': 'YOLOv8s + EfficientNet-B4', 'model_version': config['model_version'],
+                # Schema 1.0 has one detector hash; the config hash covers every checkpoint hash.
+                self.provenance = {'model': model, 'model_version': config['model_version'],
                     'source_accession': 'temporary-upload-inference', 'data_kind': 'research_output',
-                    'checkpoint_sha256': config['classifier']['sha256'], 'detector_sha256': config['detector']['sha256'],
+                    'checkpoint_sha256': config['classifier']['sha256'], 'detector_sha256': config[detector]['sha256'],
                     'pipeline_config_sha256': hashlib.sha256(Path(self.config_path).read_bytes()).hexdigest()}
             result, _ = self.pipe.predict(path)
             result = copy.deepcopy(result)
