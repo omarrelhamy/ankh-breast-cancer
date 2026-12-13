@@ -5,227 +5,295 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="Independent imaging and genomic evidence for university research."
+      content="ANKH research dashboard: mammogram AI and genomic variant evidence side by side."
     />
-    <title>ANKH · Research workspace</title>
+    <title>ANKH · Breast cancer research dashboard</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/static/style.css" />
     <script src="/static/app.js" defer></script>
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="/" aria-label="ANKH research workspace"
+      <a class="brand" href="/" aria-label="ANKH research dashboard"
         ><span class="mark">A</span>ANKH<span class="brand-sub"
-          >RESEARCH WORKSPACE</span
+          >BREAST CANCER RESEARCH DASHBOARD</span
         ></a
       >
       <div class="top-right">
-        <span class="local"><i></i> Local research prototype</span
-        ><button id="reset" class="quiet" type="button">Clear workspace</button>
+        <span class="pill" id="models-pill" title="Imaging AI models"
+          ><i></i><span id="models-text">Imaging models: checking…</span></span
+        >
+        <span class="pill" id="catalog-pill" title="Local ClinVar catalog"
+          ><i></i><span id="catalog-text">ClinVar: checking…</span></span
+        >
+        <button id="reset" class="quiet" type="button">New case</button>
       </div>
     </header>
     <main>
       <section class="intro">
-        <div>
-          <p class="eyebrow">INDEPENDENT EVIDENCE · M4 FOUNDATION</p>
-          <h1>One view. Two evidence streams.</h1>
-          <p class="subtitle">
-            Review mammogram model outputs alongside independently sourced
-            genomic findings.
-          </p>
-        </div>
-        <span class="version">RESEARCH ONLY<br /><b>v0.1</b></span>
-      </section>
-      <aside class="notice">
-        <span class="notice-icon" aria-hidden="true">!</span>
-        <div>
-          <strong>Unpaired research evidence — not a clinical diagnosis</strong>
-          <p>
-            No shared patient identity is established. A pathogenic variant does
-            not prove current cancer. The five benign and five pathogenic/likely
-            pathogenic examples classify <b>variants, not patients.</b>
-          </p>
-        </div>
-      </aside>
-      <section class="toolbar" aria-label="Demonstration controls">
-        <div>
-          <label for="demo-source">VERIFIED PUBLIC EXAMPLES</label
-          ><select id="demo-source">
-            <option value="clinvar">
-              ClinVar GRCh38 · 10 variant interpretations
-            </option>
-            <option value="archived-clinvar">Archived development mammogram + ClinVar · unpaired</option>
-            <option value="maf-1">TCGA-BRCA · 1 somatic mutation record</option>
-            <option value="maf-2">
-              TCGA-BRCA · 2 somatic mutation records
-            </option>
-          </select>
-        </div>
-        <button id="load-demo" class="primary" type="button">
-          Load demonstration <span aria-hidden="true">↗</span>
-        </button>
-        <p>
-          Synthetic imaging fixture<br /><span
-            >+ genuine public genomic records</span
-          >
+        <h1>One case. Two kinds of evidence.</h1>
+        <p class="subtitle">
+          Run the mammogram AI and the genomic variant check together, then
+          read the two results side by side.
         </p>
-        <div class="exports">
-          <button id="download-html" type="button" disabled>
-            Download HTML</button
-          ><button id="download-json" type="button" disabled>JSON ↓</button>
-        </div>
       </section>
-      <p class="hint quick-start">
-        <b>How to use:</b> to analyze a mammogram or a VCF, go to
-        <a href="#analyze">Analyze your own files</a> below. To see a ready-made
-        genomics example, press <b>Load demonstration</b>.
-      </p>
-      <div id="status" class="status" role="status" aria-live="polite">
-        Checking local reference catalog…
+
+      <details class="howto" id="howto">
+        <summary>How to use (3 steps)</summary>
+        <ol>
+          <li>
+            <b>Mammogram:</b> pick a sample from the list, or choose
+            <i>Upload my own file…</i> and select a PNG or JPEG.
+          </li>
+          <li>
+            <b>Genome (optional):</b> pick a sample VCF, or upload your own
+            <code>.vcf</code> / <code>.vcf.gz</code>. The header must contain
+            <code>##reference=GRCh38</code> (or GRCh37).
+          </li>
+          <li>
+            Press <b>Analyze case</b>. The first run after starting can take
+            about a minute while the AI models load; later runs take about
+            10 to 25 seconds on a normal PC.
+          </li>
+        </ol>
+        <p class="hint">
+          Results appear in two panels: <b>Mammogram AI</b> on the left and
+          <b>Genomic variants</b> on the right. Use <b>Download report</b> to
+          save them. The two files are not from the same patient, so the
+          dashboard shows them as separate evidence and never merges them into
+          one score.
+        </p>
+      </details>
+
+      <section class="case panel" aria-label="New case">
+        <div class="case-inputs">
+          <div class="input-card">
+            <p class="step">1 · MAMMOGRAM</p>
+            <label for="image-choice">Mammogram image</label>
+            <select id="image-choice"></select>
+            <input
+              id="image-upload"
+              type="file"
+              accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+              hidden
+            />
+            <p class="hint" id="image-hint">PNG or JPEG, up to 20 MB.</p>
+          </div>
+          <div class="input-card">
+            <p class="step">2 · GENOME <span class="optional">optional</span></p>
+            <label for="vcf-choice">Variant file (VCF)</label>
+            <select id="vcf-choice"></select>
+            <input
+              id="vcf-upload"
+              type="file"
+              accept=".vcf,.gz,.vcf.gz"
+              hidden
+            />
+            <p class="hint" id="vcf-hint">
+              Checked against the local ClinVar catalog.
+            </p>
+          </div>
+          <div class="run-card">
+            <p class="step">3 · RUN</p>
+            <button id="analyze" class="primary big" type="button">
+              Analyze case
+            </button>
+            <p class="hint">Both files are analyzed in one run.</p>
+          </div>
+        </div>
+        <details class="options">
+          <summary>Options</summary>
+          <label class="check"
+            ><input id="keep-unfiltered" type="checkbox" />Keep VCF records
+            whose FILTER is empty or "." (by default only PASS records are
+            kept)</label
+          >
+          <label class="check"
+            ><input id="synthetic-image" type="checkbox" />The mammogram is a
+            synthetic test image (labelled as such in the report)</label
+          >
+        </details>
+      </section>
+
+      <div id="progress" class="progress" hidden role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <div>
+          <strong id="progress-title">Analyzing…</strong>
+          <p id="progress-detail">This can take a little while.</p>
+        </div>
+        <span id="progress-time" class="progress-time">0 s</span>
       </div>
       <div id="error" class="error" role="alert" hidden></div>
-      <section class="evidence-grid" aria-label="Independent evidence panels">
+      <div id="status" class="status" role="status" aria-live="polite">
+        Checking the server…
+      </div>
+
+      <section class="evidence-grid" aria-label="Evidence panels">
         <article class="panel imaging-panel">
           <div class="panel-head">
             <div>
-              <p class="eyebrow">STREAM 01</p>
-              <h2>Imaging evidence</h2>
+              <p class="eyebrow">EVIDENCE 1</p>
+              <h2>Mammogram AI</h2>
             </div>
             <span id="image-kind" class="chip">No input</span>
           </div>
+          <div id="image-verdict" class="verdict" hidden></div>
           <div class="image-stage" id="image-stage">
             <div class="empty" id="image-empty">
               <span class="empty-symbol" aria-hidden="true">◫</span>
-              <h3>No imaging output loaded</h3>
-              <p>
-                Import an existing prediction JSON and an optional PNG/JPEG
-                preview, or load the synthetic demonstration.
-              </p>
+              <h3>No mammogram analyzed yet</h3>
+              <p>Choose a mammogram above and press Analyze case.</p>
             </div>
             <svg
               id="image-view"
               xmlns="http://www.w3.org/2000/svg"
               role="img"
-              aria-label="Imaging preview with model lesion boxes"
+              aria-label="Mammogram with the boxes the model found"
               hidden
             ></svg>
           </div>
+          <div class="legend" id="image-legend" hidden>
+            <span><i class="sw malignant"></i>Model says malignant</span>
+            <span><i class="sw benign"></i>Model says benign</span>
+          </div>
           <div class="imaging-metrics">
             <div>
-              <span>MODEL OUTPUT</span><strong id="probability">—</strong
-              ><small id="probability-label"
-                >Maximum detected-lesion probability</small
-              >
+              <span>HIGHEST MALIGNANCY SCORE</span
+              ><strong id="probability">—</strong
+              ><small id="probability-label">Decision threshold —</small>
             </div>
             <div>
-              <span>LESION BOXES</span><strong id="lesion-count">—</strong
-              ><small id="detection-label">No inference runs in this app</small>
+              <span>FINDINGS</span><strong id="lesion-count">—</strong
+              ><small id="detection-label">Boxes found by the detectors</small>
             </div>
           </div>
+          <div id="lesion-scroll" class="table-scroll" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Malignancy score</th>
+                  <th>Model call</th>
+                  <th>Detector confidence</th>
+                </tr>
+              </thead>
+              <tbody id="lesion-rows"></tbody>
+            </table>
+          </div>
           <p id="image-warning" class="panel-note">
-            Imaging and genomics remain independently interpretable.
+            Model output is a research result, not a diagnosis.
           </p>
           <details id="imaging-provenance">
-            <summary>Imaging model & provenance</summary>
+            <summary>Model details</summary>
             <dl id="image-source"></dl>
           </details>
         </article>
+
         <article class="panel genomic-panel">
           <div class="panel-head">
             <div>
-              <p class="eyebrow">STREAM 02</p>
-              <h2>Genomic evidence</h2>
+              <p class="eyebrow">EVIDENCE 2</p>
+              <h2>Genomic variants</h2>
             </div>
             <span id="genome-kind" class="chip">No input</span>
           </div>
+          <div id="genome-verdict" class="verdict" hidden></div>
           <div class="genome-metrics">
-            <div>
-              <strong id="benign-count">—</strong
-              ><span>Benign / likely benign</span>
-            </div>
             <div>
               <strong id="pathogenic-count">—</strong
               ><span>Pathogenic / likely pathogenic</span>
             </div>
             <div>
-              <strong id="uncertain-count">—</strong><span>Unresolved</span>
+              <strong id="benign-count">—</strong
+              ><span>Benign / likely benign</span>
+            </div>
+            <div>
+              <strong id="uncertain-count">—</strong
+              ><span>Uncertain or not in ClinVar</span>
             </div>
           </div>
           <div id="genome-empty" class="empty">
             <span class="empty-symbol" aria-hidden="true">⌁</span>
-            <h3>No genomic evidence loaded</h3>
-            <p>
-              Upload VCF/MAF with its provenance, or use the verified public
-              examples.
-            </p>
+            <h3>No variant file analyzed yet</h3>
+            <p>Choose a VCF above (optional) and press Analyze case.</p>
           </div>
           <div id="variant-scroll" class="table-scroll" hidden>
             <table id="variants">
               <thead>
                 <tr>
-                  <th>Variant / gene</th>
-                  <th>Classification</th>
-                  <th>Clinical evidence</th>
+                  <th>Gene / variant</th>
+                  <th>ClinVar classification</th>
+                  <th>Evidence</th>
                 </tr>
               </thead>
               <tbody id="variant-rows"></tbody>
             </table>
           </div>
           <div id="genomic-footnote" class="panel-note">
-            Unavailable, uncertain and conflicting evidence remains unresolved.
+            A pathogenic variant means inherited risk, not a current cancer.
           </div>
           <details id="genomic-provenance">
-            <summary>Source, assembly & verification</summary>
+            <summary>File and source details</summary>
             <dl id="genome-source"></dl>
           </details>
         </article>
       </section>
-      <section class="panel"><h2>Research synthesis</h2><p id="report-narrative">Load evidence to generate a report.</p><small id="report-mode"></small><p id="segmentation-status">Segmentation unavailable.</p></section>
-      <section class="panel imports" id="analyze">
+
+      <section class="panel summary-panel">
         <div class="panel-head">
           <div>
-            <p class="eyebrow">YOUR RESEARCH OUTPUTS</p>
-            <h2>Import evidence</h2>
+            <p class="eyebrow">SUMMARY</p>
+            <h2>Research summary</h2>
           </div>
-          <span class="muted"
-            >Uploads are processed temporarily · No database</span
-          >
+          <div class="exports">
+            <button id="download-html" type="button" disabled>
+              Download report (HTML)</button
+            ><button id="download-json" type="button" disabled>JSON</button>
+          </div>
         </div>
-        <details open>
-          <summary>Analyze your own files: mammogram, VCF, or both</summary>
-          <form id="sample-form">
-            <h3>Quick test with sample files</h3>
-            <p class="hint">Pick a sample mammogram, a sample VCF, or both, then press the button. No file browsing needed.</p>
-            <div class="two-fields">
-              <label>Sample mammogram<select id="sample-image"><option value="">none</option></select></label>
-              <label>Sample VCF<select id="sample-vcf"><option value="">none</option></select></label>
-            </div>
-            <button type="submit" class="primary">Analyze selected samples</button>
-          </form>
-          <hr />
-          <h3>Or upload your own files</h3>
-          <ol class="hint">
-            <li>Mammogram: choose a PNG/JPEG, for example <code>docs/demo/malignant_mass.jpg</code>. The trained models run on it (first run about a minute).</li>
-            <li>VCF (optional): choose a variant file and its provenance JSON, for example <code>local/demo-models/samples/vcf/pathogenic_profile_01.vcf</code> and its <code>pathogenic_profile_01.provenance.json</code>.</li>
-            <li>Press <b>Analyze</b>. Results appear in the Imaging and Genomic panels above.</li>
-          </ol>
-          <form id="simultaneous-form">
-            <label>Mammogram (PNG/JPEG) <span class="optional">optional if a VCF is given</span><input id="joint-image" type="file" accept="image/png,image/jpeg"></label>
-            <label>VCF/MAF (gzip accepted) <span class="optional">optional</span><input id="joint-genomic" type="file" accept=".vcf,.vcf.gz,.maf,.maf.gz"></label>
-            <label>Genomic provenance JSON <span class="optional">needed with a VCF/MAF</span><input id="joint-provenance" type="file" accept=".json"></label>
-            <label>Format<select id="joint-format"><option>VCF</option><option>MAF</option></select></label>
-            <label><input id="joint-unfiltered" type="checkbox">Retain records without FILTER (explicit research policy)</label>
-            <p>Files do not establish patient pairing. Live imaging requires configured model checkpoints.</p>
-            <label><input id="joint-synthetic" type="checkbox">This is a synthetic test image</label>
-            <button type="submit" class="primary">Analyze</button>
-          </form>
-        </details>
+        <p id="report-narrative">Analyze a case to see the summary.</p>
+        <small id="report-mode"></small>
+        <p id="segmentation-status" class="muted"></p>
+      </section>
+
+      <aside class="notice">
+        <span class="notice-icon" aria-hidden="true">!</span>
+        <div>
+          <strong>Research prototype, not a clinical diagnosis</strong>
+          <p>
+            The mammogram and the VCF are <b>not from the same patient</b>
+            (public datasets have no paired data), so the dashboard shows two
+            separate pieces of evidence and never combines them into one score.
+            Imaging system on the 676-image test set: F1 0.63, AUC 0.73. A
+            pathogenic variant means inherited risk, not a current cancer.
+          </p>
+        </div>
+      </aside>
+
+      <details class="panel advanced" id="advanced">
+        <summary>Advanced tools (import saved outputs, provenance files, synthetic demo)</summary>
+        <section class="toolbar" aria-label="Demonstration controls">
+          <div>
+            <label for="demo-source">GENOMICS-ONLY DEMONSTRATION</label
+            ><select id="demo-source">
+              <option value="clinvar">
+                ClinVar GRCh38 · 10 variant interpretations
+              </option>
+              <option value="maf-1">TCGA-BRCA · 1 somatic mutation record</option>
+              <option value="maf-2">TCGA-BRCA · 2 somatic mutation records</option>
+            </select>
+          </div>
+          <button id="load-demo" type="button">Load demonstration</button>
+          <p>
+            Synthetic drawn image (no AI run)<br /><span
+              >+ genuine public genomic records</span
+            >
+          </p>
+        </section>
         <div class="import-grid">
           <form id="imaging-form">
-            <h3>Existing imaging prediction</h3>
-            <p>
-              Accepts frozen imaging JSON 1.0. This app does not run or retrain
-              a model.
-            </p>
+            <h3>Saved imaging prediction (JSON 1.0)</h3>
+            <p>Shows a prediction made earlier. No model runs here.</p>
             <label
               >Prediction JSON<input
                 id="imaging-json"
@@ -236,7 +304,10 @@
               >Image preview <span class="optional">optional · PNG/JPEG</span
               ><input id="image-file" type="file" accept="image/png,image/jpeg"
             /></label>
-            <label>Segmentation polygons JSON <span class="optional">optional</span><input id="segmentation-json" type="file" accept=".json"></label>
+            <label
+              >Segmentation polygons JSON <span class="optional">optional</span
+              ><input id="segmentation-json" type="file" accept=".json"
+            /></label>
             <div class="two-fields">
               <label
                 >Model name<input
@@ -277,10 +348,9 @@
             <button type="submit">Load imaging evidence</button>
           </form>
           <form id="genomic-form">
-            <h3>Genomic variants</h3>
+            <h3>VCF or MAF with a provenance JSON</h3>
             <p>
-              Clinical assertions use the reviewed local ClinVar catalog.
-              Unknown alleles remain unresolved.
+              For files with a source record (MAF files always need one).
             </p>
             <div class="two-fields">
               <label
@@ -292,7 +362,7 @@
                 >Variant file<input
                   id="genomic-file"
                   type="file"
-                  accept=".vcf,.vcf.gz,.maf,.maf.gz"
+                  accept=".vcf,.vcf.gz,.maf,.maf.gz,.gz"
                   required
               /></label>
             </div>
@@ -303,18 +373,13 @@
                 accept=".json"
                 required /></label
             ><label class="check"
-              ><input id="allow-unfiltered" type="checkbox" />Retain records
-              with missing / unapplied FILTER</label
+              ><input id="allow-unfiltered" type="checkbox" />Keep records
+              with empty / "." FILTER</label
             >
-            <p class="hint">
-              Explicit opt-in for reference catalogs and masked MAF files;
-              failed filters stay excluded. Maximum 20 MB
-              compressed/decompressed and 1,000 displayed variants.
-            </p>
             <button type="submit">Parse genomic evidence</button>
             <hr />
             <label
-              >Or import an existing genomic report<input
+              >Or import a saved genomic report JSON<input
                 id="genomic-json"
                 type="file"
                 accept=".json" /></label
@@ -323,15 +388,14 @@
             </button>
           </form>
         </div>
-      </section>
+      </details>
+
       <footer>
-        <span>ANKH · UPEI Cairo research prototype</span
+        <span>ANKH · UPEI Cairo graduation project · research prototype</span
         ><span id="linkage"
-          >linkage_status: unpaired_demo · patient_specific_confirmation:
-          false</span
+          >Unpaired evidence · no patient-specific confirmation</span
         >
       </footer>
     </main>
   </body>
 </html>
-

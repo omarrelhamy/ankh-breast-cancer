@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
+import os
+
+# Ultralytics otherwise tries to pip-install packages at run time (for example when an
+# upload is not a readable image). A demo must never change its own environment.
+os.environ.setdefault("YOLO_AUTOINSTALL", "False")
+os.environ.setdefault("YOLO_OFFLINE", "True")
+
 import asyncio
 import base64
+import gzip
+import hashlib
 import json
-import os
+import re
 import secrets
 import tempfile
 import warnings
+from datetime import datetime, timezone
+from contextlib import asynccontextmanager
 from functools import partial
 from io import BytesIO
 from pathlib import Path
@@ -205,6 +216,58 @@ async def upload_bytes(file, *, max_bytes, types, suffixes):
 MAX_IMAGE_PIXELS = 40_000_000
 
 
+def is_png_or_jpeg(data):
+    return data.startswith(b"\x89PNG\r\n\x1a\n") or data.startswith(b"\xff\xd8\xff")
+
+
+def to_8bit_rgb(image):
+    """RGB copy for the models. 16-bit and float scans are scaled to 0-255 instead of clipped
+    (a plain convert('RGB') turns a 16-bit mammogram almost white)."""
+    if image.mode in ("I;16", "I;16B", "I;16L", "I", "F"):
+        image = image.convert("F")
+        low, high = image.getextrema()
+        scale = 255.0 / (high - low) if high > low else 0.0
+        image = image.point(lambda v: (v - low) * scale).convert("L")
+    return image.convert("RGB")
+
+
+def local_upload_provenance(data, filename):
+    """Provenance for a VCF uploaded without a provenance JSON (the usual case for a user).
+
+    Everything is read from the file itself; nothing is invented about where it came from:
+    the record says it is a local upload with no source URL."""
+    text = gzip.decompress(data) if data[:2] == b"\x1f\x8b" else data
+    header = {}
+    for line in text[:2_000_000].decode("utf-8", "replace").splitlines():
+        if not line.startswith("##"):
+            break
+        key, _, value = line[2:].partition("=")
+        header.setdefault(key.strip(), value.strip())
+    version = header.get("fileformat", "")
+    if not re.fullmatch(r"VCFv4\.[0-3]", version):
+        raise ValueError("This does not look like a VCF file: the first line must be ##fileformat=VCFv4.x")
+    build = header.get("reference", "")
+    if build not in ("GRCh37", "GRCh38"):
+        raise ValueError(
+            "The VCF header must contain the line ##reference=GRCh38 (or GRCh37) so variants can be "
+            "matched to ClinVar. Add that line near the top of the file and upload again."
+        )
+    return {
+        "source_accession": "local-upload-" + hashlib.sha256(data).hexdigest()[:12],
+        "provider": "Local file uploaded in the dashboard (no source provenance supplied)",
+        # The schema needs an HTTPS URL; this placeholder says plainly that there is none.
+        "download_url": "https://localhost/no-source-url-local-upload",
+        "version": "local-upload",
+        "format_version": version,
+        "reference_build": build,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "retrieved_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "access": "user_authorized",
+        "file_format": "VCF",
+        "sample_type": "unknown",
+    }
+
+
 def preview_image(data, expected):
     try:
         with warnings.catch_warnings():
@@ -220,7 +283,7 @@ def preview_image(data, expected):
                 if getattr(image, "n_frames", 1) != 1:
                     raise ValueError("Animated/multiframe images unsupported")
                 image.load()
-                image = image.convert("RGB")
+                image = to_8bit_rgb(image)
                 image.thumbnail((1600, 1600))
                 out = BytesIO()
                 image.save(
@@ -239,11 +302,20 @@ def preview_image(data, expected):
 
 
 def create_app(data_dir=None, *, imaging_runner=None):
+    @asynccontextmanager
+    async def lifespan(app):
+        # Opt-in (the demo server sets ANKH_WARMUP=1): start loading the models at once
+        # so the first upload does not wait about a minute.
+        if os.environ.get("ANKH_WARMUP") == "1" and hasattr(app.state.imaging_runner, "warm_up"):
+            app.state.imaging_runner.warm_up()
+        yield
+
     app = FastAPI(
         title="ANKH independent research evidence",
         version="0.1.0",
         docs_url=None,
         redoc_url=None,
+        lifespan=lifespan,
     )
     hosts = os.getenv('ANKH_ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1],testserver').split(',')
     if any(h not in ('localhost', '127.0.0.1', '[::1]', 'testserver') for h in hosts) and not os.getenv('ANKH_ACCESS_TOKEN'):
@@ -283,6 +355,11 @@ def create_app(data_dir=None, *, imaging_runner=None):
         catalog = CatalogSet()
     app.state.catalog = catalog
     app.state.data_dir = directory
+    samples_root = (
+        Path(os.environ["ANKH_SAMPLES_DIR"]).resolve()
+        if os.environ.get("ANKH_SAMPLES_DIR")
+        else directory / "samples" if directory else None
+    )
     gate = asyncio.Semaphore(2)
 
     async def compute(function, *args, **kwargs):
@@ -322,6 +399,9 @@ def create_app(data_dir=None, *, imaging_runner=None):
             "scope": "research_only",
             "catalog_ready": catalog is not None,
             "imaging_ready": bool(imaging_runner or getattr(runner, "configured", False)),
+            # off | idle | loading | ready | failed (a test stub runner counts as ready)
+            "imaging_state": getattr(runner, "state", "ready" if imaging_runner else "off"),
+            "imaging_error": getattr(runner, "error", None),
             "demo_ready": directory is not None,
             "linkage_status": "unpaired_demo",
             "patient_specific_confirmation": False,
@@ -330,7 +410,7 @@ def create_app(data_dir=None, *, imaging_runner=None):
     sample_types = {'mammograms': ('.jpg', '.png'), 'vcf': ('.vcf', '.json')}
 
     def sample_files(kind):
-        folder = directory / 'samples' / kind if directory else None
+        folder = samples_root / kind if samples_root else None
         if not folder or not folder.is_dir():
             return []
         return sorted(p.name for p in folder.iterdir() if p.is_file() and p.suffix.lower() in sample_types[kind])
@@ -345,7 +425,7 @@ def create_app(data_dir=None, *, imaging_runner=None):
         # Only names that the listing returns are served: no path is built from user text.
         if kind not in sample_types or name not in sample_files(kind):
             raise HTTPException(404, 'Unknown sample')
-        return FileResponse(directory / 'samples' / kind / name)
+        return FileResponse(samples_root / kind / name)
 
     @app.get("/")
     def index():
@@ -427,10 +507,23 @@ def create_app(data_dir=None, *, imaging_runner=None):
             if not mammogram and not file:
                 raise HTTPException(422, 'Supply a mammogram and/or VCF/MAF')
             if mammogram and not (imaging_runner or getattr(runner, 'configured', False)):
-                raise HTTPException(503, 'Imaging inference unavailable: operator must mount verified checkpoints')
+                raise HTTPException(503, 'Imaging models are not set up on this server. Start it with scripts\\run_demo.ps1 so the weights are downloaded and checked.')
             if file and not provenance:
-                raise HTTPException(422, 'Genomic provenance is required')
+                name = (file.filename or '').lower()
+                if not name.endswith(('.vcf', '.vcf.gz')):
+                    raise HTTPException(422, 'A MAF file needs its provenance JSON (Advanced tools). Plain VCF files work without one.')
+                data = await file.read(MAX_FILE + 1)
+                if not data:
+                    raise HTTPException(422, 'The VCF file is empty')
+                if len(data) > MAX_FILE:
+                    raise HTTPException(413, 'The VCF file is larger than 20 MB')
+                provenance = json.dumps(local_upload_provenance(data, file.filename))
+                file_format = 'VCF'
+                await file.seek(0)
             raw = await upload_bytes(mammogram, max_bytes=MAX_FILE, types={'image/png', 'image/jpeg'}, suffixes=('.png', '.jpg', '.jpeg')) if mammogram else None
+
+            if raw is not None and not is_png_or_jpeg(raw):
+                raise HTTPException(422, 'The mammogram file is not a PNG or JPEG image (it may be damaged or renamed)')
 
             def infer():
                 # Decode and strip metadata before any model sees the image.
@@ -439,15 +532,17 @@ def create_app(data_dir=None, *, imaging_runner=None):
                         warnings.simplefilter('error', Image.DecompressionBombWarning)
                         with Image.open(BytesIO(raw)) as image:
                             expected = {'width': image.width, 'height': image.height}
-                except (OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
-                    raise ValueError('Invalid or oversized PNG/JPEG mammogram') from exc
+                except Exception as exc:
+                    raise ValueError('The mammogram could not be read as a PNG/JPEG image (damaged file or more than 40 megapixels)') from exc
+                if expected['width'] * expected['height'] > MAX_IMAGE_PIXELS:
+                    raise ValueError(f"The mammogram is {expected['width']}x{expected['height']} pixels; the limit is 40 megapixels. Resize it and try again")
                 preview = preview_image(raw, expected)
                 with tempfile.TemporaryDirectory(prefix='ankh-image-') as tmp:
                     path = Path(tmp) / 'input.png'
                     path.write_bytes(base64.b64decode(preview.split(',', 1)[1]))
                     # Retain original pixel dimensions for model coordinate accuracy.
                     with Image.open(BytesIO(raw)) as original:
-                        original.convert('RGB').save(path, format='PNG')
+                        to_8bit_rgb(original).save(path, format='PNG')
                     original, source = runner(path)
                     source = dict(source, input_kind=input_kind)
                     if (original['image']['width'], original['image']['height']) != (expected['width'], expected['height']):
@@ -464,7 +559,7 @@ def create_app(data_dir=None, *, imaging_runner=None):
                 if isinstance(result, Exception):
                     if isinstance(result, (HTTPException, ValueError)):
                         raise result
-                    raise HTTPException(503, 'Configured imaging processor failed; inspect operator configuration')
+                    raise HTTPException(503, 'The imaging models failed to run (' + type(result).__name__ + '). Check the server window for details.')
             genomic, image_result = outcomes
             payload = {'genomics': genomic}
             preview = None

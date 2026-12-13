@@ -1,4 +1,6 @@
-"""Real browser demonstration: synthetic imaging + verified public variants. No inference."""
+"""Real browser check of the dashboard with verified public ClinVar/TCGA data. No imaging models:
+the main "Analyze case" flow is checked with sample and uploaded VCFs (real ClinVar matching), and a
+mammogram upload must show the plain "models are not set up" message. Advanced tools are checked too."""
 
 from __future__ import annotations
 
@@ -38,15 +40,47 @@ def run(url, data_dir, screenshots=None):
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.goto(url)
             expect(
-                page.get_by_role("heading", name="One view. Two evidence streams.")
+                page.get_by_role("heading", name="One case. Two kinds of evidence.")
             ).to_be_visible()
             expect(page.locator("#download-html")).to_be_disabled()
+            expect(page.locator("#catalog-text")).to_have_text("ClinVar: ready")
+            # Main flow 1: sample VCF (one real ClinVar pathogenic variant), no mammogram.
+            page.locator("#image-choice").select_option("")
+            page.locator("#vcf-choice").select_option("sample:pathogenic_profile_01.vcf")
+            page.locator("#analyze").click()
+            expect(page.locator("#variant-rows tr")).to_have_count(1)
+            expect(page.locator("#pathogenic-count")).to_have_text("1")
+            expect(page.locator("#genome-verdict")).to_contain_text("pathogenic")
+            expect(page.locator("#download-html")).to_be_enabled()
+            if screenshots:
+                Path(screenshots).mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(Path(screenshots) / "main-sample-vcf.png"), full_page=True)
+            # Main flow 2: the user's own VCF without any provenance JSON (real ClinVar subset).
+            page.locator("#vcf-choice").select_option("__upload__")
+            page.locator("#vcf-upload").set_input_files(str(root / "clinvar_demo.vcf"))
+            page.locator(".options summary").click()
+            page.locator("#keep-unfiltered").check()
+            page.locator("#analyze").click()
+            expect(page.locator("#variant-rows tr")).to_have_count(10)
+            expect(page.locator("#pathogenic-count")).to_have_text("5")
+            expect(page.locator("#benign-count")).to_have_text("5")
+            expect(page.locator("#genome-kind")).to_have_text("Your VCF")
+            if screenshots:
+                page.screenshot(path=str(Path(screenshots) / "main-own-vcf.png"), full_page=True)
+            # Main flow 3: a mammogram without configured models gives a plain message.
+            page.locator("#image-choice").select_option("sample:malignant_mass.jpg")
+            page.locator("#analyze").click()
+            expect(page.locator("#error")).to_contain_text("Imaging models are not set up")
+            page.locator("#reset").click()
+            expect(page.locator("#error")).to_be_hidden()
+            # Advanced tools keep the earlier behaviour.
+            page.locator("#advanced > summary").click()
             page.locator("#load-demo").click()
             expect(page.locator("#variant-rows tr")).to_have_count(10)
             expect(page.locator("#pathogenic-count")).to_have_text("5")
             expect(page.locator("#benign-count")).to_have_text("5")
             expect(page.locator("#lesion-count")).to_have_text("1")
-            expect(page.locator("#image-kind")).to_have_text("Synthetic fixture")
+            expect(page.locator("#image-kind")).to_have_text("Synthetic demo (no AI run)")
             expect(page.locator("#image-view")).to_be_visible()
             expect(page.locator("#image-view rect.box")).to_be_visible()
             expect(page.locator("#image-view rect.box")).to_have_attribute("x", "265")
@@ -115,7 +149,7 @@ def run(url, data_dir, screenshots=None):
             assert page.evaluate(
                 "document.documentElement.scrollWidth <= window.innerWidth"
             )
-            expect(page.locator("#load-demo")).to_be_visible()
+            expect(page.locator("#analyze")).to_be_visible()
             if screenshots:
                 page.screenshot(
                     path=str(Path(screenshots) / "mobile.png"), full_page=True
@@ -135,6 +169,9 @@ def run(url, data_dir, screenshots=None):
                 "real_clinvar_variants": 10,
                 "real_somatic_records": 2,
                 "synthetic_imaging": True,
+                "main_flow_sample_vcf": "passed",
+                "main_flow_vcf_without_provenance": "passed",
+                "mammogram_without_models_message": "passed",
                 "upload_forms": "passed",
                 "filter_toggle": "passed",
                 "html_json_downloads": "passed",
@@ -175,7 +212,15 @@ def main():
                 sock.bind(("127.0.0.1", 0))
                 port = sock.getsockname()[1]
             url = f"http://127.0.0.1:{port}"
-            env = {**os.environ, "ANKH_PUBLIC_DEMO_DIR": str(args.data_dir.resolve())}
+            samples = Path(tempfile.mkdtemp(prefix="ankh-samples-"))
+            from genomics.demo_profiles import build
+
+            build(args.data_dir.resolve() / "clinvar_demo.vcf", samples / "vcf")
+            (samples / "mammograms").mkdir()
+            for image in (Path(__file__).resolve().parents[2] / "docs/demo").glob("*.jpg"):
+                shutil.copyfile(image, samples / "mammograms" / image.name)
+            env = {**os.environ, "ANKH_PUBLIC_DEMO_DIR": str(args.data_dir.resolve()),
+                   "ANKH_SAMPLES_DIR": str(samples)}
             process = subprocess.Popen(
                 [
                     sys.executable,
