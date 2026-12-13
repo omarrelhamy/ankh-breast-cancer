@@ -56,6 +56,11 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(genomics['source']['version'], 'local-upload')
         self.assertIn('no source provenance', genomics['source']['provider'])
 
+    def test_vcf_media_type_with_charset_is_accepted(self):
+        # Sample files are served as "text/vcard; charset=utf-8" on Linux.
+        r = self.client.post('/api/analyze', files={'file': ('mine.vcf', VCF, 'text/vcard; charset=utf-8')})
+        self.assertEqual(r.status_code, 200, r.text)
+
     def test_gzip_vcf_without_provenance(self):
         r = self.client.post('/api/analyze', files={'file': ('mine.vcf.gz', gzip.compress(VCF), 'application/gzip')})
         self.assertEqual(r.status_code, 200, r.text)
@@ -85,7 +90,7 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.text)
         pixels = self.seen[0]
         self.assertEqual(pixels.getextrema(), (0, 255))
-        self.assertGreater(len(set(pixels.getdata())), 200)  # a clipped copy would be almost all 255
+        self.assertGreater(sum(1 for n in pixels.histogram() if n), 200)  # a clipped copy would be almost all 255
 
     def test_image_and_vcf_in_one_run(self):
         image = png(Image.new('L', (40, 60), 90))
