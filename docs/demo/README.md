@@ -48,3 +48,11 @@ verified public ClinVar/TCGA examples with a synthetic image.
 All three lesions are found; the classifier gets one of three right. This matches the
 test-set picture (recall 0.73, precision 0.55, specificity 0.57) and is useful for showing
 both kinds of error honestly. Three images say nothing about accuracy.
+
+## Dashboard screenshots (13 Dec 2026)
+
+`screenshots/` shows the dashboard run with the imaging-v1.0 weights on CPU:
+start page with the how-to (01), the progress box while the models run (02),
+a finished `malignant_mass.jpg` + uploaded VCF result (03), the message for a
+damaged image upload (04) and the phone layout (05). The ClinVar catalog was not
+available in that environment, so the VCF variants show as "not in local ClinVar".
