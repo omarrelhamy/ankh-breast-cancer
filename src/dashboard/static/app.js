@@ -494,32 +494,71 @@ request("/health")
 render();
 
 
+async function analyze(image, genomic, provenanceText, extra = {}) {
+  Object.assign(state, {segmentation: null, imaging: null, provenance: null, genomic: null, report: null, preview: null});
+  render();
+  if (!image && !genomic) throw Error('Choose a mammogram, a VCF/MAF, or both');
+  if (genomic && !provenanceText) throw Error('A VCF/MAF needs its provenance JSON');
+  const form = new FormData();
+  if (image) {
+    form.append('mammogram', image);
+    form.append('input_kind', extra.synthetic ? 'synthetic_fixture' : 'research_image');
+  }
+  if (genomic) {
+    form.append('file', genomic);
+    form.append('provenance', provenanceText);
+    form.append('file_format', extra.format || 'VCF');
+    form.append('allow_unfiltered', Boolean(extra.unfiltered));
+  }
+  status(image ? 'Running the imaging models (first run about a minute)…' : 'Processing genomic evidence…');
+  const value = await (await request('/api/analyze', {method: 'POST', body: form})).json();
+  state.segmentation = null;
+  state.imaging = value.request.imaging;
+  state.provenance = value.request.imaging_provenance;
+  state.genomic = value.request.genomics;
+  state.report = value.report;
+  state.preview = value.preview;
+  render();
+  status(value.warning);
+}
+
 $('simultaneous-form').addEventListener('submit', event => {
   event.preventDefault();
   task(async () => {
-    Object.assign(state, {segmentation: null, imaging: null, provenance: null, genomic: null, report: null, preview: null});
-    render();
     const p = $('joint-provenance').files[0];
-    if (p.size > 100000) throw Error('Provenance JSON exceeds 100 KB');
-    const form = new FormData();
-    form.append('mammogram', $('joint-image').files[0]);
-    form.append('input_kind', $('joint-synthetic').checked ? 'synthetic_fixture' : 'research_image');
-    form.append('file', $('joint-genomic').files[0]);
-    form.append('provenance', await p.text());
-    form.append('file_format', $('joint-format').value);
-    form.append('allow_unfiltered', $('joint-unfiltered').checked);
-    status('Processing imaging and genomic evidence…');
-    const value = await (await request('/api/analyze', {method: 'POST', body: form})).json();
-    state.segmentation = null;
-    state.imaging = value.request.imaging;
-    state.provenance = value.request.imaging_provenance;
-    state.genomic = value.request.genomics;
-    state.report = value.report;
-    state.preview = value.preview;
-    render();
-    status(value.warning);
+    if (p && p.size > 100000) throw Error('Provenance JSON exceeds 100 KB');
+    await analyze($('joint-image').files[0], $('joint-genomic').files[0], p ? await p.text() : null, {
+      synthetic: $('joint-synthetic').checked, format: $('joint-format').value, unfiltered: $('joint-unfiltered').checked});
   });
 });
+
+async function sampleFile(kind, name) {
+  const blob = await (await request('/api/samples/' + kind + '/' + encodeURIComponent(name))).blob();
+  return new File([blob], name, {type: blob.type});
+}
+
+$('sample-form').addEventListener('submit', event => {
+  event.preventDefault();
+  task(async () => {
+    const imageName = $('sample-image').value, vcfName = $('sample-vcf').value;
+    const image = imageName ? await sampleFile('mammograms', imageName) : null;
+    let vcf = null, provenance = null;
+    if (vcfName) {
+      vcf = await sampleFile('vcf', vcfName);
+      provenance = await (await sampleFile('vcf', vcfName.replace(/\.vcf$/, '.provenance.json'))).text();
+    }
+    await analyze(image, vcf, provenance);
+  });
+});
+
+(async () => {
+  try {
+    const list = await (await fetch('/api/samples')).json();
+    for (const name of list.mammograms || []) $('sample-image').add(new Option(name, name));
+    for (const name of (list.vcf || []).filter(n => n.endsWith('.vcf'))) $('sample-vcf').add(new Option(name, name));
+    if ((list.mammograms || []).length) $('sample-image').value = list.mammograms[0];
+  } catch (error) { /* samples are optional */ }
+})();
 $('simultaneous-form').addEventListener('change', () => {
   Object.assign(state, {segmentation: null, imaging: null, provenance: null, genomic: null, report: null, preview: null});
   render();

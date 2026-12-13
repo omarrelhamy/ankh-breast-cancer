@@ -74,6 +74,11 @@
           ><button id="download-json" type="button" disabled>JSON ↓</button>
         </div>
       </section>
+      <p class="hint quick-start">
+        <b>How to use:</b> to analyze a mammogram or a VCF, go to
+        <a href="#analyze">Analyze your own files</a> below. To see a ready-made
+        genomics example, press <b>Load demonstration</b>.
+      </p>
       <div id="status" class="status" role="status" aria-live="polite">
         Checking local reference catalog…
       </div>
@@ -175,7 +180,7 @@
         </article>
       </section>
       <section class="panel"><h2>Research synthesis</h2><p id="report-narrative">Load evidence to generate a report.</p><small id="report-mode"></small><p id="segmentation-status">Segmentation unavailable.</p></section>
-      <section class="panel imports">
+      <section class="panel imports" id="analyze">
         <div class="panel-head">
           <div>
             <p class="eyebrow">YOUR RESEARCH OUTPUTS</p>
@@ -185,17 +190,33 @@
             >Uploads are processed temporarily · No database</span
           >
         </div>
-        <details>
-          <summary>Upload mammogram and VCF/MAF together</summary>
+        <details open>
+          <summary>Analyze your own files: mammogram, VCF, or both</summary>
+          <form id="sample-form">
+            <h3>Quick test with sample files</h3>
+            <p class="hint">Pick a sample mammogram, a sample VCF, or both, then press the button. No file browsing needed.</p>
+            <div class="two-fields">
+              <label>Sample mammogram<select id="sample-image"><option value="">none</option></select></label>
+              <label>Sample VCF<select id="sample-vcf"><option value="">none</option></select></label>
+            </div>
+            <button type="submit" class="primary">Analyze selected samples</button>
+          </form>
+          <hr />
+          <h3>Or upload your own files</h3>
+          <ol class="hint">
+            <li>Mammogram: choose a PNG/JPEG, for example <code>docs/demo/malignant_mass.jpg</code>. The trained models run on it (first run about a minute).</li>
+            <li>VCF (optional): choose a variant file and its provenance JSON, for example <code>local/demo-models/samples/vcf/pathogenic_profile_01.vcf</code> and its <code>pathogenic_profile_01.provenance.json</code>.</li>
+            <li>Press <b>Analyze</b>. Results appear in the Imaging and Genomic panels above.</li>
+          </ol>
           <form id="simultaneous-form">
-            <label>Mammogram (PNG/JPEG)<input id="joint-image" type="file" accept="image/png,image/jpeg" required></label>
-            <label>VCF/MAF (gzip accepted)<input id="joint-genomic" type="file" accept=".vcf,.vcf.gz,.maf,.maf.gz" required></label>
-            <label>Genomic provenance JSON<input id="joint-provenance" type="file" accept=".json" required></label>
+            <label>Mammogram (PNG/JPEG) <span class="optional">optional if a VCF is given</span><input id="joint-image" type="file" accept="image/png,image/jpeg"></label>
+            <label>VCF/MAF (gzip accepted) <span class="optional">optional</span><input id="joint-genomic" type="file" accept=".vcf,.vcf.gz,.maf,.maf.gz"></label>
+            <label>Genomic provenance JSON <span class="optional">needed with a VCF/MAF</span><input id="joint-provenance" type="file" accept=".json"></label>
             <label>Format<select id="joint-format"><option>VCF</option><option>MAF</option></select></label>
             <label><input id="joint-unfiltered" type="checkbox">Retain records without FILTER (explicit research policy)</label>
             <p>Files do not establish patient pairing. Live imaging requires configured model checkpoints.</p>
             <label><input id="joint-synthetic" type="checkbox">This is a synthetic test image</label>
-            <button type="submit">Analyze both files</button>
+            <button type="submit" class="primary">Analyze</button>
           </form>
         </details>
         <div class="import-grid">

@@ -327,6 +327,26 @@ def create_app(data_dir=None, *, imaging_runner=None):
             "patient_specific_confirmation": False,
         }
 
+    sample_types = {'mammograms': ('.jpg', '.png'), 'vcf': ('.vcf', '.json')}
+
+    def sample_files(kind):
+        folder = directory / 'samples' / kind if directory else None
+        if not folder or not folder.is_dir():
+            return []
+        return sorted(p.name for p in folder.iterdir() if p.is_file() and p.suffix.lower() in sample_types[kind])
+
+    @app.get('/api/samples')
+    def samples():
+        """Sample mammograms and VCF profiles prepared for the demo (empty lists if none)."""
+        return {kind: sample_files(kind) for kind in sample_types}
+
+    @app.get('/api/samples/{kind}/{name}')
+    def sample(kind: str, name: str):
+        # Only names that the listing returns are served: no path is built from user text.
+        if kind not in sample_types or name not in sample_files(kind):
+            raise HTTPException(404, 'Unknown sample')
+        return FileResponse(directory / 'samples' / kind / name)
+
     @app.get("/")
     def index():
         return FileResponse(ROOT / "dashboard/static/index.html")
