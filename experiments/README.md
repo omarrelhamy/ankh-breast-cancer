@@ -17,7 +17,7 @@ Rules for every new run:
 | `runs.csv` | Current log, back-filled with every experiment run before 7 Dec 2026 |
 | `runs_legacy_register.csv` | Original register with dataset hashes and Drive metric paths |
 | `scripts/` | One-off experiment scripts kept for reproducibility |
-| `notebooks/` | Colab/Kaggle notebooks |
+| `kaggle/` | One shell script per phase of the final system (`phase1.sh` … `phase5.sh`) |
 | `results/` | Aggregate JSON results from past experiments |
 | `*.md`, `*.json` | Past experiment records, kept unchanged as history |
 

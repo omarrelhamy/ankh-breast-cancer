@@ -54,9 +54,10 @@ or `--resume <same-run>/weights/last.pt` for the detector. Keep the original out
 and training settings. A classifier resume requires both `best.pt` and `last.pt`. A detector resume
 requires a checkpoint that still contains optimizer state. The historical runs are complete.
 
-The [Colab workflow](../../experiments/notebooks/Ankh_Vision_Workflow.ipynb) restores and audits the saved dataset
-before training and checks both historical best checkpoints by SHA-256. Use the raw original JPEG
-for inference so CLAHE is applied once.
+The final system is trained and evaluated by the phase scripts in
+[experiments/kaggle/](../../experiments/kaggle/) (see the main README). The old Colab notebook for the
+November baseline was removed; it is in Git history before the final-release PR. Use the raw original
+JPEG for inference so CLAHE is applied once.
 
 ## Inference
 ```bash
