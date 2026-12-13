@@ -41,6 +41,14 @@ def prepare(genomics_dir, out, models_dir=None, archive_dir=None):
     draw.text((30,30), 'SYNTHETIC SOFTWARE TEST IMAGE', fill='white', font_size=26)
     draw.text((30,930), 'Not a patient mammogram. No accuracy claim.', fill='white', font_size=22)
     image.save(out/'synthetic-test.png')
+    # Ready-to-pick samples for the dashboard: the 3 CBIS-DDSM demo mammograms and the
+    # 10 simulated VCF profiles (each with its provenance JSON).
+    samples = out/'samples'
+    (samples/'mammograms').mkdir(parents=True)
+    for image_path in sorted((REPO/'docs/demo').glob('*.jpg')):
+        shutil.copyfile(image_path, samples/'mammograms'/image_path.name)
+    from genomics.demo_profiles import build
+    build(Path(genomics_dir)/primary['file_name'], samples/'vcf')
     config = None
     if models_dir:
         config = json.loads(RELEASE.read_text())

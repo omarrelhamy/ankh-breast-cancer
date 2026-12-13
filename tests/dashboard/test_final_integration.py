@@ -29,6 +29,11 @@ class FinalTests(unittest.TestCase):
         self.client = TestClient(create_app())
         self.addCleanup(self.client.close)
 
+    def test_samples_empty_without_demo_folder_and_unknown_names_refused(self):
+        self.assertEqual(self.client.get('/api/samples').json(), {'mammograms': [], 'vcf': []})
+        self.assertEqual(self.client.get('/api/samples/vcf/profiles.json').status_code, 404)
+        self.assertEqual(self.client.get('/api/samples/other/x.jpg').status_code, 404)
+
     def upload(self, raw=VCF, **fields):
         return self.client.post('/api/parse-variants', files={'file': ('input.vcf.gz', raw, 'application/gzip')},
             data={'file_format': 'VCF', 'provenance': json.dumps(provenance(raw)), 'allow_complex': 'true', **fields})

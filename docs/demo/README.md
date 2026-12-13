@@ -18,6 +18,25 @@ from the Kaggle JPEG version `awsaf49/cbis-ddsm-breast-cancer-image-dataset`.
 The images were chosen by rule (first test patient with a single lesion of each kind),
 not by model output.
 
+## How to use the dashboard demo
+
+1. Start it: `powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1` (Windows) or the
+   steps in the main README. The browser opens at http://127.0.0.1:8000.
+2. Scroll to **Analyze your own files**. Under **Quick test with sample files**, pick a
+   **Sample mammogram** (these three files), a **Sample VCF** (10 simulated profiles: 5 with a
+   ClinVar benign variant, 5 with a pathogenic one), or both. Press **Analyze selected samples**.
+3. Read the results in the two panels at the top:
+   - **Imaging evidence**: the mammogram with the model's boxes and the highest malignancy
+     score. Above 0.1976 the mammogram is called "malignant suspected".
+   - **Genomic evidence**: each variant with its ClinVar class (benign, pathogenic, unresolved).
+4. **Download HTML** or **JSON** saves the combined research report.
+
+The image and the VCF are always **unpaired**: the profiles are simulated, not patients, and a
+pathogenic germline variant means inherited risk, not a current cancer. To use other files,
+use the upload form under the samples; a VCF needs a provenance JSON (each sample VCF has one
+next to it in `local/demo-models/samples/vcf/`). **Load demonstration** at the top shows the
+verified public ClinVar/TCGA examples with a synthetic image.
+
 ## What the final system says (imaging-v1.0, threshold 0.1976, CPU, 13 Dec 2026)
 
 | File | Highest score | Mammogram call | Correct? | Box on the true lesion? |
