@@ -118,10 +118,25 @@ Some genomics and dashboard tests skip unless public data is downloaded
 
 ## Training (GPU)
 
-Training runs on a free cloud GPU (Kaggle or Colab), never in this repository.
-Each run saves a checkpoint to Drive every epoch so a disconnected session can
-resume. Rules: keep the existing patient split, tune on validation only, change one
-thing per run, and open the test set once at the end.
+Everything is plain Python modules in `src/` driven by one shell script per phase in
+[experiments/kaggle/](experiments/kaggle/); there are no notebooks in the pipeline. On
+Kaggle, a notebook cell only clones this repository and runs the script (Kaggle needs a
+notebook to get a GPU). On any Linux machine with a GPU and the inputs in place, run the
+same scripts from the repository root:
+
+| Phase | Script | What it does | GPU |
+| --- | --- | --- | --- |
+| 1 | `bash experiments/kaggle/phase1.sh` | Full-resolution two-class data on the fixed patient split | no |
+| 2 | `IMGSZ=1536 BATCH=4 bash experiments/kaggle/phase2.sh` | YOLOv8s at 1536 px (masses) | yes |
+| 2b | `bash experiments/kaggle/phase2b_calc_tiles.sh` | YOLOv8s on 1024 px tiles (calcifications) | yes |
+| 2c | `bash experiments/kaggle/phase2c_merge_eval.sh` | Validation of both detectors and their merge | yes |
+| 3 | `DET_IMGSZ=1536 bash experiments/kaggle/phase3.sh` | Three-class EfficientNet-B4 on merged-system crops | yes |
+| 4 | `bash experiments/kaggle/phase4.sh` | Pick and freeze the decision rule on validation | no |
+| 5 | `bash experiments/kaggle/phase5.sh` | The single test-set run of the frozen system | yes |
+
+Each script's header lists the inputs it expects. Scripts write resumable checkpoints
+and stop before the session limit. Rules: keep the existing patient split, tune on
+validation only, change one thing per run, and open the test set once at the end.
 
 ## Known limits
 
