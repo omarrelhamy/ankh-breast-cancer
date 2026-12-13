@@ -99,8 +99,9 @@ uv run --no-sync python -m dashboard.supervisor_demo serve --out local/demo-mode
 `vision.download_weights` uses only the Python standard library (no `gh` CLI needed,
 works on Windows) and checks each SHA-256 against
 [configs/imaging-release.json](configs/imaging-release.json); the dashboard checks them
-again before anything loads. Inference takes about 5 seconds per mammogram on a 4-core
-CPU (first upload adds a few seconds to load the models); no GPU is needed.
+again before anything loads. No GPU is needed: on a 4-core CPU one full-field
+mammogram takes about 8 to 22 seconds (the first upload also loads the models and can
+take about a minute).
 Sample mammograms to upload are in [docs/demo/](docs/demo/). To run the final system without the dashboard:
 `python -m vision.system --image scan.jpg --mass-detector local/models/yolov8s_mass_1536.pt
 --calc-detector local/models/yolov8s_calc_tiles_1024.pt --classifier local/models/b4_3class.pt
