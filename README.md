@@ -65,6 +65,15 @@ Google Drive, as logged in `runs.csv`.
 
 ## How to run
 
+**Windows, one command** (from the repository root in PowerShell): installs everything,
+downloads the weights and opens the dashboard. Run it again any time; finished steps are skipped.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1
+```
+
+**Step by step (any OS):**
+
 Needs Python 3.11 and [uv](https://docs.astral.sh/uv/) 0.13.x. Run everything from
 the repository root.
 
