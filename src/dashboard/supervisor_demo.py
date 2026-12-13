@@ -8,7 +8,7 @@ import shutil
 
 SRC = Path(__file__).resolve().parents[1]
 REPO = SRC.parent
-RELEASE = REPO / 'configs/imaging-release.example.json'
+RELEASE = REPO / 'configs/imaging-release.json'  # final merged system (imaging-v1.0)
 
 
 def write_json(path, value):
@@ -44,7 +44,7 @@ def prepare(genomics_dir, out, models_dir=None, archive_dir=None):
     config = None
     if models_dir:
         config = json.loads(RELEASE.read_text())
-        for key in ('detector', 'classifier'):
+        for key in [k for k, v in config.items() if isinstance(v, dict) and 'path' in v]:
             config[key]['path'] = str((Path(models_dir)/Path(config[key]['path']).name).resolve())
         write_json(out/'imaging.json', config)
         from dashboard.inference import release_config

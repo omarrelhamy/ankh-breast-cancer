@@ -1,0 +1,22 @@
+{
+  "model_version": "imaging-v1.0-merged-frozen-2026-12-10",
+  "system": "merged",
+  "device": "cpu",
+  "mass_detector": {
+    "path": "local/models/yolov8s_mass_1536.pt",
+    "sha256": "c449ad29a772ebb6625522e49a773625ba408c2e1c61478e816851a733e88c5f"
+  },
+  "calc_detector": {
+    "path": "local/models/yolov8s_calc_tiles_1024.pt",
+    "sha256": "eca660d0ef5245791ae076ea96e9281bb1021f07b89aff5c195cb485d4f9c3f4"
+  },
+  "classifier": {
+    "path": "local/models/b4_3class.pt",
+    "sha256": "ecda3db682bd4d1939ddd82bf4e8d8f4d53de498aa3a8fcea59ffd1d872d972d"
+  },
+  "pipeline": {
+    "classifier_threshold": 0.1976,
+    "conf": 0.1,
+    "max_lesions": 10
+  }
+}
