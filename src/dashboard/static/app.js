@@ -525,7 +525,11 @@ function syncUploadInputs() {
 }
 async function sampleFile(kind, name) {
   const blob = await (await request("/api/samples/" + kind + "/" + encodeURIComponent(name))).blob();
-  return new File([blob], name, { type: blob.type });
+  // Set the type from the extension: the server's guess for .vcf differs between systems
+  // (vCard types, "; charset=..." suffixes) and the upload check is strict.
+  const type = /\.png$/i.test(name) ? "image/png" : /\.jpe?g$/i.test(name) ? "image/jpeg"
+    : /\.json$/i.test(name) ? "application/json" : "text/plain";
+  return new File([blob], name, { type });
 }
 async function pickedFile(choiceId, uploadId, kind, label) {
   const value = $(choiceId).value;

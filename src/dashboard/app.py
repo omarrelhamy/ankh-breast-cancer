@@ -201,7 +201,8 @@ async def upload_bytes(file, *, max_bytes, types, suffixes):
         or not any(name.lower().endswith(s) for s in suffixes)
     ):
         raise HTTPException(415, "Unsupported or unsafe upload filename")
-    if file.content_type not in types:
+    # Ignore parameters such as "; charset=utf-8" that some browsers add.
+    if (file.content_type or "").split(";")[0].strip().lower() not in types:
         raise HTTPException(415, "Unsupported upload media type")
     data = await file.read(max_bytes + 1)
     if len(data) > max_bytes:
