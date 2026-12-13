@@ -21,11 +21,10 @@ $env:PYTHONPATH = 'src'
 $env:PYTHONUTF8 = '1'
 
 function Step($text) { Write-Host ""; Write-Host "== $text ==" -ForegroundColor Cyan }
-function Run {
-    # Runs a program and stops the script with a clear message if it fails.
-    $exe, $rest = $args
-    & $exe @rest
-    if ($LASTEXITCODE -ne 0) { throw "Step failed (exit code $LASTEXITCODE): $exe $($rest -join ' ')" }
+function Check($what) {
+    # Stops the script with a clear message if the native command just run failed.
+    # (Commands are called directly: PowerShell 5.1 mangles "--flags" passed through a function.)
+    if ($LASTEXITCODE -ne 0) { throw "Step failed (exit code $LASTEXITCODE): $what" }
 }
 
 try {
@@ -35,31 +34,38 @@ try {
         Invoke-RestMethod https://astral.sh/uv/0.13.9/install.ps1 | Invoke-Expression
         $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
     }
-    Run uv --version
+    uv --version
+    Check 'uv --version'
 
     Step '2/7 Python 3.11 and locked environment (first time: several minutes)'
-    Run uv python install 3.11
-    Run uv sync --locked
+    uv python install 3.11
+    Check 'uv python install 3.11'
+    uv sync --locked
+    Check 'uv sync --locked'
 
     Step '3/7 dashboard packages'
-    Run uv pip install --python .venv -r src/dashboard/requirements.txt
+    uv pip install --python .venv -r src/dashboard/requirements.txt
+    Check 'uv pip install --python .venv -r src/dashboard/requirements.txt'
 
     Step '4/7 model weights (about 115 MB the first time)'
-    Run uv run --no-sync python -m vision.download_weights
+    uv run --no-sync python -m vision.download_weights
+    Check 'uv run --no-sync python -m vision.download_weights'
 
     Step '5/7 public genomics examples'
     $genomics = 'local\genomics-public'
     if (Test-Path "$genomics\*") {
         Write-Host "already in $genomics"
     } else {
-        Run uv run --no-sync python -m genomics.acquire_public_demo --out-dir $genomics
+        uv run --no-sync python -m genomics.acquire_public_demo --out-dir $genomics
+        Check 'uv run --no-sync python -m genomics.acquire_public_demo --out-dir $genomics'
     }
 
     Step '6/7 prepare the demo folder'
     $demo = 'local\demo-models'
     if ($Fresh -or -not (Test-Path "$demo\setup.json")) {
         if (Test-Path $demo) { Remove-Item -Recurse -Force $demo }
-        Run uv run --no-sync python -m dashboard.supervisor_demo prepare --genomics-dir $genomics --models-dir local/models --out $demo
+        uv run --no-sync python -m dashboard.supervisor_demo prepare --genomics-dir $genomics --models-dir local/models --out $demo
+        Check 'uv run --no-sync python -m dashboard.supervisor_demo prepare --genomics-dir $genomics --models-dir local/models --out $demo'
     } else {
         Write-Host "already prepared in $demo (use -Fresh to redo)"
     }
@@ -68,7 +74,7 @@ try {
     Write-Host 'Upload the sample mammograms in docs\demo\. The first upload loads the models and can take about a minute.'
     Write-Host 'Press Ctrl+C here to stop the server.'
     Start-Job -ScriptBlock { param($p) Start-Sleep 8; Start-Process "http://127.0.0.1:$p" } -ArgumentList $Port | Out-Null
-    Run uv run --no-sync python -m dashboard.supervisor_demo serve --out $demo --port $Port
+    uv run --no-sync python -m dashboard.supervisor_demo serve --out $demo --port $Port
 }
 catch {
     Write-Host ""
