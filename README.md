@@ -91,13 +91,17 @@ the [`imaging-v1.0` release](https://github.com/omarrelhamy/ankh-breast-cancer/r
 into `local/models/`:
 
 ```bash
-gh release download imaging-v1.0 --pattern "*.pt" --dir local/models
+uv run --no-sync python -m vision.download_weights   # about 115 MB, hashes checked
 uv run --no-sync python -m dashboard.supervisor_demo prepare --genomics-dir local/genomics-public --models-dir local/models --out local/demo-models
 uv run --no-sync python -m dashboard.supervisor_demo serve --out local/demo-models --port 8000
 ```
 
-Their SHA-256 hashes are checked against [configs/imaging-release.json](configs/imaging-release.json)
-before anything loads. To run the final system without the dashboard:
+`vision.download_weights` uses only the Python standard library (no `gh` CLI needed,
+works on Windows) and checks each SHA-256 against
+[configs/imaging-release.json](configs/imaging-release.json); the dashboard checks them
+again before anything loads. Inference takes about 5 seconds per mammogram on a 4-core
+CPU (first upload adds a few seconds to load the models); no GPU is needed.
+Sample mammograms to upload are in [docs/demo/](docs/demo/). To run the final system without the dashboard:
 `python -m vision.system --image scan.jpg --mass-detector local/models/yolov8s_mass_1536.pt
 --calc-detector local/models/yolov8s_calc_tiles_1024.pt --classifier local/models/b4_3class.pt
 --threshold 0.1976 --out results/`. The original two-model baseline is still described in
@@ -121,8 +125,22 @@ Some genomics and dashboard tests skip unless public data is downloaded
 Everything is plain Python modules in `src/` driven by one shell script per phase in
 [experiments/kaggle/](experiments/kaggle/); there are no notebooks in the pipeline. On
 Kaggle, a notebook cell only clones this repository and runs the script (Kaggle needs a
-notebook to get a GPU). On any Linux machine with a GPU and the inputs in place, run the
-same scripts from the repository root:
+notebook to get a GPU). On any Linux machine with a GPU, run the same scripts from the
+repository root; `WORK`, `INPUT` and `SCRATCH` replace Kaggle's folders (see
+[experiments/kaggle/README.md](experiments/kaggle/README.md)). One command reproduces
+phases 1 to 4 in one folder (`RUN_TEST=1` adds Phase 5):
+
+```bash
+bash experiments/kaggle/run_all.sh   # CBIS-DDSM in local/input/ or downloaded; ~20 GPU h on a T4
+```
+
+**Data:** CBIS-DDSM from Kaggle
+[`awsaf49/cbis-ddsm-breast-cancer-image-dataset`](https://www.kaggle.com/datasets/awsaf49/cbis-ddsm-breast-cancer-image-dataset)
+or [TCIA](https://www.cancerimagingarchive.net/collection/cbis-ddsm/) (CC BY 3.0). The
+frozen patient split is committed in [configs/splits/](configs/splits/) (sha256
+`c394cf92…`); Phase 1 stops if it differs. The private Nov 2026 baseline checkpoints are
+optional and only used for old-vs-new comparisons.
+
 
 | Phase | Script | What it does | GPU |
 | --- | --- | --- | --- |
