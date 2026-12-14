@@ -44,7 +44,7 @@
         <label class="check"><input id="keep-unfiltered" type="checkbox" /><span data-i18n="opt_filter">Include records without a PASS filter</span></label>
 
         <button id="analyze" class="primary" type="button" data-i18n="analyze">Analyze</button>
-        <label class="check"><input id="live-samples" type="checkbox" /><span data-i18n="opt_live">Run the AI live on sample cases (otherwise the saved result of the same AI is shown)</span></label>
+        <label class="check"><input id="live-samples" type="checkbox" /><span data-i18n="opt_live">Run the AI live (about 15 s)</span></label>
         <div id="error" class="error" role="alert" hidden></div>
         <p id="status" class="status" role="status" aria-live="polite"></p>
       </aside>
@@ -72,6 +72,11 @@
       </section>
 
       <section class="report" aria-label="Results">
+        <div id="summary" class="summary" hidden>
+          <button type="button" id="sum-image" class="sum-tile"><span data-i18n="tab_mammogram">Mammogram</span><strong id="sum-image-word"></strong></button>
+          <button type="button" id="sum-gen" class="sum-tile"><span data-i18n="tab_genetics">Genetics</span><strong id="sum-gen-word"></strong></button>
+          <p class="sum-note" data-i18n="sum_note">Sample files come from different people, so the two results are not merged into one score.</p>
+        </div>
         <div class="tabs" role="tablist">
           <button role="tab" id="tab-mammogram" aria-controls="panel-mammogram" aria-selected="true" data-i18n="tab_mammogram">Mammogram</button>
           <button role="tab" id="tab-genetics" aria-controls="panel-genetics" aria-selected="false" tabindex="-1">
@@ -80,23 +85,35 @@
         </div>
 
         <div id="panel-mammogram" role="tabpanel" aria-labelledby="tab-mammogram" class="tab-panel">
-          <div id="image-placeholder" class="placeholder" data-i18n="report_empty">The assessment appears here after analysis.</div>
+          <ol class="how" id="how" aria-label="What the AI does">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></svg>
+              <strong data-i18n="how1">Find</strong><span data-i18n="how1_p">Looks over the whole mammogram for spots that stand out.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 14h16M10 14v6" /></svg>
+              <strong data-i18n="how2">Judge</strong><span data-i18n="how2_p">Each spot: cancer, benign, or normal tissue?</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" /><path d="M12 10v4M12 17v.5" /></svg>
+              <strong data-i18n="how3">Flag</strong><span data-i18n="how3_p">Any spot with a 1-in-5 cancer chance goes to the doctor.</span>
+            </li>
+          </ol>
+          <div id="image-placeholder" class="placeholder" data-i18n="report_empty">The result appears here after analysis.</div>
           <div id="image-result" hidden>
             <div id="image-verdict" class="assessment">
               <span class="assessment-word" id="assessment-word"></span>
               <p id="assessment-text"></p>
             </div>
-            <dl class="figures">
-              <div><dt data-i18n="highest">Highest malignancy score</dt><dd id="probability">—</dd></div>
-              <div><dt data-i18n="alert_line">Alert line</dt><dd id="threshold">—</dd></div>
-              <div><dt data-i18n="spots">Areas checked</dt><dd id="lesion-count">—</dd></div>
-            </dl>
             <div id="truth-box" class="truth" hidden>
-              <h3 data-i18n="known_title">Known diagnosis</h3>
-              <p id="truth-text"></p>
-              <p id="truth-outcome" class="outcome"></p>
+              <span class="truth-label" data-i18n="known_title">Real diagnosis</span>
+              <span id="truth-text"></span>
+              <span id="truth-outcome" class="outcome"></span>
             </div>
-            <h3 class="section-title" data-i18n="findings">Findings</h3>
+            <div class="spots-head">
+              <h3 class="section-title" data-i18n="findings">Spots the AI checked</h3>
+              <span class="legend" aria-hidden="true"><i class="c-cancer"></i><span data-i18n="k_cancer">Cancer</span><i class="c-benign"></i><span data-i18n="k_benign">Benign</span><i class="c-normal"></i><span data-i18n="k_normal">Normal tissue</span></span>
+            </div>
             <ol id="finding-list" class="findings"></ol>
             <p id="image-kind" class="source-line"></p>
             <details class="more">
@@ -155,18 +172,21 @@
         <li><strong data-i18n="p3_big">55 of 100 alerts are real cancers</strong><span data-i18n="p3">Up from 51 in our first version.</span></li>
         <li><strong data-i18n="p4_big">About 15 seconds per mammogram</strong><span data-i18n="p4">On an ordinary laptop, without a graphics card.</span></li>
       </ul>
+      <details class="more">
+        <summary data-i18n="perf_numbers">Exact numbers</summary>
       <table>
-        <thead><tr><th data-i18n="t_measure">Measure</th><th data-i18n="t_result">Result</th><th data-i18n="t_plain">Meaning</th></tr></thead>
-        <tbody>
-          <tr><td data-i18n="t_recall">Recall (sensitivity)</td><td class="num">0.734</td><td data-i18n="t_recall_p">Share of cancers found.</td></tr>
-          <tr><td data-i18n="t_prec">Precision</td><td class="num">0.551</td><td data-i18n="t_prec_p">Share of alerts that are cancer (first version 0.505).</td></tr>
-          <tr><td data-i18n="t_spec">Specificity</td><td class="num">0.571</td><td data-i18n="t_spec_p">Share of non-cancer mammograms correctly left alone.</td></tr>
-          <tr><td>F1</td><td class="num">0.629 <small>(0.585–0.669)</small></td><td data-i18n="t_f1_p">Balance of finding cancers and avoiding false alarms; 1.0 is perfect.</td></tr>
-          <tr><td>ROC AUC</td><td class="num">0.730 <small>(0.690–0.769)</small></td><td data-i18n="t_auc_p">How well the score separates cancer from non-cancer; 0.5 is chance (first version 0.697).</td></tr>
-        </tbody>
-      </table>
-      <p class="hint" data-i18n="tech_note">Brackets show 95% confidence intervals. The goal of F1 0.70 was reached on the validation set (0.729) but not on the test set.</p>
-      <p class="hint" data-i18n="tech_system">System: YOLOv8s mass detector (1536 px), YOLOv8s calcification detector on 1024 px tiles, EfficientNet-B4 classifier, alert line 0.1976.</p>
+          <thead><tr><th data-i18n="t_measure">Measure</th><th data-i18n="t_result">Result</th><th data-i18n="t_plain">Meaning</th></tr></thead>
+          <tbody>
+            <tr><td data-i18n="t_recall">Recall (sensitivity)</td><td class="num">0.734</td><td data-i18n="t_recall_p">Share of cancers found.</td></tr>
+            <tr><td data-i18n="t_prec">Precision</td><td class="num">0.551</td><td data-i18n="t_prec_p">Share of alerts that are cancer (first version 0.505).</td></tr>
+            <tr><td data-i18n="t_spec">Specificity</td><td class="num">0.571</td><td data-i18n="t_spec_p">Share of non-cancer mammograms correctly left alone.</td></tr>
+            <tr><td>F1</td><td class="num">0.629 <small>(0.585–0.669)</small></td><td data-i18n="t_f1_p">Balance of finding cancers and avoiding false alarms; 1.0 is perfect.</td></tr>
+            <tr><td>ROC AUC</td><td class="num">0.730 <small>(0.690–0.769)</small></td><td data-i18n="t_auc_p">How well the score separates cancer from non-cancer; 0.5 is chance (first version 0.697).</td></tr>
+          </tbody>
+        </table>
+        <p class="hint" data-i18n="tech_note">Brackets show 95% confidence intervals. The goal of F1 0.70 was reached on the validation set (0.729) but not on the test set.</p>
+        <p class="hint" data-i18n="tech_system">System: YOLOv8s mass detector (1536 px), YOLOv8s calcification detector on 1024 px tiles, EfficientNet-B4 classifier, alert line 0.1976.</p>
+      </details>
     </dialog>
   </body>
 </html>

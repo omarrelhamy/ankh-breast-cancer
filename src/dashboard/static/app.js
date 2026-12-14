@@ -16,6 +16,7 @@ const state = {
   selected: "", // "sample:<name>" or UPLOAD
   caseInfo: null, // known diagnosis of the open sample case
   sampleResult: null, // {date} when the result shown is a saved one
+  explain: null, // per spot: AI's type, size and class split, aligned with the lesions
   genomicSample: false,
 };
 const readable = (value) => String(value ?? "Unavailable").replaceAll("_", " ");
@@ -107,6 +108,7 @@ async function task(fn) {
     status("");
   } finally {
     progress(null);
+    $("image-stage").classList.remove("scanning");
     state.busy = false;
     document.body.classList.remove("busy");
     controls.forEach((e) => (e.disabled = false));
@@ -153,7 +155,7 @@ function drawViewer() {
   const lesions = lesionList(image);
   image.boxes.forEach((b, i) => {
     const lesion = lesions[i];
-    const label = lesion?.label === "malignant" ? "malignant" : "benign";
+    const label = spotState(lesion, state.explain?.[i]);
     const g = svgNode("g", { class: "finding " + label, "data-i": i });
     g.style.animationDelay = 120 + i * 90 + "ms";
     g.append(svgNode("rect", { x: b.x1, y: b.y1, width: b.x2 - b.x1, height: b.y2 - b.y1, "stroke-width": stroke }));
@@ -165,25 +167,36 @@ function drawViewer() {
     num.textContent = String(i + 1);
     g.append(num);
     const tip = svgNode("title", {});
-    tip.textContent = `${i + 1}: ${t(label)} ${lesion ? pct(lesion.malignancy_probability) : ""}`;
+    tip.textContent = `${i + 1}: ${t("s_" + label)}`;
     g.append(tip);
     svg.append(g);
   });
   if (state.caseInfo?.lesion_box_xyxy) {
+    // The biopsy-confirmed lesion: a dashed cyan ring with a text label, so it never
+    // looks like one of the AI's numbered boxes.
     const [x1, y1, x2, y2] = state.caseInfo.lesion_box_xyxy;
-    const pad = scale * 0.02;
-    const truth = svgNode("rect", {
-      x: x1 - pad,
-      y: y1 - pad,
-      width: x2 - x1 + 2 * pad,
-      height: y2 - y1 + 2 * pad,
+    const pad = scale * 0.03;
+    const g = svgNode("g", { class: "truth-mark-group" });
+    const ring = svgNode("ellipse", {
+      cx: (x1 + x2) / 2,
+      cy: (y1 + y2) / 2,
+      rx: (x2 - x1) / 2 + pad,
+      ry: (y2 - y1) / 2 + pad,
       class: "truth-mark",
+      fill: "none",
       "stroke-width": stroke,
-      "stroke-dasharray": `${stroke * 4} ${stroke * 3}`,
+      "stroke-dasharray": `${stroke * 3} ${stroke * 2.5}`,
     });
-    truth.append(svgNode("title", {}));
-    truth.firstChild.textContent = t("layer_truth");
-    svg.append(truth);
+    const label = svgNode("text", {
+      x: (x1 + x2) / 2,
+      y: y2 + pad + scale * 0.05,
+      "font-size": scale * 0.035,
+      "text-anchor": "middle",
+      class: "truth-tag",
+    });
+    label.textContent = t("layer_truth");
+    g.append(ring, label);
+    svg.append(g);
   }
   svg.classList.toggle("hide-ai", !$("show-ai").checked);
   svg.classList.toggle("hide-truth", !$("show-truth").checked);
@@ -194,6 +207,50 @@ function highlight(i, on) {
 }
 
 // ---------- mammogram report ----------
+// A spot is flagged when its cancer score reaches the frozen alert line (unchanged).
+// Among flagged spots, "unsure" means the AI's own top guess for that spot is benign or
+// normal tissue; "likely" means cancer is its top guess. No new threshold is involved.
+function spotState(lesion, x) {
+  if (!lesion || lesion.label !== "malignant") return "clear";
+  const p = x?.probabilities;
+  if (!p) return "flagged";
+  return p.malignant >= Math.max(p.benign, p.normal) ? "likely" : "unsure";
+}
+const whole = (p) => Math.round(p * 100) + "%";
+function sizeWord(x, image) {
+  if (!x?.size_px) return "";
+  const share = Math.max(...x.size_px) / Math.min(image.width, image.height);
+  return t(share < 0.12 ? "size_small" : share < 0.3 ? "size_medium" : "size_large");
+}
+function topGuess(p) {
+  return ["malignant", "benign", "normal"].reduce((a, b) => (p[b] > p[a] ? b : a));
+}
+function reason(stateName, lesion, x, line) {
+  const p = x?.probabilities;
+  const score = whole(lesion.malignancy_probability);
+  if (!p) return t(stateName === "clear" ? "r_clear_simple" : "r_flag_simple", { score, line });
+  const top = topGuess(p);
+  const vars = { score, line, top: t("g_" + top), topp: whole(p[top]) };
+  if (stateName === "likely") return t("r_likely", vars);
+  if (stateName === "unsure") return t("r_unsure", vars);
+  return t(top === "malignant" ? "r_clear_simple" : "r_clear", vars);
+}
+function splitBar(x, lesion, line) {
+  const bar = el("div", undefined, "split");
+  const p = x?.probabilities || { malignant: lesion.malignancy_probability };
+  for (const [key, cls] of [["malignant", "c-cancer"], ["benign", "c-benign"], ["normal", "c-normal"]]) {
+    if (p[key] == null) continue;
+    const part = el("i", undefined, cls);
+    part.style.width = (p[key] * 100).toFixed(1) + "%";
+    part.title = t("k_" + (key === "malignant" ? "cancer" : key)) + " " + whole(p[key]);
+    bar.append(part);
+  }
+  const tick = el("b", undefined, "line");
+  tick.style.insetInlineStart = (line * 100).toFixed(1) + "%";
+  tick.title = t("line_title");
+  bar.append(tick);
+  return bar;
+}
 function renderImaging() {
   const image = state.report?.imaging || null;
   $("image-placeholder").hidden = !!image;
@@ -201,19 +258,24 @@ function renderImaging() {
   if (!image) return;
   const synthetic = image.data_kind === "synthetic_fixture";
   const s = image.original_output.summary;
+  const size = image.original_output.image;
+  const line = s.classifier_threshold ?? 0.2;
   const lesions = lesionList(image);
-  const above = lesions.filter((l) => l.label === "malignant").length;
-  const suspicious = s.overall_label === "malignant_suspected";
-  $("image-verdict").className = "assessment " + (suspicious ? "bad" : "good");
-  $("assessment-word").textContent = t(suspicious ? "w_suspicious" : "w_not_suspicious");
-  $("assessment-text").textContent = !lesions.length
-    ? t("v_none")
-    : suspicious
-      ? t("v_bad", { n: above, total: lesions.length })
-      : t("v_benign", { total: lesions.length });
-  $("probability").textContent = "malignancy_probability" in image ? pct(image.malignancy_probability) : "N/A";
-  $("threshold").textContent = s.classifier_threshold != null ? pct(s.classifier_threshold) : "—";
-  $("lesion-count").textContent = image.boxes.length;
+  const states = lesions.map((l, i) => spotState(l, state.explain?.[i]));
+  const flagged = states.filter((v) => v !== "clear").length;
+  const verdict = !lesions.length
+    ? "none"
+    : states.includes("likely")
+      ? "likely"
+      : states.includes("flagged")
+        ? "flagged"
+        : states.includes("unsure")
+          ? "unsure"
+          : "clear";
+  const tone = { likely: "bad", flagged: "bad", unsure: "warn", clear: "good", none: "good" }[verdict];
+  $("image-verdict").className = "assessment " + tone;
+  $("assessment-word").textContent = t("w_" + verdict);
+  $("assessment-text").textContent = t("v_" + verdict, { n: flagged, total: lesions.length });
 
   const info = state.caseInfo;
   $("truth-box").hidden = !info;
@@ -221,8 +283,8 @@ function renderImaging() {
     $("truth-text").textContent = t("truth_text", {
       pathology: t("pathology_" + info.pathology),
       abnormality: t("abnormality_" + info.abnormality),
-      patient: info.patient,
     });
+    const suspicious = s.overall_label === "malignant_suspected";
     const cancer = info.pathology === "malignant";
     const key = cancer ? (suspicious ? "o_correct" : "o_missed") : suspicious ? "o_false_alarm" : "o_correct";
     $("truth-outcome").textContent = t(key);
@@ -232,16 +294,15 @@ function renderImaging() {
   const list = $("finding-list");
   list.replaceChildren();
   lesions.forEach((l, i) => {
-    const label = l.label === "malignant" ? "malignant" : "benign";
-    const li = el("li", undefined, "finding-row " + label);
+    const x = state.explain?.[i];
+    const st = states[i];
+    const li = el("li", undefined, "finding-row " + st);
     li.dataset.i = i;
     li.tabIndex = 0;
-    li.append(
-      el("span", String(i + 1), "n"),
-      el("span", t(label), "label"),
-      el("span", pct(l.malignancy_probability), "score"),
-      el("span", t("detector", { c: pct(l.detection_confidence) }), "meta"),
-    );
+    const kind = x?.type ? t("type_" + x.type) : "";
+    const head = el("div", undefined, "spot-head");
+    head.append(el("span", String(i + 1), "n"), el("span", t("s_" + st), "label"), el("span", [kind, sizeWord(x, size)].filter(Boolean).join(" · "), "meta"));
+    li.append(head, splitBar(x, l, line), el("p", reason(st, l, x, whole(line)), "why"));
     for (const [ev, on] of [["mouseenter", true], ["mouseleave", false], ["focus", true], ["blur", false]])
       li.addEventListener(ev, () => highlight(i, on));
     list.append(li);
@@ -344,10 +405,37 @@ function renderGenomics() {
   ]);
 }
 
+function renderSummary() {
+  const both = Boolean(state.report?.imaging || state.genomic);
+  $("summary").hidden = !both;
+  if (!both) return;
+  const tile = (id, verdict, word, has) => {
+    const tone = has ? ["bad", "warn", "good"].find((c) => $(verdict).classList.contains(c)) || "" : "empty";
+    $(id).className = "sum-tile " + tone;
+    $(id + "-word").textContent = has ? $(word).textContent : t("sum_none");
+  };
+  tile("sum-image", "image-verdict", "assessment-word", Boolean(state.report?.imaging));
+  tile("sum-gen", "genome-verdict", "genome-word", Boolean(state.genomic));
+}
+$("sum-image").addEventListener("click", () => selectTab("mammogram"));
+$("sum-gen").addEventListener("click", () => selectTab("genetics"));
+
+// ---------- "how the AI works" steps, played as a short motion on each analysis ----------
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
+function step(n) {
+  document.querySelectorAll("#how li").forEach((li, i) => {
+    li.classList.toggle("on", i + 1 === n);
+    li.classList.toggle("done", n > 0 && i + 1 < n);
+  });
+  $("image-stage").classList.toggle("scanning", n === 1 && !calm);
+}
+
 function render() {
   drawViewer();
   renderImaging();
   renderGenomics();
+  renderSummary();
   $("download-html").disabled = !state.report;
 }
 
@@ -483,7 +571,7 @@ function showPreview(href) {
   img.src = href;
 }
 function clearResult() {
-  Object.assign(state, { imaging: null, provenance: null, genomic: null, report: null, sampleResult: null });
+  Object.assign(state, { imaging: null, provenance: null, genomic: null, report: null, sampleResult: null, explain: null });
   error(null);
 }
 function openCase(value) {
@@ -571,6 +659,8 @@ async function analyze() {
   const keepPreview = state.preview;
   clearResult();
   render();
+  if (image || saved) step(1);
+  const started = Date.now();
   let value = null;
   if (image || genomic) {
     const form = new FormData();
@@ -591,7 +681,7 @@ async function analyze() {
     value = await (await request("/api/analyze", { method: "POST", body: form })).json();
   }
   if (saved) {
-    if (!value) progress(t("p_saved"), "");
+    await wait(1400 - (Date.now() - started));
     state.imaging = saved.imaging;
     state.provenance = saved.imaging_provenance;
     state.genomic = value?.request?.genomics || null;
@@ -599,17 +689,33 @@ async function analyze() {
       await request("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body()) })
     ).json();
     state.sampleResult = { date: saved.computed_on || "" };
+    state.explain = saved.explain || null;
     state.preview = keepPreview;
   } else {
     state.imaging = value.request.imaging;
     state.provenance = value.request.imaging_provenance;
     state.genomic = value.request.genomics;
     state.report = value.report;
+    state.explain = value.explain || null;
     state.preview = value.preview || keepPreview;
   }
   const name = imageChoice.startsWith("sample:") ? imageChoice.slice(7) : null;
   state.caseInfo = state.imaging && name ? state.saved[name]?.case || null : null;
+  progress(null);
+  if (state.imaging) {
+    step(2);
+    $("image-result").classList.remove("reveal");
+    $("image-verdict").style.visibility = "hidden";
+  }
   render();
+  if (state.imaging) {
+    await wait(300 + lesionList(state.report?.imaging).length * 90);
+    step(3);
+    $("image-verdict").style.visibility = "";
+    $("image-result").classList.add("reveal");
+    await wait(900);
+    step(4);
+  }
   // Keep the tab the user is on when it has a result; otherwise show the one that does.
   const onGenetics = $("tab-genetics").getAttribute("aria-selected") === "true";
   if (!(onGenetics && state.genomic)) selectTab(state.imaging || !state.genomic ? "mammogram" : "genetics");

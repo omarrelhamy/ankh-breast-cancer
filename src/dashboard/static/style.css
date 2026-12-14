@@ -52,7 +52,10 @@
   --malignant-soft: #fbeceb;
   --benign: #2b8455;
   --benign-soft: #e8f4ee;
-  --truth: #f0b93b;
+  --truth: #22c3e6;
+  --unsure: #b86e00;
+  --unsure-soft: #fdf3e2;
+  --normal: #aab4be;
   --wait: #b7791f;
   --font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
 }
@@ -359,6 +362,7 @@ button:disabled {
 .key-truth {
   border-color: var(--truth);
   border-style: dashed;
+  border-radius: 50%;
 }
 .stage {
   position: relative;
@@ -385,14 +389,22 @@ button:disabled {
   fill: none;
   stroke: var(--benign);
 }
-#image-view .finding.malignant rect:first-child {
+#image-view .finding.likely rect:first-child,
+#image-view .finding.flagged rect:first-child {
   stroke: var(--malignant);
+}
+#image-view .finding.unsure rect:first-child {
+  stroke: #f59e0b;
 }
 #image-view .finding .tag {
   fill: var(--benign);
 }
-#image-view .finding.malignant .tag {
+#image-view .finding.likely .tag,
+#image-view .finding.flagged .tag {
   fill: var(--malignant);
+}
+#image-view .finding.unsure .tag {
+  fill: #f59e0b;
 }
 #image-view .finding text {
   fill: #fff;
@@ -410,7 +422,7 @@ button:disabled {
   stroke: var(--truth);
 }
 #image-view.hide-ai .finding,
-#image-view.hide-truth .truth-mark {
+#image-view.hide-truth .truth-mark-group {
   display: none;
 }
 @keyframes mark-in {
@@ -542,6 +554,52 @@ button:disabled {
 .assessment p {
   margin: 4px 0 0;
 }
+.how {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  counter-reset: step;
+}
+.how li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--soft);
+}
+.how li + li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -8px;
+  top: 50%;
+  width: 8px;
+  border-top: 1px solid var(--line);
+}
+.how svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.how strong {
+  font-size: 13.5px;
+}
+.how span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
 .figures {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -571,22 +629,33 @@ button:disabled {
 .figures .safe dd {
   color: var(--benign);
 }
+.assessment.warn {
+  background: var(--unsure-soft);
+  border-color: var(--unsure);
+}
+.assessment.warn .assessment-word {
+  color: var(--unsure);
+}
 .truth {
-  margin-top: 14px;
-  padding: 11px 14px;
+  margin-top: 10px;
+  padding: 8px 12px;
   border: 1px dashed var(--truth);
-  border-radius: 6px;
-  background: #fffaf0;
+  border-radius: 10px;
+  background: #ecfaff;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  font-size: 13.5px;
 }
-.truth h3 {
-  font-size: 13px;
-  color: #8a6212;
-}
-.truth p {
-  margin: 3px 0 0;
+.truth-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0b6d86;
 }
 .outcome {
   font-weight: 600;
+  margin-inline-start: auto;
 }
 .outcome.good {
   color: var(--benign);
@@ -594,10 +663,43 @@ button:disabled {
 .outcome.bad {
   color: var(--malignant);
 }
+.spots-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 18px 0 6px;
+}
+.spots-head .section-title {
+  margin: 0;
+}
 .section-title {
   font-size: 13px;
   color: var(--muted);
   margin: 18px 0 6px;
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-inline-start: 6px;
+}
+.c-cancer {
+  background: var(--malignant);
+}
+.c-benign {
+  background: #e2a33b;
+}
+.c-normal {
+  background: var(--normal);
 }
 .findings {
   list-style: none;
@@ -606,16 +708,17 @@ button:disabled {
   border-top: 1px solid var(--line);
 }
 .finding-row {
-  display: grid;
-  grid-template-columns: 26px 1fr auto;
-  column-gap: 10px;
-  align-items: center;
-  padding: 9px 4px;
+  padding: 10px 4px 11px;
   border-bottom: 1px solid var(--line);
   cursor: default;
 }
+.spot-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .finding-row .n {
-  grid-row: 1 / 3;
+  flex: none;
   width: 22px;
   height: 22px;
   border-radius: 4px;
@@ -626,31 +729,70 @@ button:disabled {
   font-weight: 600;
   background: var(--benign);
 }
-.finding-row.malignant .n {
+.finding-row.likely .n,
+.finding-row.flagged .n {
   background: var(--malignant);
+}
+.finding-row.unsure .n {
+  background: #f59e0b;
 }
 .finding-row .label {
   font-weight: 600;
-}
-.finding-row.malignant .label {
-  color: var(--malignant);
-}
-.finding-row.benign .label {
+  white-space: nowrap;
   color: var(--benign);
 }
-.finding-row .score {
-  font-weight: 600;
+.finding-row.likely .label,
+.finding-row.flagged .label {
+  color: var(--malignant);
+}
+.finding-row.unsure .label {
+  color: var(--unsure);
 }
 .finding-row .meta {
-  grid-column: 2 / 4;
+  margin-inline-start: auto;
   color: var(--muted);
   font-size: 12px;
+  text-align: end;
+}
+.split {
+  position: relative;
+  display: flex;
+  height: 8px;
+  margin: 8px 0 6px 30px;
+  border-radius: 4px;
+  background: var(--soft);
+}
+[dir="rtl"] .split {
+  margin: 8px 30px 6px 0;
+}
+.split i:first-child {
+  border-start-start-radius: 4px;
+  border-end-start-radius: 4px;
+}
+.split i:last-of-type {
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+}
+.split .line {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-inline-start: -1px;
+  background: var(--ink);
+}
+.why {
+  margin: 0 0 0 30px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+[dir="rtl"] .why {
+  margin: 0 30px 0 0;
 }
 .finding-row.hot {
   background: var(--soft);
 }
 .finding-row.none {
-  display: block;
   color: var(--muted);
 }
 .source-line {
@@ -815,6 +957,155 @@ td.num {
 }
 
 /* smaller screens: stack the three columns */
+/* ---------- card layout (rounded cards on a soft canvas) ---------- */
+:root {
+  --canvas: #eef1f6;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px rgba(16, 24, 40, 0.07);
+}
+.workspace {
+  flex: none; /* keep the fixed height so long results scroll inside the panel */
+  gap: 14px;
+  padding: 14px;
+}
+.cases,
+.report,
+.viewer {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 0;
+}
+.viewer,
+.report {
+  overflow: hidden;
+}
+.report {
+  overflow-y: auto;
+}
+.cases {
+  border-inline-end: 0;
+}
+.case-item,
+.primary,
+.report-foot button,
+select {
+  border-radius: 12px;
+}
+.case-item:has(input:checked) {
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.assessment {
+  border-radius: 14px;
+  border-inline-start-width: 0;
+  padding: 16px 18px;
+}
+.assessment-word {
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+.how li {
+  border-radius: 12px;
+  background: var(--panel);
+  transition: border-color 0.3s, background 0.3s, transform 0.3s;
+}
+.how li.on {
+  border-color: var(--accent);
+  background: #eaf2ff;
+  transform: translateY(-2px);
+}
+.how li.done svg {
+  stroke: var(--benign);
+}
+.reveal {
+  animation: rise 0.45s ease-out both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+/* scan line over the mammogram while the AI "looks" */
+.stage.scanning::after {
+  content: "";
+  position: absolute;
+  inset-inline: 16px;
+  top: 16px;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #5ad7ff 20%, #5ad7ff 80%, transparent);
+  box-shadow: 0 0 18px 4px rgba(90, 215, 255, 0.45);
+  animation: scan 1.1s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes scan {
+  to {
+    top: calc(100% - 19px);
+  }
+}
+#image-view .truth-mark {
+  stroke-linecap: round;
+}
+#image-view .truth-tag {
+  fill: var(--truth);
+  font-weight: 600;
+  font-family: var(--font);
+}
+/* combined summary of both results */
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 14px 16px 4px;
+}
+.sum-tile {
+  display: grid;
+  gap: 2px;
+  text-align: start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  cursor: pointer;
+}
+.sum-tile span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sum-tile strong {
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+.sum-tile.bad {
+  background: var(--malignant-soft);
+  border-color: #f1c7c3;
+}
+.sum-tile.bad strong {
+  color: var(--malignant);
+}
+.sum-tile.warn {
+  background: var(--unsure-soft);
+  border-color: #f3dcb0;
+}
+.sum-tile.warn strong {
+  color: var(--unsure);
+}
+.sum-tile.good {
+  background: var(--benign-soft);
+  border-color: #c4e3d1;
+}
+.sum-tile.good strong {
+  color: var(--benign);
+}
+.sum-tile.empty strong {
+  color: var(--muted);
+  font-weight: 500;
+}
+.sum-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
 @media (max-width: 1100px) {
   .workspace {
     grid-template-columns: 250px minmax(0, 1fr);
@@ -826,8 +1117,6 @@ td.num {
   }
   .report {
     grid-column: 1 / -1;
-    border-inline-start: 0;
-    border-top: 1px solid var(--line);
   }
 }
 @media (max-width: 720px) {
@@ -848,9 +1137,9 @@ td.num {
     grid-template-columns: 1fr;
     min-height: 0;
   }
-  .cases {
-    border-inline-end: 0;
-    border-bottom: 1px solid var(--line);
+  .workspace {
+    padding: 10px;
+    gap: 10px;
   }
   .viewer {
     min-height: 60vh;

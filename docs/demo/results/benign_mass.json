@@ -51,5 +51,19 @@
       2151
     ],
     "note": "Known diagnosis and lesion outline from CBIS-DDSM (pathology-verified); see docs/demo/README.md."
-  }
+  },
+  "explain": [
+    {
+      "type": "mass",
+      "size_px": [
+        439,
+        465
+      ],
+      "probabilities": {
+        "benign": 0.3731,
+        "malignant": 0.2786,
+        "normal": 0.3483
+      }
+    }
+  ]
 }

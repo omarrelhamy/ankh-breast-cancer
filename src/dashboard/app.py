@@ -552,11 +552,12 @@ def create_app(data_dir=None, *, imaging_runner=None):
                         to_8bit_rgb(original).save(path, format='PNG')
                     original, source = runner(path)
                     source = dict(source, input_kind=input_kind)
+                    explain = source.pop('explain', None)
                     if (original['image']['width'], original['image']['height']) != (expected['width'], expected['height']):
                         raise ValueError('Imaging processor returned inconsistent dimensions')
                     original['image']['path'] = 'temporary-upload'
                     adapt_imaging(original, source)
-                return original, source, preview
+                return original, source, preview, explain
 
             genomic_task = parse_variants(file, provenance, file_format, allow_unfiltered, True) if file else asyncio.sleep(0, result=None)
             image_task = compute(infer) if raw else asyncio.sleep(0, result=None)
@@ -569,11 +570,11 @@ def create_app(data_dir=None, *, imaging_runner=None):
                     raise HTTPException(503, 'The imaging models failed to run (' + type(result).__name__ + '). Check the server window for details.')
             genomic, image_result = outcomes
             payload = {'genomics': genomic}
-            preview = None
+            preview = explain = None
             if image_result:
-                payload['imaging'], payload['imaging_provenance'], preview = image_result
+                payload['imaging'], payload['imaging_provenance'], preview, explain = image_result
             result = await compute(combined_report, payload, catalog)
-            return {'request': payload, 'report': result, 'preview': preview,
+            return {'request': payload, 'report': result, 'preview': preview, 'explain': explain,
                     'warning': 'Unverified patient pairing; no clinical diagnosis or subtype confirmation'}
         finally:
             if mammogram:

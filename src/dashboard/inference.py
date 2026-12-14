@@ -154,9 +154,11 @@ class LocalInference:
             self.error = None
 
     def _predict(self, path):
-        result, _ = self.pipe.predict(path)
+        details = [] if hasattr(self.pipe, 'calc') else None  # only the merged system explains spots
+        result, _ = self.pipe.predict(path, details) if details is not None else self.pipe.predict(path)
         result = copy.deepcopy(result)
-        result['lesions'] = [v for v in result['lesions'] if v['detection_confidence'] >= self.settings['retained_confidence']]
+        keep = [i for i, v in enumerate(result['lesions']) if v['detection_confidence'] >= self.settings['retained_confidence']]
+        result['lesions'] = [result['lesions'][i] for i in keep]
         lesions = result['lesions']
         for rank, lesion in enumerate(lesions, 1):
             lesion['id'] = rank
@@ -165,4 +167,8 @@ class LocalInference:
             overall_label='no_lesion_detected' if not lesions else 'malignant_suspected' if any(v['label']=='malignant' for v in lesions) else 'benign',
             classifier_threshold=self.settings['classifier_threshold'])
         result['image']['path'] = 'temporary-upload'
-        return result, dict(self.provenance)
+        source = dict(self.provenance)
+        if details is not None:
+            # Popped by the API before validation; sent beside the report, not inside it.
+            source['explain'] = [details[i] for i in keep]
+        return result, source
