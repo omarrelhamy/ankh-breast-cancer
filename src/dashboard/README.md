@@ -55,6 +55,40 @@ and the synthetic demonstration are under **Advanced tools**.
 If the ClinVar download fails (no internet), `run_demo.ps1` warns and still starts the
 dashboard with imaging only; run the script again later to add genomics.
 
+The page is in English with an **العربية** switch (right-to-left; `?lang=ar` in the URL).
+Every result starts with one plain sentence; the technical numbers (F1, AUC, recall,
+precision, confidence intervals) sit under *Technical numbers and what they mean*.
+
+**Sample mammograms open instantly.** For the three CBIS-DDSM samples the page shows the
+real output that the frozen imaging-v1.0 system produced on 14 December 2026
+(`docs/demo/results/*.json`). Tick *Options > Run the AI live on sample mammograms too* to run the
+models again; uploads always run live.
+
+## Public demo on Vercel
+
+The repository targets Python 3.11 and CUDA torch, which Vercel does not run, so the
+deploy is a generated folder (`scripts/build_vercel_bundle.py`, templates in
+`deploy/vercel/`). It has code, the three public sample images, their saved results and
+the pinned public ClinVar demo subset. It has **no model weights**: the deployed app
+downloads the imaging-v1.0 release files into `/tmp` on the first live analysis and
+checks their SHA-256 hashes. Uploads are processed in memory and temporary files and not kept.
+
+One-time setup (about 5 minutes):
+
+1. Create a free account at vercel.com (sign in with GitHub).
+2. Vercel > Account Settings > Tokens > Create. Copy the token.
+3. GitHub repository > Settings > Secrets and variables > Actions > New repository
+   secret. Name `VERCEL_TOKEN`, value = the token.
+4. GitHub > Actions > **Deploy public demo to Vercel** > Run workflow. The run summary
+   prints the public URL.
+
+Limits on the free (Hobby) plan: uploads up to 4.4 MB (Vercel request limit 4.5 MB), so
+large mammograms must be saved as JPEG first; the first live analysis after a quiet
+period takes about 30-60 s (weights download and model load), later ones about 10-20 s.
+Tested in the sandbox: the generated bundle served the page, downloaded and verified the
+three weight files, and gave the same malignant_calc result (0.1276) as the local system.
+Not tested from here: an actual Vercel deployment (no Vercel account in the sandbox).
+
 ## History: supervisor integration — 28 November 2026
 
 > Run commands from the repository root with `src` on the import path: `export PYTHONPATH=src` (Windows PowerShell: `$env:PYTHONPATH='src'`). See the [root README](../../README.md).

@@ -201,7 +201,7 @@ details > summary {
 }
 .howto ol {
   margin: 10px 0;
-  padding-left: 22px;
+  padding-inline-start: 22px;
 }
 .howto li {
   margin: 4px 0;
@@ -276,7 +276,7 @@ label.check {
   font-size: 14px;
 }
 .progress-time {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--amber);
@@ -489,7 +489,7 @@ table {
   font-size: 14px;
 }
 th {
-  text-align: left;
+  text-align: start;
   background: #f6f8f6;
   position: sticky;
   top: 0;
@@ -682,4 +682,243 @@ body.busy {
   .exports {
     flex-wrap: wrap;
   }
+}
+
+/* ---- December 14 layout: plain-language first ---- */
+.hero h1 {
+  margin: 8px 0 6px;
+  font-size: clamp(26px, 3.4vw, 38px);
+  letter-spacing: -0.01em;
+  max-width: 860px;
+}
+.hero .subtitle {
+  font-size: 17px;
+  max-width: 760px;
+  margin-bottom: 22px;
+}
+.impact {
+  margin-bottom: 18px;
+}
+.impact-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.impact-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.impact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.impact-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.impact-card strong {
+  display: block;
+  font-size: 34px;
+  line-height: 1.1;
+  color: var(--teal);
+}
+.impact-card span {
+  display: block;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.impact-card p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.impact-card.caution strong {
+  color: var(--amber);
+}
+details.tech {
+  margin-top: 10px;
+}
+details.tech > summary {
+  color: var(--teal);
+  font-size: 14px;
+}
+details.tech[open] > summary {
+  margin-bottom: 8px;
+}
+.impact details.tech {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.case-title {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.takeaway ul {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+  display: grid;
+  gap: 8px;
+}
+.takeaway li {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #eef2ef;
+}
+.takeaway li.tone.bad {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.takeaway li.tone.good {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.genome-metrics .risk strong {
+  color: var(--red);
+}
+.genome-metrics .safe strong {
+  color: var(--green);
+}
+.disclaimer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 18px 0 8px;
+}
+@media (max-width: 960px) {
+  .impact-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* ---- December 14: hero, buttons, motion, Arabic ---- */
+.hero {
+  padding: 34px 0 10px;
+}
+.kicker {
+  margin: 0;
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+a.cta {
+  display: inline-block;
+  text-decoration: none;
+  padding: 11px 22px;
+  border-radius: 999px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+a.cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(31, 111, 99, 0.22);
+}
+button.lang {
+  font-weight: 600;
+}
+.step b {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  font-size: 12px;
+}
+.impact-card,
+.panel {
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+.impact-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(23, 48, 46, 0.08);
+}
+.progress {
+  position: relative;
+  overflow: hidden;
+}
+.progress .bar {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--amber), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: ankh-slide 1.6s linear infinite;
+}
+@keyframes ankh-slide {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
+}
+@keyframes ankh-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ankh-draw {
+  from { stroke-dashoffset: 4000; }
+  to { stroke-dashoffset: 0; }
+}
+.reveal {
+  opacity: 0;
+}
+.reveal.enter,
+.enter {
+  animation: ankh-rise 0.55s ease both;
+}
+.takeaway li {
+  animation: ankh-rise 0.45s ease both;
+}
+#image-view rect.box {
+  stroke-dasharray: 4000;
+  animation: ankh-draw 1.4s ease-out both;
+}
+html[dir="rtl"] body {
+  font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", system-ui, sans-serif;
+}
+html[dir="rtl"] .kicker {
+  letter-spacing: 0;
+}
+html[dir="rtl"] table,
+html[dir="rtl"] .tech table {
+  direction: rtl;
+}
+html[dir="rtl"] td.num,
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.impact-card strong span {
+  display: inline;
+  font-weight: inherit;
+  margin: 0;
+}
+a.primary.cta {
+  background: var(--teal);
+  color: #fff;
+  font-weight: 600;
+}
+a.primary.cta:hover {
+  background: #185a50;
+}
+html[dir="rtl"] .impact-card:nth-child(3) strong {
+  direction: ltr;
+  text-align: right;
 }

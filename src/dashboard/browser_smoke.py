@@ -40,17 +40,17 @@ def run(url, data_dir, screenshots=None):
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.goto(url)
             expect(
-                page.get_by_role("heading", name="One case. Two kinds of evidence.")
+                page.get_by_role("heading", name="An AI second opinion for breast cancer screening")
             ).to_be_visible()
             expect(page.locator("#download-html")).to_be_disabled()
-            expect(page.locator("#catalog-text")).to_have_text("ClinVar: ready")
+            expect(page.locator("#catalog-text")).to_have_text("Genetics ready")
             # Main flow 1: sample VCF (one real ClinVar pathogenic variant), no mammogram.
             page.locator("#image-choice").select_option("")
             page.locator("#vcf-choice").select_option("sample:pathogenic_profile_01.vcf")
             page.locator("#analyze").click()
             expect(page.locator("#variant-rows tr")).to_have_count(1)
             expect(page.locator("#pathogenic-count")).to_have_text("1")
-            expect(page.locator("#genome-verdict")).to_contain_text("pathogenic")
+            expect(page.locator("#genome-verdict")).to_contain_text("raise breast cancer risk")
             expect(page.locator("#download-html")).to_be_enabled()
             if screenshots:
                 Path(screenshots).mkdir(parents=True, exist_ok=True)
@@ -67,8 +67,14 @@ def run(url, data_dir, screenshots=None):
             expect(page.locator("#genome-kind")).to_have_text("Your VCF")
             if screenshots:
                 page.screenshot(path=str(Path(screenshots) / "main-own-vcf.png"), full_page=True)
-            # Main flow 3: a mammogram without configured models gives a plain message.
+            # Main flow 3: a sample mammogram shows its saved real AI result instantly.
+            page.locator("#vcf-choice").select_option("")
             page.locator("#image-choice").select_option("sample:malignant_mass.jpg")
+            page.locator("#analyze").click()
+            expect(page.locator("#image-kind")).to_have_text("Saved AI result")
+            expect(page.locator("#lesion-count")).to_have_text("4")
+            # Main flow 4: a live run without configured models gives a plain message.
+            page.locator("#live-samples").check()
             page.locator("#analyze").click()
             expect(page.locator("#error")).to_contain_text("Imaging models are not set up")
             page.locator("#reset").click()
@@ -219,6 +225,9 @@ def main():
             (samples / "mammograms").mkdir()
             for image in (Path(__file__).resolve().parents[2] / "docs/demo").glob("*.jpg"):
                 shutil.copyfile(image, samples / "mammograms" / image.name)
+            (samples / "results").mkdir()
+            for result in (Path(__file__).resolve().parents[2] / "docs/demo/results").glob("*.json"):
+                shutil.copyfile(result, samples / "results" / result.name)
             env = {**os.environ, "ANKH_PUBLIC_DEMO_DIR": str(args.data_dir.resolve()),
                    "ANKH_SAMPLES_DIR": str(samples)}
             process = subprocess.Popen(

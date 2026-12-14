@@ -72,6 +72,9 @@ downloads the weights and opens the dashboard. Run it again any time; finished s
 powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1
 ```
 
+**Public web demo:** see *Public demo on Vercel* in `src/dashboard/README.md`
+(one GitHub secret, then one workflow run).
+
 **Step by step (any OS):**
 
 Needs Python 3.11 and [uv](https://docs.astral.sh/uv/) 0.13.x. Run everything from

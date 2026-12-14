@@ -49,10 +49,19 @@ All three lesions are found; the classifier gets one of three right. This matche
 test-set picture (recall 0.73, precision 0.55, specificity 0.57) and is useful for showing
 both kinds of error honestly. Three images say nothing about accuracy.
 
-## Dashboard screenshots (13 Dec 2026)
+## Dashboard screenshots (14 Dec 2026)
 
-`screenshots/` shows the dashboard run with the imaging-v1.0 weights on CPU:
-start page with the how-to (01), the progress box while the models run (02),
-a finished `malignant_mass.jpg` + uploaded VCF result (03), the message for a
-damaged image upload (04) and the phone layout (05). The ClinVar catalog was not
-available in that environment, so the VCF variants show as "not in local ClinVar".
+`screenshots/` shows the December 14 design run with the imaging-v1.0 weights on CPU:
+start page with the plain-language results cards (01), the progress box during a live
+run (02), the `malignant_mass.jpg` result led by a one-line summary (03), the message
+for a damaged upload (04), the phone layout (05) and the Arabic right-to-left view (06).
+The ClinVar catalog could not be downloaded in that environment, so the top bar shows
+"Genetics database missing"; CI job genomics-public checks the genetics flow with the
+real ClinVar subset.
+
+## Saved sample results
+
+`results/*.json` are the real outputs of the frozen imaging-v1.0 system for the three
+sample images, computed on 14 December 2026. The dashboard shows them instantly for the
+samples (benign_mass is a false alarm at 27.9%, malignant_calc is missed at 12.8%,
+malignant_mass is flagged at 75.1%). Uploads always run the models live.
