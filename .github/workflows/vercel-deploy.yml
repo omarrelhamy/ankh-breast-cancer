@@ -1,12 +1,15 @@
 name: Deploy public demo to Vercel
 
-# Manual only: Actions tab > "Deploy public demo to Vercel" > Run workflow.
+# Runs by hand (Actions tab > "Deploy public demo to Vercel" > Run workflow, once this file
+# is on the default branch) or on a push to the demo-deploy branch.
 # Needs one repository secret, VERCEL_TOKEN (vercel.com > Account Settings > Tokens).
 # The bundle (code, public sample images, public ClinVar demo subset) is built here and
 # uploaded straight to Vercel; nothing is committed. Model weights are not uploaded:
 # the deployed app downloads them from the imaging-v1.0 release and checks SHA-256.
 on:
   workflow_dispatch:
+  push:
+    branches: [demo-deploy]
 
 permissions:
   contents: read
