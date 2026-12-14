@@ -130,7 +130,7 @@ def run(url, data_dir, screenshots=None):
             )
             page.get_by_role("button", name="Parse genomic evidence").click()
             expect(page.locator("#genomic-footnote")).to_contain_text(
-                "0 of 10 records retained"
+                "0 of 10 records kept"
             )
             page.locator("#allow-unfiltered").check()
             page.get_by_role("button", name="Parse genomic evidence").click()
