@@ -61,8 +61,9 @@ precision, confidence intervals) sit under *Technical numbers and what they mean
 
 **Sample mammograms open instantly.** For the three CBIS-DDSM samples the page shows the
 real output that the frozen imaging-v1.0 system produced on 14 December 2026
-(`docs/demo/results/*.json`). Tick *Options > Run the AI live on sample mammograms too* to run the
-models again; uploads always run live.
+(`docs/demo/results/*.json`). Tick *Run the AI live on sample cases* to run the models again; uploads always run live.
+For sample cases the viewer also shows the known CBIS-DDSM diagnosis, a dashed outline of
+the true lesion, and whether the AI was right, missed the cancer or raised a false alarm.
 
 ## Public demo on Vercel
 

@@ -182,7 +182,7 @@ class InputBoundary:
                     (b"referrer-policy", b"no-referrer"),
                     (
                         b"content-security-policy",
-                        b"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+                        b"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
                     ),
                 ]
             await send(message)
