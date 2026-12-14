@@ -29,7 +29,7 @@
       <aside class="cases" aria-labelledby="cases-title">
         <p class="hero-title" data-i18n="hero_title">Check a breast scan</p>
         <p class="hero-sub" data-i18n="hero_sub">AI finds and scores suspicious spots. A doctor decides.</p>
-        <h1 id="cases-title" class="side-title" data-i18n="cases_title">Sample cases</h1>
+        <h1 id="cases-title" class="side-title" data-i18n="cases_title">Mammogram</h1>
         <div id="case-list" class="case-list" role="radiogroup" aria-labelledby="cases-title"></div>
         <label class="case-item upload-item">
           <input type="radio" name="case" value="__upload__" />
@@ -38,7 +38,7 @@
         </label>
         <input id="image-upload" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden />
 
-        <h2 class="side-title"><span data-i18n="genetics_title">Genetic file</span> <span class="optional" data-i18n="optional">optional</span></h2>
+        <h2 class="side-title"><span data-i18n="genetics_title">Genetic file (VCF)</span></h2>
         <select id="vcf-choice" aria-labelledby="genetics-label"></select>
         <span id="genetics-label" class="sr-only" data-i18n="vcf_label">Genetic test file (VCF)</span>
         <input id="vcf-upload" type="file" accept=".vcf,.gz,.vcf.gz" hidden />
@@ -78,33 +78,49 @@
       </section>
 
       <section class="report" aria-label="Results">
-        <div id="summary" class="summary" hidden>
-          <button type="button" id="sum-image" class="sum-tile"><span data-i18n="tab_mammogram">Mammogram</span><strong id="sum-image-word"></strong></button>
-          <button type="button" id="sum-gen" class="sum-tile"><span data-i18n="tab_genetics">Genetics</span><strong id="sum-gen-word"></strong></button>
-          <p class="sum-note" data-i18n="sum_note">Sample files come from different people, so the two results are not merged into one score.</p>
+        <div class="how-wrap">
+        <ol class="how" id="how" aria-label="What the AI does">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></svg>
+            <strong data-i18n="how1">Find</strong><span data-i18n="how1_p">Looks over the whole mammogram for spots that stand out.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 14h16M10 14v6" /></svg>
+            <strong data-i18n="how2">Judge</strong><span data-i18n="how2_p">Each spot: cancer, benign, or normal tissue?</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" /><path d="M12 10v4M12 17v.5" /></svg>
+            <strong data-i18n="how3">Flag</strong><span data-i18n="how3_p">Any spot with a 1-in-5 cancer chance goes to the doctor.</span>
+          </li>
+        </ol>
         </div>
         <div class="tabs" role="tablist">
-          <button role="tab" id="tab-mammogram" aria-controls="panel-mammogram" aria-selected="true" data-i18n="tab_mammogram">Mammogram</button>
+          <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="true" data-i18n="tab_report">Report</button>
+          <button role="tab" id="tab-mammogram" aria-controls="panel-mammogram" aria-selected="false" tabindex="-1" data-i18n="tab_mammogram">Mammogram</button>
           <button role="tab" id="tab-genetics" aria-controls="panel-genetics" aria-selected="false" tabindex="-1">
             <span data-i18n="tab_genetics">Genetics</span> <span id="genetics-dot" class="tab-dot" hidden></span>
           </button>
         </div>
 
-        <div id="panel-mammogram" role="tabpanel" aria-labelledby="tab-mammogram" class="tab-panel">
-          <ol class="how" id="how" aria-label="What the AI does">
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></svg>
-              <strong data-i18n="how1">Find</strong><span data-i18n="how1_p">Looks over the whole mammogram for spots that stand out.</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 14h16M10 14v6" /></svg>
-              <strong data-i18n="how2">Judge</strong><span data-i18n="how2_p">Each spot: cancer, benign, or normal tissue?</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" /><path d="M12 10v4M12 17v.5" /></svg>
-              <strong data-i18n="how3">Flag</strong><span data-i18n="how3_p">Any spot with a 1-in-5 cancer chance goes to the doctor.</span>
-            </li>
-          </ol>
+        <div id="panel-report" role="tabpanel" aria-labelledby="tab-report" class="tab-panel">
+          <div id="report-empty" class="placeholder" data-i18n="report_case_empty">Pick a mammogram and a genetic file, then press Analyze. The combined report appears here.</div>
+          <div id="report-result" hidden>
+            <div id="summary" class="summary">
+              <button type="button" id="sum-image" class="sum-tile"><span data-i18n="tab_mammogram">Mammogram</span><strong id="sum-image-word"></strong></button>
+              <button type="button" id="sum-gen" class="sum-tile"><span data-i18n="tab_genetics">Genetics</span><strong id="sum-gen-word"></strong></button>
+            </div>
+            <div class="conclusion">
+              <h3 data-i18n="conclusion_title">What this means together</h3>
+              <p id="conclusion-text"></p>
+              <p id="conclusion-extra" class="sub"></p>
+            </div>
+            <h3 class="section-title" data-i18n="flags_title">What was flagged</h3>
+            <ul id="flag-list" class="flag-list"></ul>
+            <p class="sum-note" data-i18n="sum_note">Sample files come from different people, so the two results are not merged into one score.</p>
+          </div>
+        </div>
+
+        <div id="panel-mammogram" role="tabpanel" aria-labelledby="tab-mammogram" class="tab-panel" hidden>
           <div id="image-placeholder" class="placeholder" data-i18n="report_empty">The result appears here after analysis.</div>
           <div id="image-result" hidden>
             <div id="image-verdict" class="assessment">

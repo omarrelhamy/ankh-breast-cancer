@@ -49,9 +49,12 @@ def run(url, data_dir, screenshots=None):
             expect(page.locator("#catalog-text")).to_have_text("Genetics ready")
             expect(page.locator(".case-item", has_text="P_00016")).to_be_visible()
 
-            # 1. Sample case: the saved real AI output opens with its known diagnosis.
+            # 1. Sample case + the default sample VCF: the combined report opens first.
             page.locator(".case-item", has_text="P_00016").click()
             analyze(page)
+            expect(page.locator("#tab-report")).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#conclusion-text")).to_contain_text("Suspicious area on the mammogram")
+            page.locator("#tab-mammogram").click()
             expect(page.locator("#assessment-word")).to_have_text("Likely cancer")
             expect(page.locator("#finding-list li")).to_have_count(4)
             expect(page.locator("#truth-outcome")).to_have_text("AI was right")
@@ -108,7 +111,6 @@ def run(url, data_dir, screenshots=None):
             assert "unpaired_demo" in path.read_text()
 
             # 5. A live run without configured models gives a plain message.
-            page.locator("#vcf-choice").select_option("")
             page.locator(".case-item", has_text="P_00016").click()
             page.locator("#live-samples").check()
             analyze(page)
