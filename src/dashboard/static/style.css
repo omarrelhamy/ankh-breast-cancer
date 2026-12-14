@@ -1272,6 +1272,73 @@ select {
   width: 18px;
   height: 18px;
 }
+.how-wrap {
+  padding: 14px 16px 0;
+}
+.how-wrap .how {
+  margin-bottom: 4px;
+}
+.summary {
+  padding: 0;
+}
+.conclusion {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #0f1b27;
+  color: #e8f1f8;
+}
+.conclusion h3 {
+  font-size: 12.5px;
+  color: #5ad7ff;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+.conclusion p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.conclusion .sub {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #b8c7d4;
+}
+#report-result .sum-note {
+  margin-top: 10px;
+}
+.flag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.flag-list li {
+  padding: 9px 12px 9px 30px;
+  border-radius: 10px;
+  background: var(--soft);
+  position: relative;
+  font-weight: 500;
+}
+[dir="rtl"] .flag-list li {
+  padding: 9px 30px 9px 12px;
+}
+.flag-list li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--benign);
+}
+.flag-list li.bad::before {
+  background: var(--malignant);
+}
 @media (max-width: 1100px) {
   .workspace {
     grid-template-columns: 250px minmax(0, 1fr);

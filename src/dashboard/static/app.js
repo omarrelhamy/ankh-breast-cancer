@@ -365,7 +365,7 @@ function renderGenomics() {
   if (!variants.length) text = g.counts.input > 0 ? t("g_v_none_kept", { n: g.counts.input }) : t("g_v_empty");
   else if (pathogenic) [tone, word, text] = ["bad", t("g_w_risk"), t("g_v_bad", { n: pathogenic, genes: genes.join(", ") })];
   else if (benign && !other) [tone, word, text] = ["good", t("g_w_ok"), t("g_v_ok", { n: benign })];
-  else [word, text] = [t("g_w_ok"), t("g_v_unknown", { n: other })];
+  else [word, text] = [t(benign ? "g_w_ok" : "g_w_unknown"), t("g_v_unknown", { n: other })];
   $("genome-verdict").className = "assessment " + tone;
   $("genome-word").textContent = word;
   $("genome-text").textContent = text;
@@ -415,16 +415,37 @@ function renderGenomics() {
 }
 
 function renderSummary() {
-  const both = Boolean(state.report?.imaging || state.genomic);
-  $("summary").hidden = !both;
+  const image = state.report?.imaging || null;
+  const g = state.report?.genomics || null;
+  const both = Boolean(image || g);
+  $("report-empty").hidden = both;
+  $("report-result").hidden = !both;
   if (!both) return;
   const tile = (id, verdict, word, has) => {
     const tone = has ? ["bad", "warn", "good"].find((c) => $(verdict).classList.contains(c)) || "" : "empty";
     $(id).className = "sum-tile " + tone;
     $(id + "-word").textContent = has ? $(word).textContent : t("sum_none");
   };
-  tile("sum-image", "image-verdict", "assessment-word", Boolean(state.report?.imaging));
-  tile("sum-gen", "genome-verdict", "genome-word", Boolean(state.genomic));
+  tile("sum-image", "image-verdict", "assessment-word", Boolean(image));
+  tile("sum-gen", "genome-verdict", "genome-word", Boolean(g));
+  // Rule-based reading of both results together. It never merges them into one score.
+  const imageTone = image ? ["bad", "warn", "good"].find((c) => $("image-verdict").classList.contains(c)) : null;
+  const variants = g?.variants || [];
+  const risky = variants.filter((v) => RISKY.includes(v.clinical_significance));
+  const genes = [...new Set(risky.map(geneName))].join(", ");
+  const unclear = variants.length - risky.length - variants.filter((v) => SAFE.includes(v.clinical_significance)).length;
+  let key;
+  if (!imageTone) key = "c_no_image";
+  else if (!g) key = "c_no_vcf";
+  else key = { bad: "c_flag", warn: "c_unsure", good: "c_clear" }[imageTone] + (risky.length ? "_risk" : "_norisk");
+  $("conclusion-text").textContent = t(key, { genes });
+  const flags = $("flag-list");
+  flags.replaceChildren();
+  const spots = image ? lesionList(image).filter((l) => l.label === "malignant").length : 0;
+  if (image) flags.append(el("li", t("f_spots", { n: spots }), spots ? "bad" : "good"));
+  for (const v of risky) flags.append(el("li", geneName(v) + " · " + t("mean_" + v.clinical_significance), "bad"));
+  if (g && !risky.length) flags.append(el("li", t("f_no_gene"), "good"));
+  $("conclusion-extra").textContent = [unclear > 0 ? t("c_unclear", { n: unclear }) : "", risky.length ? t("c_subtype") : ""].filter(Boolean).join(" ");
 }
 $("sum-image").addEventListener("click", () => selectTab("mammogram"));
 $("sum-gen").addEventListener("click", () => selectTab("genetics"));
@@ -492,18 +513,20 @@ function render() {
 
 // ---------- tabs ----------
 function selectTab(name) {
-  for (const tab of ["mammogram", "genetics"]) {
+  for (const tab of TABS) {
     const on = tab === name;
     $("tab-" + tab).setAttribute("aria-selected", on);
     $("tab-" + tab).tabIndex = on ? 0 : -1;
     $("panel-" + tab).hidden = !on;
   }
 }
-$("tab-mammogram").addEventListener("click", () => selectTab("mammogram"));
-$("tab-genetics").addEventListener("click", () => selectTab("genetics"));
+const TABS = ["report", "mammogram", "genetics"];
+for (const tab of TABS) $("tab-" + tab).addEventListener("click", () => selectTab(tab));
 document.querySelector(".tabs").addEventListener("keydown", (e) => {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-  const next = $("tab-mammogram").getAttribute("aria-selected") === "true" ? "genetics" : "mammogram";
+  const now = TABS.findIndex((tab) => $("tab-" + tab).getAttribute("aria-selected") === "true");
+  const rtl = document.documentElement.dir === "rtl";
+  const next = TABS[(now + ((e.key === "ArrowRight") !== rtl ? 1 : TABS.length - 1)) % TABS.length];
   selectTab(next);
   $("tab-" + next).focus();
 });
@@ -577,7 +600,7 @@ function fillCases() {
 function fillVcf() {
   const choice = $("vcf-choice");
   const keep = choice.value;
-  choice.replaceChildren(new Option(t("no_vcf"), ""));
+  choice.replaceChildren();
   const group = document.createElement("optgroup");
   group.label = t("group_vcf");
   for (const name of (state.samples.vcf || []).filter((n) => n.endsWith(".vcf"))) {
@@ -588,7 +611,8 @@ function fillVcf() {
   }
   if (group.children.length) choice.append(group);
   choice.append(new Option(t("upload_vcf"), UPLOAD));
-  choice.value = keep || "";
+  const first = group.querySelector("option")?.value;
+  choice.value = keep || first || UPLOAD;
 }
 async function loadSamples() {
   try {
@@ -700,7 +724,8 @@ async function analyze() {
     provenance = await (await sampleFile("vcf", name.replace(/\.vcf$/, ".provenance.json"))).text();
   }
   state.genomicSample = vcfChoice.startsWith("sample:");
-  if (!image && !genomic && !saved) throw Error(t("err_none"));
+  if (!image && !saved) throw Error(t("err_need_image"));
+  if (!genomic) throw Error(t("err_need_vcf"));
   if (image && !/\.(png|jpe?g)$/i.test(image.name)) throw Error(t("err_img_type"));
   if (genomic && !/\.(vcf|vcf\.gz)$/i.test(genomic.name)) throw Error(t("err_vcf_type"));
   const limit = state.health?.upload_limit_bytes || 20_000_000;
@@ -770,9 +795,10 @@ async function analyze() {
     await wait(900);
     step(4);
   }
-  // Keep the tab the user is on when it has a result; otherwise show the one that does.
-  const onGenetics = $("tab-genetics").getAttribute("aria-selected") === "true";
-  if (!(onGenetics && state.genomic)) selectTab(state.imaging || !state.genomic ? "mammogram" : "genetics");
+  // Keep the tab the user is on when it has a result; otherwise open the combined report.
+  const onTab = TABS.find((tab) => $("tab-" + tab).getAttribute("aria-selected") === "true");
+  const hasResult = { report: true, mammogram: Boolean(state.imaging), genetics: Boolean(state.genomic) };
+  if (!hasResult[onTab]) selectTab("report");
   checkHealth();
   status(t("done"));
 }
