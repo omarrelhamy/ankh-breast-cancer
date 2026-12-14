@@ -21,6 +21,12 @@ from playwright.sync_api import expect, sync_playwright
 
 
 
+def analyze(page):
+    """Press Analyze and wait until the run (and any error) has finished."""
+    page.locator("#analyze").click()
+    expect(page.locator("body")).not_to_have_class("busy", timeout=120_000)
+
+
 def run(url, data_dir, screenshots=None):
     root = Path(data_dir).resolve()
     with (
@@ -45,7 +51,7 @@ def run(url, data_dir, screenshots=None):
 
             # 1. Sample case: the saved real AI output opens with its known diagnosis.
             page.locator(".case-item", has_text="P_00016").click()
-            page.locator("#analyze").click()
+            analyze(page)
             expect(page.locator("#assessment-word")).to_have_text("Suspicious")
             expect(page.locator("#lesion-count")).to_have_text("4")
             expect(page.locator("#finding-list li")).to_have_count(4)
@@ -53,7 +59,7 @@ def run(url, data_dir, screenshots=None):
             expect(page.locator("#image-view .truth-mark")).to_have_count(1)
             expect(page.locator("#image-kind")).to_contain_text("Saved AI result")
             page.locator(".case-item", has_text="P_00127").click()
-            page.locator("#analyze").click()
+            analyze(page)
             expect(page.locator("#assessment-word")).to_have_text("Not suspicious")
             expect(page.locator("#truth-outcome")).to_have_text("AI missed this cancer")
             if screenshots:
@@ -62,7 +68,7 @@ def run(url, data_dir, screenshots=None):
 
             # 2. Sample VCF (one real ClinVar pathogenic variant) together with the case.
             page.locator("#vcf-choice").select_option("sample:pathogenic_profile_01.vcf")
-            page.locator("#analyze").click()
+            analyze(page)
             page.locator("#tab-genetics").click()
             expect(page.locator("#variant-rows tr")).to_have_count(1)
             expect(page.locator("#pathogenic-count")).to_have_text("1")
@@ -74,14 +80,14 @@ def run(url, data_dir, screenshots=None):
                 page.locator("#vcf-choice").select_option("__upload__")
             chooser.value.set_files(str(root / "clinvar_demo.vcf"))
             page.locator("#keep-unfiltered").check()
-            page.locator("#analyze").click()
+            analyze(page)
             page.locator("#tab-genetics").click()
             expect(page.locator("#variant-rows tr")).to_have_count(10)
             expect(page.locator("#pathogenic-count")).to_have_text("5")
             expect(page.locator("#benign-count")).to_have_text("5")
             expect(page.locator("#genome-kind")).to_have_text("Your VCF file")
             page.locator("#keep-unfiltered").uncheck()
-            page.locator("#analyze").click()
+            analyze(page)
             page.locator("#tab-genetics").click()
             page.locator("#panel-genetics details.more summary").click()
             expect(page.locator("#genomic-footnote")).to_contain_text("0 of 10 records kept")
@@ -90,7 +96,7 @@ def run(url, data_dir, screenshots=None):
 
             # 4. Report download carries the unpaired, non-diagnostic conclusion.
             page.locator("#keep-unfiltered").check()
-            page.locator("#analyze").click()
+            analyze(page)
             expect(page.locator("#download-html")).to_be_enabled()
             with page.expect_download() as captured:
                 page.locator("#download-html").click()
@@ -102,7 +108,7 @@ def run(url, data_dir, screenshots=None):
             page.locator("#vcf-choice").select_option("")
             page.locator(".case-item", has_text="P_00016").click()
             page.locator("#live-samples").check()
-            page.locator("#analyze").click()
+            analyze(page)
             expect(page.locator("#error")).to_contain_text("Imaging models are not set up")
 
             # 6. A damaged upload is refused before any model runs.
@@ -111,7 +117,7 @@ def run(url, data_dir, screenshots=None):
             with page.expect_file_chooser() as chooser:
                 page.locator(".upload-item").click()
             chooser.value.set_files(str(bad))
-            page.locator("#analyze").click()
+            analyze(page)
             expect(page.locator("#error")).to_be_visible()
 
             # 7. Model performance dialog, Arabic switch, phone width.
