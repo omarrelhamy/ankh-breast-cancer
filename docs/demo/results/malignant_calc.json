@@ -51,5 +51,19 @@
       4536
     ],
     "note": "Known diagnosis and lesion outline from CBIS-DDSM (pathology-verified); see docs/demo/README.md."
-  }
+  },
+  "explain": [
+    {
+      "type": "calcification",
+      "size_px": [
+        282,
+        364
+      ],
+      "probabilities": {
+        "benign": 0.4125,
+        "malignant": 0.1276,
+        "normal": 0.4599
+      }
+    }
+  ]
 }
