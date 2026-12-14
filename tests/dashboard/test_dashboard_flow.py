@@ -113,7 +113,7 @@ class FlowTests(unittest.TestCase):
             Image.new('L', (4, 4)).save(Path(tmp) / 'mammograms' / 'a.jpg')
             with patch.dict(os.environ, {'ANKH_SAMPLES_DIR': tmp}):
                 with TestClient(create_app()) as client:
-                    self.assertEqual(client.get('/api/samples').json(), {'mammograms': ['a.jpg'], 'vcf': []})
+                    self.assertEqual(client.get('/api/samples').json(), {'mammograms': ['a.jpg'], 'vcf': [], 'results': []})
                     self.assertEqual(client.get('/api/samples/mammograms/a.jpg').status_code, 200)
 
     def test_helpers(self):

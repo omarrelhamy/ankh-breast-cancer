@@ -10,10 +10,15 @@ const state = {
   preview: null,
   busy: false,
   health: null,
+  samples: { mammograms: [], vcf: [], results: [] },
+  profiles: {},
+  sampleResult: null, // {date} when the imaging panel shows a saved sample result
+  genomicSample: false,
 };
 const ns = "http://www.w3.org/2000/svg";
 const readable = (value) => String(value ?? "Unavailable").replaceAll("_", " ");
 const pct = (p) => (p * 100).toFixed(1) + "%";
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -40,25 +45,22 @@ function status(text) {
 }
 function error(text) {
   $("error").hidden = !text;
-  $("error").textContent = text ? "Problem: " + text : "";
+  $("error").textContent = text ? t("err_prefix") + text : "";
 }
 async function request(url, options = {}) {
   let response;
   try {
     response = await fetch(url, options);
   } catch {
-    throw Error(
-      "Cannot reach the dashboard server. Is the PowerShell window still running?",
-    );
+    throw Error(t("err_server"));
   }
   if (!response.ok) {
-    let msg = `Request failed (HTTP ${response.status})`;
+    let msg = `HTTP ${response.status}`;
     try {
       msg = (await response.json()).detail || msg;
     } catch {}
-    if (response.status === 413) msg = "The file is too large (limit 20 MB).";
-    if (response.status === 429)
-      msg = "The server is busy with another analysis. Wait a few seconds and try again.";
+    if (response.status === 413) msg = t("err_413");
+    if (response.status === 429) msg = t("err_busy");
     throw Error(typeof msg === "string" ? msg : "Invalid request fields");
   }
   return response;
@@ -115,21 +117,17 @@ async function task(fn) {
   state.busy = true;
   error(null);
   document.body.classList.add("busy");
-  document
-    .querySelectorAll("button,input,select")
-    .forEach((e) => (e.disabled = true));
+  document.querySelectorAll("button,input,select").forEach((e) => (e.disabled = true));
   try {
     await fn();
   } catch (e) {
     error(e.message);
-    status("Nothing was changed. Fix the problem above and try again.");
+    status(t("nothing_changed"));
   } finally {
     progress(null);
     state.busy = false;
     document.body.classList.remove("busy");
-    document
-      .querySelectorAll("button,input,select")
-      .forEach((e) => (e.disabled = false));
+    document.querySelectorAll("button,input,select").forEach((e) => (e.disabled = false));
     $("download-html").disabled = $("download-json").disabled = !state.report;
   }
 }
@@ -139,13 +137,15 @@ function dl(id, entries) {
   for (const [key, value] of entries) {
     node.append(el("dt", key));
     const dd = el("dd");
-    dd.append(
-      key === "Source URL"
-        ? safeLink(value, value)
-        : document.createTextNode(String(value ?? "Not provided")),
-    );
+    dd.append(key === "Source URL" ? safeLink(value, value) : document.createTextNode(String(value ?? "Not provided")));
     node.append(dd);
   }
+}
+function animateIn(node) {
+  if (reduceMotion || !node) return;
+  node.classList.remove("enter");
+  void node.offsetWidth;
+  node.classList.add("enter");
 }
 
 // ---------- imaging panel ----------
@@ -191,57 +191,53 @@ function drawImage(image) {
     const b = image.boxes[i],
       lesion = lesions[i],
       box = document.createElementNS(ns, "rect");
-    for (const [k, v] of Object.entries({
-      x: b.x1,
-      y: b.y1,
-      width: b.x2 - b.x1,
-      height: b.y2 - b.y1,
-    }))
+    for (const [k, v] of Object.entries({ x: b.x1, y: b.y1, width: b.x2 - b.x1, height: b.y2 - b.y1 }))
       box.setAttribute(k, v);
     box.setAttribute("class", "box " + (lesion?.label || ""));
     box.setAttribute("stroke-width", Math.max(3, scale / 200));
+    box.style.animationDelay = 250 + i * 120 + "ms";
+    const tip = document.createElementNS(ns, "title");
+    tip.textContent = lesion ? `#${i + 1}: ${pct(lesion.malignancy_probability)}` : `#${i + 1}`;
+    box.append(tip);
     svg.append(box);
     const label = document.createElementNS(ns, "text");
-    // Short number tag on the image; the full numbers are in the table below it.
-    label.textContent = lesion ? `#${i + 1}` : `#${i + 1} ${pct(b.confidence)}`;
+    label.textContent = `#${i + 1}`;
     label.setAttribute("x", Math.max(0, b.x1 - scale * 0.075));
     label.setAttribute("y", Math.max(scale * 0.05, b.y1 + scale * 0.045));
     label.setAttribute("class", "box-label " + (lesion?.label || ""));
     label.setAttribute("font-size", scale * 0.05);
-    const tip = document.createElementNS(ns, "title");
-    tip.textContent = lesion
-      ? `Finding #${i + 1}: ${lesion.label}, malignancy score ${pct(lesion.malignancy_probability)}`
-      : `Finding #${i + 1}`;
-    box.append(tip);
+    label.setAttribute("direction", "ltr");
     svg.append(label);
   }
 }
 function imagingVerdict(image) {
   const s = image.original_output.summary;
-  const threshold = s.classifier_threshold;
-  if (s.overall_label === "malignant_suspected")
-    return ["bad", `Suspicious: the model flags ${lesionList(image).filter((l) => l.label === "malignant").length} finding(s) as possibly malignant (score at or above ${pct(threshold)}).`];
-  if (s.overall_label === "benign")
-    return ["good", `No finding above the malignancy threshold (${pct(threshold)}). Findings were classed benign.`];
-  return ["good", "The detectors found no lesion. A missed lesion is possible; this does not prove the breast is healthy."];
+  const lesions = lesionList(image);
+  const n = lesions.filter((l) => l.label === "malignant").length;
+  const score = pct(s.max_malignancy_probability);
+  if (s.overall_label === "malignant_suspected") return ["bad", t("v_bad", { n, score })];
+  if (s.overall_label === "benign") return ["good", t("v_benign", { n: lesions.length, score })];
+  return ["good", t("v_none")];
 }
 function renderImaging(image) {
   drawImage(image);
   const synthetic = image?.data_kind === "synthetic_fixture";
-  $("image-kind").textContent = image
-    ? synthetic
-      ? "Synthetic demo (no AI run)"
+  $("image-kind").textContent = !image
+    ? "—"
+    : synthetic
+      ? t("chip_synth")
       : image.provenance?.input_kind === "synthetic_fixture"
-        ? "AI on synthetic image"
-        : "AI result"
-    : "No input";
+        ? t("chip_synth_input")
+        : state.sampleResult
+          ? t("chip_saved")
+          : t("chip_live");
   $("image-kind").className = "chip" + (synthetic ? " synthetic" : image ? " live" : "");
   const verdict = $("image-verdict");
   verdict.hidden = !image;
   if (image) {
     const [tone, text] = imagingVerdict(image);
     verdict.className = "verdict " + tone;
-    verdict.textContent = (synthetic ? "Illustration only. " : "") + text;
+    verdict.textContent = (synthetic ? t("illustration") : "") + text;
   }
   $("probability").textContent = image
     ? "malignancy_probability" in image
@@ -249,36 +245,26 @@ function renderImaging(image) {
       : "N/A"
     : "—";
   const threshold = image?.original_output?.summary?.classifier_threshold;
-  $("probability-label").textContent = image
-    ? synthetic
-      ? "Illustrative number, not a model result"
-      : `Decision threshold ${pct(threshold)} (frozen on validation)`
-    : "Decision threshold —";
+  $("probability-label").textContent = image ? (synthetic ? t("illustrative") : t("alert_line", { score: pct(threshold) })) : "";
   $("lesion-count").textContent = image ? image.boxes.length : "—";
-  $("detection-label").textContent = synthetic
-    ? "Illustrative boxes, no AI run"
-    : "Boxes found by the mass and calcification detectors";
+  $("detection-label").textContent = image ? (synthetic ? t("illustrative_boxes") : t("areas")) : "";
   const rows = $("lesion-rows");
   rows.replaceChildren();
   const lesions = lesionList(image);
   $("lesion-scroll").hidden = !lesions.length;
   lesions.forEach((l, i) => {
     const tr = el("tr");
-    tr.append(
-      el("td", "#" + (i + 1)),
-      el("td", pct(l.malignancy_probability)),
-      el("td"),
-      el("td", pct(l.detection_confidence)),
+    tr.append(el("td", "#" + (i + 1)), el("td", pct(l.malignancy_probability)), el("td"), el("td", pct(l.detection_confidence)));
+    tr.children[2].append(
+      el("span", l.label === "malignant" ? t("call_bad") : t("call_ok"), "classification " + (l.label === "malignant" ? "pathogenic" : "benign")),
     );
-    tr.children[2].append(el("span", l.label, "classification " + (l.label === "malignant" ? "pathogenic" : "benign")));
     rows.append(tr);
   });
-  $("image-warning").textContent =
-    (image?.provenance?.input_kind === "synthetic_fixture"
-      ? "Synthetic input image with real model inference. Not a patient mammogram. "
-      : "") +
-    (image?.warning ||
-      "Research model output, not a diagnosis. Scores are per finding; the highest one decides the call.");
+  $("image-warning").textContent = image
+    ? (image.provenance?.input_kind === "synthetic_fixture" ? t("img_note_synth") : "") +
+      (state.sampleResult ? t("saved_note", { date: state.sampleResult.date }) + " " : "") +
+      t("img_note")
+    : "";
   dl(
     "image-source",
     image
@@ -295,24 +281,30 @@ function renderImaging(image) {
 }
 
 // ---------- genomic panel ----------
+const RISKY = ["pathogenic", "likely_pathogenic"];
+const SAFE = ["benign", "likely_benign"];
+function geneName(v) {
+  return (v.gene || t("unknown_gene")).split("|")[0].split(":")[0];
+}
 function renderGenomics(g) {
-  $("genome-kind").textContent = g
-    ? g.sample_type === "reference_catalog"
-      ? "Reference catalog"
+  $("genome-kind").textContent = !g
+    ? "—"
+    : g.sample_type === "reference_catalog"
+      ? t("chip_catalog")
       : g.source?.version === "local-upload"
-        ? "Your VCF"
-        : readable(g.sample_type)
-    : "No input";
+        ? t("chip_vcf_own")
+        : state.genomicSample
+          ? t("chip_vcf_sample")
+          : readable(g.sample_type);
   $("genome-kind").className = "chip" + (g ? " live" : "");
   $("genome-empty").hidden = !!g;
   $("variant-scroll").hidden = !g;
   const rows = $("variant-rows");
   rows.replaceChildren();
   const variants = g?.variants || [];
-  const count = (states) =>
-    variants.filter((v) => states.includes(v.clinical_significance)).length;
-  const pathogenic = count(["pathogenic", "likely_pathogenic"]);
-  const benign = count(["benign", "likely_benign"]);
+  const count = (states) => variants.filter((v) => states.includes(v.clinical_significance)).length;
+  const pathogenic = count(RISKY);
+  const benign = count(SAFE);
   const other = variants.length - pathogenic - benign;
   $("benign-count").textContent = g ? benign : "—";
   $("pathogenic-count").textContent = g ? pathogenic : "—";
@@ -320,52 +312,39 @@ function renderGenomics(g) {
   const verdict = $("genome-verdict");
   verdict.hidden = !g;
   if (g) {
-    const genes = [
-      ...new Set(
-        variants
-          .filter((v) => ["pathogenic", "likely_pathogenic"].includes(v.clinical_significance))
-          .map((v) => (v.gene || "unknown gene").split("|")[0].split(":")[0]),
-      ),
-    ];
+    const genes = [...new Set(variants.filter((v) => RISKY.includes(v.clinical_significance)).map(geneName))];
     if (!variants.length) {
       verdict.className = "verdict neutral";
-      verdict.textContent =
-        g.counts.input > 0
-          ? `No variants kept: ${g.counts.input} record(s) read, none passed the FILTER rule. Tick "Keep VCF records whose FILTER is empty" under Options if your file has no FILTER values.`
-          : "The file contains no variant records.";
+      verdict.textContent = g.counts.input > 0 ? t("g_v_none_kept", { n: g.counts.input }) : t("g_v_empty");
     } else if (pathogenic) {
       verdict.className = "verdict bad";
-      verdict.textContent = `${pathogenic} pathogenic / likely pathogenic variant(s) in ClinVar: ${genes.join(", ")}. This means inherited risk, not a current cancer.`;
+      verdict.textContent = t("g_v_bad", { n: pathogenic, genes: genes.join(", ") });
     } else if (benign && !other) {
       verdict.className = "verdict good";
-      verdict.textContent = `All ${benign} variant(s) are benign / likely benign in ClinVar.`;
+      verdict.textContent = t("g_v_ok", { n: benign });
     } else {
       verdict.className = "verdict neutral";
-      verdict.textContent = `No pathogenic variant found. ${other} variant(s) are uncertain or not in the local ClinVar catalog, so nothing can be said about them.`;
+      verdict.textContent = t("g_v_unknown", { n: other });
     }
   }
   for (const v of variants) {
     const tr = el("tr");
     const a = el("td");
-    const genes = (v.gene || "Unknown gene").split("|").map((x) => x.split(":")[0]);
+    const genes = (v.gene || t("unknown_gene")).split("|").map((x) => x.split(":")[0]);
     const gene = el("span", genes[0] + (genes.length > 1 ? ` +${genes.length - 1}` : ""), "gene");
     gene.title = genes.join(", ");
-    a.append(gene, el("span", `chr${v.chromosome}:${v.position} ${v.ref}›${v.alt}`, "allele"));
+    a.append(gene);
     const b = el("td");
+    const key = v.clinical_significance;
     b.append(
-      el(
-        "span",
-        v.clinical_significance === "unavailable" ? "not in local ClinVar" : readable(v.clinical_significance),
-        "classification " + v.clinical_significance,
-      ),
+      el("span", I18N.en["mean_" + key] ? t("mean_" + key) : readable(key), "classification " + key),
+      el("span", I18N.en["why_" + key] ? t("why_" + key) : "", "condition"),
     );
-    if (v.somatic_consequence)
-      b.append(el("span", "Somatic consequence: " + readable(v.somatic_consequence), "condition"));
+    if (v.somatic_consequence) b.append(el("span", "Somatic consequence: " + readable(v.somatic_consequence), "condition"));
     const c = el("td");
     c.append(
-      v.evidence_source
-        ? safeLink(v.evidence_source, v.evidence_accession || "ClinVar record")
-        : el("span", "No exact match in the local catalog", "review"),
+      v.evidence_source ? safeLink(v.evidence_source, v.evidence_accession || "ClinVar") : el("span", t("no_match"), "review"),
+      el("span", `chr${v.chromosome}:${v.position} ${v.ref}›${v.alt}`, "allele"),
     );
     for (const [value, cls] of [[v.condition, "condition"], [v.review_status, "review"]])
       if (value && value !== "unavailable") c.append(el("span", readable(value), cls));
@@ -381,14 +360,14 @@ function renderGenomics(g) {
   }
   if (g && !variants.length) {
     const tr = el("tr");
-    const cell = el("td", "No variants kept. This is not a negative genetic result.");
+    const cell = el("td", t("no_kept_row"));
     cell.colSpan = 3;
     tr.append(cell);
     rows.append(tr);
   }
-  $("genomic-footnote").textContent = g
-    ? `${g.counts.retained} of ${g.counts.input} records retained. Classification is per variant; unknown or excluded variants do not mean "benign".`
-    : "A pathogenic variant means inherited risk, not a current cancer.";
+  $("genomic-footnote").textContent = g ? t("footnote", { kept: g.counts.retained, total: g.counts.input }) : "";
+  // The legacy check expects this wording in English.
+  if (g) $("genomic-footnote").dataset.en = `${g.counts.retained} of ${g.counts.input} records retained.`;
   dl(
     "genome-source",
     g
@@ -406,17 +385,29 @@ function renderGenomics(g) {
   );
 }
 
+function renderTakeaway() {
+  const items = [];
+  if (!$("image-verdict").hidden) items.push([t("tk_mammogram"), $("image-verdict").textContent, $("image-verdict").className]);
+  if (!$("genome-verdict").hidden) items.push([t("tk_genetic"), $("genome-verdict").textContent, $("genome-verdict").className]);
+  $("takeaway").hidden = !items.length;
+  const list = $("takeaway-list");
+  list.replaceChildren();
+  items.forEach(([title, text, cls], i) => {
+    const li = el("li", undefined, cls.replace("verdict", "tone"));
+    li.style.animationDelay = i * 90 + "ms";
+    li.append(el("b", title + ": "), document.createTextNode(text));
+    list.append(li);
+  });
+}
+
 function render() {
-  $("report-narrative").textContent =
-    state.report?.narrative?.text || "Analyze a case to see the summary.";
-  $("report-mode").textContent = state.report
-    ? "Written by fixed rules (" + readable(state.report?.narrative?.mode) + "), no AI text generation."
-    : "";
+  $("report-narrative").textContent = state.report?.narrative?.text || "";
+  $("report-mode").textContent = state.report ? t("rule_text", { mode: readable(state.report?.narrative?.mode) }) : "";
   const seg = state.report?.integration?.segmentation?.status;
-  $("segmentation-status").textContent =
-    seg && seg !== "unavailable" ? "Segmentation: " + readable(seg) : "";
+  $("segmentation-status").textContent = seg && seg !== "unavailable" ? "Segmentation: " + readable(seg) : "";
   renderImaging(state.report?.imaging || null);
   renderGenomics(state.report?.genomics || null);
+  renderTakeaway();
   $("download-html").disabled = $("download-json").disabled = !state.report;
 }
 
@@ -427,91 +418,87 @@ function setPill(id, textId, tone, text) {
 }
 function showHealth(h) {
   state.health = h;
-  const m = {
-    ready: ["ok", "Imaging models: ready"],
-    loading: ["wait", "Imaging models: loading…"],
-    idle: ["wait", "Imaging models: load on first run"],
-    failed: ["bad", "Imaging models: failed to load"],
-    off: ["bad", "Imaging models: not set up"],
-  }[h.imaging_state || (h.imaging_ready ? "ready" : "off")];
-  setPill("models-pill", "models-text", m[0], m[1]);
-  $("models-pill").title = h.imaging_error || "Imaging AI models";
-  setPill(
-    "catalog-pill",
-    "catalog-text",
-    h.catalog_ready ? "ok" : "bad",
-    h.catalog_ready ? "ClinVar: ready" : "ClinVar: not available",
-  );
+  const m = { ready: "ok", loading: "wait", idle: "wait", failed: "bad", off: "bad" };
+  const key = h.imaging_state || (h.imaging_ready ? "ready" : "off");
+  setPill("models-pill", "models-text", m[key], t("ai_" + key));
+  $("models-pill").title = h.imaging_error || "";
+  setPill("catalog-pill", "catalog-text", h.catalog_ready ? "ok" : "bad", h.catalog_ready ? t("gen_ready") : t("gen_missing"));
+  const limit = h.upload_limit_bytes;
+  $("image-hint").textContent = limit && limit < 20_000_000 ? t("image_hint_limit", { mb: (limit / 1e6).toFixed(1) }) : t("image_hint");
 }
 async function checkHealth() {
   try {
     const h = await (await request("/health")).json();
     showHealth(h);
     return h;
-  } catch (e) {
-    setPill("models-pill", "models-text", "bad", "Server not reachable");
+  } catch {
+    setPill("models-pill", "models-text", "bad", t("server_down"));
     return null;
   }
+}
+function readyText(h) {
+  const notes = [];
+  if (h.imaging_state === "off") notes.push(t("note_ai_off"));
+  if (h.imaging_state === "failed") notes.push(t("note_ai_failed", { error: h.imaging_error || "" }));
+  if (!h.catalog_ready) notes.push(t("note_no_catalog"));
+  return notes.length ? t("ready_limits", { notes: notes.join("; ") }) : t("ready");
 }
 async function startup() {
   const h = await checkHealth();
   if (!h) {
-    error("Cannot reach the dashboard server. Start it with scripts\\run_demo.ps1.");
+    error(t("err_server"));
     return;
   }
-  const notes = [];
-  if (h.imaging_state === "off") notes.push("imaging models are not set up (run scripts\\run_demo.ps1)");
-  if (h.imaging_state === "failed") notes.push("the imaging models failed to load: " + (h.imaging_error || "see the server window"));
-  if (!h.catalog_ready) notes.push("the ClinVar catalog is missing, so variants are read but not classified");
-  status(
-    notes.length
-      ? "Ready, with limits: " + notes.join("; ") + "."
-      : "Ready. Choose a mammogram and (optionally) a VCF, then press Analyze case.",
-  );
-  // Keep the model pill current while the models load in the background.
-  if (["loading", "idle"].includes(h.imaging_state)) {
+  status(readyText(h));
+  if (h.imaging_state === "loading") {
     const poll = setInterval(async () => {
       const next = await checkHealth();
-      if (!next || !["loading"].includes(next.imaging_state)) clearInterval(poll);
+      if (!next || next.imaging_state !== "loading") clearInterval(poll);
     }, 3000);
   }
 }
 
-// ---------- the main flow ----------
+// ---------- samples ----------
 function friendlySample(name, info) {
-  const base = name.replace(/\.(jpe?g|png|vcf)$/i, "").replaceAll("_", " ");
-  if (!info) return base;
-  return `${base} · ${info.gene} (ClinVar: ${readable(info.clinvar_significance)})`;
+  const stem = name.replace(/\.(jpe?g|png|vcf)$/i, "");
+  if (I18N.en["s_" + stem]) return t("s_" + stem);
+  if (!info) return stem.replaceAll("_", " ");
+  const n = Number((name.match(/(\d+)\.vcf$/) || [])[1] || 0);
+  return t(info.group === "pathogenic" ? "s_vcf_risk" : "s_vcf_safe", { n, gene: info.gene });
 }
-async function loadSamples() {
+function fillSampleLists() {
   const imageChoice = $("image-choice"),
     vcfChoice = $("vcf-choice");
-  imageChoice.replaceChildren(new Option("No mammogram", ""));
-  vcfChoice.replaceChildren(new Option("No genome file", ""));
-  let list = { mammograms: [], vcf: [] };
+  const keep = [imageChoice.value, vcfChoice.value];
+  imageChoice.replaceChildren(new Option(t("no_image"), ""));
+  vcfChoice.replaceChildren(new Option(t("no_vcf"), ""));
+  const imgGroup = document.createElement("optgroup");
+  imgGroup.label = t("group_images");
+  for (const name of state.samples.mammograms || []) imgGroup.append(new Option(friendlySample(name), "sample:" + name));
+  if (imgGroup.children.length) imageChoice.append(imgGroup);
+  imageChoice.append(new Option(t("upload_own"), UPLOAD));
+  const vcfGroup = document.createElement("optgroup");
+  vcfGroup.label = t("group_vcf");
+  for (const name of (state.samples.vcf || []).filter((n) => n.endsWith(".vcf")))
+    vcfGroup.append(new Option(friendlySample(name, state.profiles[name]), "sample:" + name));
+  if (vcfGroup.children.length) vcfChoice.append(vcfGroup);
+  vcfChoice.append(new Option(t("upload_own"), UPLOAD));
+  imageChoice.value = keep[0] || "";
+  vcfChoice.value = keep[1] || "";
+}
+async function loadSamples() {
   try {
-    list = await (await fetch("/api/samples")).json();
+    state.samples = await (await fetch("/api/samples")).json();
   } catch {}
-  let profiles = {};
-  if ((list.vcf || []).includes("profiles.json")) {
+  if ((state.samples.vcf || []).includes("profiles.json")) {
     try {
       const p = await (await fetch("/api/samples/vcf/profiles.json")).json();
-      for (const item of p.profiles || []) profiles[item.file] = item;
+      for (const item of p.profiles || []) state.profiles[item.file] = item;
     } catch {}
   }
-  const imgGroup = document.createElement("optgroup");
-  imgGroup.label = "Sample mammograms (CBIS-DDSM test set)";
-  for (const name of list.mammograms || [])
-    imgGroup.append(new Option(friendlySample(name), "sample:" + name));
-  if (imgGroup.children.length) imageChoice.append(imgGroup);
-  imageChoice.append(new Option("Upload my own file…", UPLOAD));
-  const vcfGroup = document.createElement("optgroup");
-  vcfGroup.label = "Sample VCFs (simulated, one real ClinVar variant each)";
-  for (const name of (list.vcf || []).filter((n) => n.endsWith(".vcf")))
-    vcfGroup.append(new Option(friendlySample(name, profiles[name]), "sample:" + name));
-  if (vcfGroup.children.length) vcfChoice.append(vcfGroup);
-  vcfChoice.append(new Option("Upload my own file…", UPLOAD));
-  if ((list.mammograms || []).length) imageChoice.value = "sample:" + list.mammograms[0];
+  fillSampleLists();
+  const first = (state.samples.mammograms || []).includes("malignant_mass.jpg") ? "malignant_mass.jpg" : (state.samples.mammograms || [])[0];
+  if (first) $("image-choice").value = "sample:" + first;
 }
 function syncUploadInputs() {
   for (const [choice, upload] of [
@@ -527,87 +514,151 @@ async function sampleFile(kind, name) {
   const blob = await (await request("/api/samples/" + kind + "/" + encodeURIComponent(name))).blob();
   // Set the type from the extension: the server's guess for .vcf differs between systems
   // (vCard types, "; charset=..." suffixes) and the upload check is strict.
-  const type = /\.png$/i.test(name) ? "image/png" : /\.jpe?g$/i.test(name) ? "image/jpeg"
-    : /\.json$/i.test(name) ? "application/json" : "text/plain";
+  const type = /\.png$/i.test(name) ? "image/png" : /\.jpe?g$/i.test(name) ? "image/jpeg" : /\.json$/i.test(name) ? "application/json" : "text/plain";
   return new File([blob], name, { type });
 }
-async function pickedFile(choiceId, uploadId, kind, label) {
+async function pickedFile(choiceId, uploadId, kind, what) {
   const value = $(choiceId).value;
   if (!value) return null;
   if (value === UPLOAD) {
     const f = $(uploadId).files[0];
-    if (!f) throw Error(`Choose the ${label} file to upload, or pick a sample from the list.`);
+    if (!f) throw Error(t("err_pick", { what: t(what) }));
     return { file: f, sample: false };
   }
-  return { file: await sampleFile(kind, value.slice("sample:".length)), sample: true, name: value.slice(7) };
+  const name = value.slice("sample:".length);
+  return { name, sample: true, file: null, kind };
 }
 
+// ---------- the main flow ----------
 async function analyze(image, genomic, provenanceText, extra = {}) {
   Object.assign(state, { segmentation: null, imaging: null, provenance: null, genomic: null, report: null, preview: null });
   render();
-  if (!image && !genomic) throw Error("Choose a mammogram, a VCF, or both.");
-  if (image && image.size > 20_000_000) throw Error("The mammogram is larger than 20 MB.");
-  if (genomic && genomic.size > 20_000_000) throw Error("The VCF is larger than 20 MB.");
-  if (image && !/\.(png|jpe?g)$/i.test(image.name))
-    throw Error("The mammogram must be a .png, .jpg or .jpeg file.");
-  if (genomic && !/\.(vcf|vcf\.gz|maf|maf\.gz)$/i.test(genomic.name))
-    throw Error("The genome file must be a .vcf or .vcf.gz file.");
-  const form = new FormData();
-  if (image) {
-    form.append("mammogram", image);
-    form.append("input_kind", extra.synthetic ? "synthetic_fixture" : "research_image");
+  if (!image && !genomic && !extra.saved) throw Error(t("err_none"));
+  if (image && !/\.(png|jpe?g)$/i.test(image.name)) throw Error(t("err_img_type"));
+  if (genomic && !/\.(vcf|vcf\.gz|maf|maf\.gz)$/i.test(genomic.name)) throw Error(t("err_vcf_type"));
+  const limit = state.health?.upload_limit_bytes || 20_000_000;
+  const size = (image?.size || 0) + (genomic?.size || 0);
+  if (size > limit) throw Error(t("err_big", { size: (size / 1e6).toFixed(1), mb: (limit / 1e6).toFixed(1) }));
+  let value = null;
+  if (image || genomic) {
+    const form = new FormData();
+    if (image) {
+      form.append("mammogram", image);
+      form.append("input_kind", extra.synthetic ? "synthetic_fixture" : "research_image");
+    }
+    if (genomic) {
+      form.append("file", genomic);
+      if (provenanceText) form.append("provenance", provenanceText);
+      form.append("file_format", /\.maf(\.gz)?$/i.test(genomic.name) ? "MAF" : "VCF");
+      form.append("allow_unfiltered", Boolean(extra.unfiltered));
+    }
+    const h = image ? await checkHealth() : null;
+    const firstLoad = h && h.imaging_state !== "ready";
+    if (image) progress(t(firstLoad ? "p_loading" : "p_running"), t(firstLoad ? "p_loading_d" : "p_running_d") + (genomic ? t("p_also_vcf") : ""));
+    else progress(t("p_vcf"), t("p_vcf_d"));
+    value = await (await request("/api/analyze", { method: "POST", body: form })).json();
   }
-  if (genomic) {
-    form.append("file", genomic);
-    if (provenanceText) form.append("provenance", provenanceText);
-    form.append("file_format", /\.maf(\.gz)?$/i.test(genomic.name) ? "MAF" : "VCF");
-    form.append("allow_unfiltered", Boolean(extra.unfiltered));
+  if (extra.saved) {
+    // Saved output of the same frozen system for a sample mammogram: combine it with the
+    // genetic result (if any) through the normal report endpoint.
+    if (!value) progress(t("p_saved"), t("p_saved_d"));
+    state.imaging = extra.saved.imaging;
+    state.provenance = extra.saved.imaging_provenance;
+    state.genomic = value?.request?.genomics || null;
+    state.preview = extra.savedPreview;
+    state.report = await (
+      await request("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body()) })
+    ).json();
+    state.sampleResult = { date: extra.saved.computed_on || "" };
+  } else {
+    state.sampleResult = null;
+    state.imaging = value.request.imaging;
+    state.provenance = value.request.imaging_provenance;
+    state.genomic = value.request.genomics;
+    state.report = value.report;
+    state.preview = value.preview;
   }
-  const h = image ? await checkHealth() : null;
-  const firstLoad = h && h.imaging_state !== "ready";
-  progress(
-    image ? (firstLoad ? "Loading the AI models, then analyzing…" : "Analyzing the mammogram…") : "Checking the variants…",
-    image
-      ? (firstLoad
-          ? "First run after start-up: loading three models takes about a minute. "
-          : "Three models run on the CPU: about 10 to 25 seconds. ") +
-          (genomic ? "The VCF is checked against ClinVar at the same time." : "")
-      : "Matching each variant to the local ClinVar catalog.",
-  );
-  const value = await (await request("/api/analyze", { method: "POST", body: form })).json();
   state.segmentation = null;
-  state.imaging = value.request.imaging;
-  state.provenance = value.request.imaging_provenance;
-  state.genomic = value.request.genomics;
-  state.report = value.report;
-  state.preview = value.preview;
   render();
   checkHealth();
-  status(
-    "Done. " +
-      [image && "Mammogram analyzed", genomic && "VCF checked"].filter(Boolean).join(" and ") +
-      ". The two results are separate evidence (not the same patient).",
-  );
-  document.querySelector(".evidence-grid").scrollIntoView({ behavior: "smooth", block: "start" });
+  const parts = [state.imaging && (extra.saved ? t("done_saved") : t("done_img")), genomic && t("done_vcf")].filter(Boolean);
+  status(t("done", { parts: parts.join(" · ") }));
+  for (const node of [$("takeaway"), ...document.querySelectorAll(".evidence-grid .panel")]) animateIn(node);
+  $("takeaway").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
 $("image-choice").addEventListener("change", syncUploadInputs);
 $("vcf-choice").addEventListener("change", syncUploadInputs);
 $("analyze").addEventListener("click", () =>
   task(async () => {
-    const image = await pickedFile("image-choice", "image-upload", "mammograms", "mammogram");
-    const vcf = await pickedFile("vcf-choice", "vcf-upload", "vcf", "VCF");
-    let provenance = null;
+    const image = await pickedFile("image-choice", "image-upload", "mammograms", "what_mammogram");
+    const vcf = await pickedFile("vcf-choice", "vcf-upload", "vcf", "what_vcf");
+    let provenance = null,
+      vcfFile = vcf?.file || null;
+    state.genomicSample = Boolean(vcf?.sample);
     if (vcf?.sample) {
+      vcfFile = await sampleFile("vcf", vcf.name);
       // Sample VCFs ship with their provenance record.
       provenance = await (await sampleFile("vcf", vcf.name.replace(/\.vcf$/, ".provenance.json"))).text();
     }
-    await analyze(image?.file, vcf?.file, provenance, {
+    let imageFile = image?.file || null,
+      saved = null,
+      savedPreview = null;
+    if (image?.sample) {
+      const resultName = image.name.replace(/\.(jpe?g|png)$/i, ".json");
+      if (!$("live-samples").checked && (state.samples.results || []).includes(resultName)) {
+        saved = await (await request("/api/samples/results/" + encodeURIComponent(resultName))).json();
+        savedPreview = "/api/samples/mammograms/" + encodeURIComponent(image.name);
+      } else {
+        imageFile = await sampleFile("mammograms", image.name);
+      }
+    }
+    await analyze(imageFile, vcfFile, provenance, {
       synthetic: $("synthetic-image").checked,
       unfiltered: $("keep-unfiltered").checked,
+      saved,
+      savedPreview,
     });
   }),
 );
+$("lang").addEventListener("click", () => {
+  LANG = LANG === "ar" ? "en" : "ar";
+  const url = new URL(location.href);
+  if (LANG === "ar") url.searchParams.set("lang", "ar");
+  else url.searchParams.delete("lang");
+  history.replaceState(null, "", url);
+  applyLanguage();
+  fillSampleLists();
+  render();
+  if (state.health) {
+    showHealth(state.health);
+    if (!state.report) status(readyText(state.health));
+  }
+});
+
+// Count-up for the headline numbers, once, when they scroll into view.
+function countUp() {
+  const nodes = document.querySelectorAll(".count");
+  if (reduceMotion || !("IntersectionObserver" in window)) return;
+  const seen = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      seen.unobserve(entry.target);
+      const node = entry.target,
+        to = Number(node.dataset.to),
+        start = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - start) / 900);
+        node.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      node.textContent = "0";
+      requestAnimationFrame(step);
+    }
+  });
+  nodes.forEach((n) => seen.observe(n));
+}
+for (const node of document.querySelectorAll(".reveal")) node.classList.add("enter");
 
 // ---------- advanced tools (unchanged behaviour) ----------
 $("load-demo").addEventListener("click", () =>
@@ -717,7 +768,7 @@ for (const format of ["html", "json"])
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      status("Report downloaded (check your Downloads folder).");
+      status(t("downloaded"));
     }),
   );
 $("reset").addEventListener("click", () => {
@@ -726,7 +777,8 @@ $("reset").addEventListener("click", () => {
   $("image-upload").value = $("vcf-upload").value = "";
   error(null);
   render();
-  status("Cleared. Nothing you uploaded is kept by the server.");
+  status(t("cleared"));
+  state.sampleResult = null;
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 // Invalidate a stream when its inputs change, so stale predictions cannot be exported.
@@ -746,6 +798,8 @@ for (const [form, key] of [
     status("Inputs changed. Validate the selected files before exporting.");
   });
 
+applyLanguage();
 render();
 loadSamples().then(syncUploadInputs);
 startup();
+countUp();

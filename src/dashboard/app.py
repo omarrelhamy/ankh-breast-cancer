@@ -285,7 +285,7 @@ def preview_image(data, expected):
                     raise ValueError("Animated/multiframe images unsupported")
                 image.load()
                 image = to_8bit_rgb(image)
-                image.thumbnail((1600, 1600))
+                image.thumbnail((1200, 1200))  # keeps responses well under 4.5 MB (Vercel limit)
                 out = BytesIO()
                 image.save(
                     out, format="PNG"
@@ -319,7 +319,10 @@ def create_app(data_dir=None, *, imaging_runner=None):
         lifespan=lifespan,
     )
     hosts = os.getenv('ANKH_ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1],testserver').split(',')
-    if any(h not in ('localhost', '127.0.0.1', '[::1]', 'testserver') for h in hosts) and not os.getenv('ANKH_ACCESS_TOKEN'):
+    # ANKH_HOSTED=1 is the deliberate public demo (Vercel): anyone may try it, uploads are
+    # processed in memory/temp files and never kept. Otherwise remote hosts need a token.
+    hosted = os.getenv('ANKH_HOSTED') == '1'
+    if not hosted and any(h not in ('localhost', '127.0.0.1', '[::1]', 'testserver') for h in hosts) and not os.getenv('ANKH_ACCESS_TOKEN'):
         raise ValueError('Nonlocal hosts require ANKH_ACCESS_TOKEN')
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
     app.add_middleware(InputBoundary)
@@ -404,11 +407,14 @@ def create_app(data_dir=None, *, imaging_runner=None):
             "imaging_state": getattr(runner, "state", "ready" if imaging_runner else "off"),
             "imaging_error": getattr(runner, "error", None),
             "demo_ready": directory is not None,
+            "hosted": hosted,
+            "upload_limit_bytes": int(os.getenv("ANKH_MAX_UPLOAD_BYTES", "20000000")),
             "linkage_status": "unpaired_demo",
             "patient_specific_confirmation": False,
         }
 
-    sample_types = {'mammograms': ('.jpg', '.png'), 'vcf': ('.vcf', '.json')}
+    # results/ holds saved outputs of the frozen models for the sample mammograms (instant demo).
+    sample_types = {'mammograms': ('.jpg', '.png'), 'vcf': ('.vcf', '.json'), 'results': ('.json',)}
 
     def sample_files(kind):
         folder = samples_root / kind if samples_root else None

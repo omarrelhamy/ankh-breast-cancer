@@ -53,6 +53,9 @@ def prepare(genomics_dir, out, models_dir=None, archive_dir=None):
     (samples/'mammograms').mkdir(parents=True)
     for image_path in sorted((REPO/'docs/demo').glob('*.jpg')):
         shutil.copyfile(image_path, samples/'mammograms'/image_path.name)
+    (samples/'results').mkdir()
+    for result in sorted((REPO/'docs/demo/results').glob('*.json')):
+        shutil.copyfile(result, samples/'results'/result.name)
     if genomics_ready:
         from genomics.demo_profiles import build
         build(Path(genomics_dir)/primary['file_name'], samples/'vcf')

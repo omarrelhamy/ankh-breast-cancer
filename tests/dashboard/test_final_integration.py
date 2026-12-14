@@ -30,7 +30,7 @@ class FinalTests(unittest.TestCase):
         self.addCleanup(self.client.close)
 
     def test_samples_empty_without_demo_folder_and_unknown_names_refused(self):
-        self.assertEqual(self.client.get('/api/samples').json(), {'mammograms': [], 'vcf': []})
+        self.assertEqual(self.client.get('/api/samples').json(), {'mammograms': [], 'vcf': [], 'results': []})
         self.assertEqual(self.client.get('/api/samples/vcf/profiles.json').status_code, 404)
         self.assertEqual(self.client.get('/api/samples/other/x.jpg').status_code, 404)
 

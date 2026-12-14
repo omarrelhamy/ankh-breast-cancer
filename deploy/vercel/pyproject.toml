@@ -1,0 +1,30 @@
+# Vercel deployment of the ANKH dashboard (CPU only). This file is copied to the root of the
+# generated `vercel-deploy` branch by scripts/build_vercel_bundle.py; it is not used locally.
+[project]
+name = "ankh-dashboard-vercel"
+version = "1.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.141.1", "python-multipart==0.0.32", "jsonschema==4.23.0", "Pillow>=13,<14",
+  "httpx==0.28.1", "numpy>=2.4,<2.5",
+  "torch==2.15.0", "torchvision==0.29.2", "ultralytics==8.4.203",
+  "opencv-python-headless>=5.0,<5.1",
+]
+
+[tool.vercel]
+entrypoint = "app:app"
+
+[tool.uv]
+# Ultralytics asks for opencv-python, which needs desktop GUI libraries that serverless
+# Linux does not have; the headless build above provides the same cv2 module.
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
+
+# CPU-only PyTorch: the default PyPI build adds about 3 GB of CUDA libraries.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }

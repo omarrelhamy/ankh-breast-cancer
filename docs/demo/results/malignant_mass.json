@@ -1,0 +1,78 @@
+{
+ "note": "Saved output of the frozen imaging-v1.0 system for this sample (CPU run, 14 Dec 2026). Shown instantly in the demo; uploads are analyzed live.",
+ "computed_on": "2026-12-14",
+ "imaging": {
+  "schema_version": "1.0",
+  "image": {
+   "path": "temporary-upload",
+   "width": 2011,
+   "height": 5491
+  },
+  "lesions": [
+   {
+    "id": 1,
+    "bbox_xyxy": [
+     1895.5,
+     1503.1,
+     2011.0,
+     1707.4
+    ],
+    "detection_confidence": 0.2753,
+    "malignancy_probability": 0.1564,
+    "label": "benign"
+   },
+   {
+    "id": 2,
+    "bbox_xyxy": [
+     1581.4,
+     3616.7,
+     1992.2,
+     4090.2
+    ],
+    "detection_confidence": 0.1882,
+    "malignancy_probability": 0.7509,
+    "label": "malignant"
+   },
+   {
+    "id": 3,
+    "bbox_xyxy": [
+     1154.9,
+     3236.0,
+     1982.6,
+     4087.6
+    ],
+    "detection_confidence": 0.138,
+    "malignancy_probability": 0.6781,
+    "label": "malignant"
+   },
+   {
+    "id": 4,
+    "bbox_xyxy": [
+     1629.2,
+     3840.0,
+     1993.5,
+     4123.6
+    ],
+    "detection_confidence": 0.1108,
+    "malignancy_probability": 0.4551,
+    "label": "malignant"
+   }
+  ],
+  "summary": {
+   "num_lesions": 4,
+   "max_malignancy_probability": 0.7509,
+   "overall_label": "malignant_suspected",
+   "classifier_threshold": 0.1976
+  }
+ },
+ "imaging_provenance": {
+  "model": "YOLOv8s 1536 + YOLOv8s tiles + EfficientNet-B4 (3-class)",
+  "model_version": "imaging-v1.0-merged-frozen-2026-12-10",
+  "source_accession": "temporary-upload-inference",
+  "data_kind": "research_output",
+  "checkpoint_sha256": "ecda3db682bd4d1939ddd82bf4e8d8f4d53de498aa3a8fcea59ffd1d872d972d",
+  "detector_sha256": "c449ad29a772ebb6625522e49a773625ba408c2e1c61478e816851a733e88c5f",
+  "pipeline_config_sha256": "def3d00906c6b172c2f3859861b3a93dea00064ffb249e966a3c0b7baaf8b6d6",
+  "input_kind": "research_image"
+ }
+}
