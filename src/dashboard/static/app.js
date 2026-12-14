@@ -254,6 +254,7 @@ function splitBar(x, lesion, line) {
 function renderImaging() {
   const image = state.report?.imaging || null;
   $("image-placeholder").hidden = !!image;
+  $("how").classList.toggle("compact", !!image);
   $("image-result").hidden = !image;
   if (!image) return;
   const synthetic = image.data_kind === "synthetic_fixture";
@@ -274,6 +275,14 @@ function renderImaging() {
           : "clear";
   const tone = { likely: "bad", flagged: "bad", unsure: "warn", clear: "good", none: "good" }[verdict];
   $("image-verdict").className = "assessment " + tone;
+  $("verdict-path").setAttribute("d", {
+    bad: "M12 4l9 16H3zM12 10v4M12 17v.5",
+    warn: "M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5",
+    good: "M5 12.5l4.5 4.5L19 7.5",
+  }[tone]);
+  $("tile-checked").textContent = lesions.length;
+  $("tile-flagged").textContent = flagged;
+  $("tile-flagged").parentElement.classList.toggle("zero", !flagged);
   $("assessment-word").textContent = t("w_" + verdict);
   $("assessment-text").textContent = t("v_" + verdict, { n: flagged, total: lesions.length });
 
@@ -430,6 +439,48 @@ function step(n) {
   });
   $("image-stage").classList.toggle("scanning", n === 1 && !calm);
 }
+
+// Intro: a short guided demo over the open mammogram, on first load and on "How it works".
+let introRun = 0;
+async function intro() {
+  const run = ++introRun;
+  const svg = $("image-view");
+  const size = state.previewSize;
+  const live = () => run === introRun && !state.busy && !state.report;
+  const ghosts = [];
+  const ghost = (fx, fy, f, cls) => {
+    if (!size || svg.hidden) return;
+    const w = Math.min(size.width, size.height) * f;
+    const g = svgNode("rect", { x: size.width * fx, y: size.height * fy, width: w, height: w, rx: w * 0.1, class: "ghost " + cls, "stroke-width": Math.max(4, size.width / 260) });
+    svg.append(g);
+    ghosts.push(g);
+  };
+  $("intro").hidden = false;
+  for (const [n, action] of [[1, null], [2, () => { ghost(0.58, 0.4, 0.16, ""); ghost(0.55, 0.66, 0.13, ""); }], [3, () => { ghosts[1]?.classList.add("flag"); }], [4, null]]) {
+    if (!live()) break;
+    step(n === 4 ? 0 : n);
+    action?.();
+    $("intro-n").textContent = n === 4 ? "✓" : n;
+    $("intro-title").textContent = t("i" + n);
+    $("intro-text").textContent = " " + t("i" + n + "_p");
+    $("intro").style.animation = "none";
+    void $("intro").offsetWidth;
+    $("intro").style.animation = "";
+    await new Promise((r) => setTimeout(r, n === 4 ? 2600 : calm ? 1800 : 2200));
+  }
+  ghosts.forEach((g) => g.remove());
+  if (run === introRun) {
+    $("intro").hidden = true;
+    if (!state.busy) step(0);
+  }
+}
+$("replay").addEventListener("click", () => {
+  if (state.report) {
+    clearResult();
+    render();
+  }
+  intro();
+});
 
 function render() {
   drawViewer();
@@ -659,6 +710,9 @@ async function analyze() {
   const keepPreview = state.preview;
   clearResult();
   render();
+  introRun++;
+  $("intro").hidden = true;
+  document.querySelectorAll("#image-view .ghost").forEach((g) => g.remove());
   if (image || saved) step(1);
   const started = Date.now();
   let value = null;
@@ -775,6 +829,7 @@ loadSamples().then(() => {
   if (first) {
     openCase("sample:" + first);
     fillCases();
+    setTimeout(intro, 600);
   }
 });
 startup();

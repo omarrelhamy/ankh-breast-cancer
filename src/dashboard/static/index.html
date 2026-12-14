@@ -27,8 +27,9 @@
 
     <main class="workspace">
       <aside class="cases" aria-labelledby="cases-title">
-        <h1 id="cases-title" data-i18n="cases_title">Cases</h1>
-        <p class="hint" data-i18n="cases_hint">Three mammograms from the public CBIS-DDSM test set, with known diagnoses.</p>
+        <p class="hero-title" data-i18n="hero_title">Check a breast scan</p>
+        <p class="hero-sub" data-i18n="hero_sub">AI finds and scores suspicious spots. A doctor decides.</p>
+        <h1 id="cases-title" class="side-title" data-i18n="cases_title">Sample cases</h1>
         <div id="case-list" class="case-list" role="radiogroup" aria-labelledby="cases-title"></div>
         <label class="case-item upload-item">
           <input type="radio" name="case" value="__upload__" />
@@ -52,6 +53,7 @@
       <section class="viewer" aria-label="Mammogram viewer">
         <div class="viewer-bar">
           <span id="viewer-title" class="viewer-title" data-i18n="no_case">No case open</span>
+          <button id="replay" class="replay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg><span data-i18n="replay">How it works</span></button>
           <div class="layers" id="layers" hidden>
             <label><input type="checkbox" id="show-ai" checked /><i class="key ai"></i><span data-i18n="layer_ai">AI findings</span></label>
             <label id="truth-layer" hidden><input type="checkbox" id="show-truth" checked /><i class="key-truth"></i><span data-i18n="layer_truth">Known lesion</span></label>
@@ -62,6 +64,10 @@
             <p data-i18n="img_empty">Select a case or upload a mammogram, then press Analyze.</p>
           </div>
           <svg id="image-view" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mammogram with AI findings" hidden></svg>
+          <div id="intro" class="intro" hidden aria-live="polite">
+            <span class="intro-n" id="intro-n">1</span>
+            <span><strong id="intro-title"></strong><span id="intro-text"></span></span>
+          </div>
           <div id="progress" class="progress" hidden role="status" aria-live="polite">
             <span class="spinner" aria-hidden="true"></span>
             <strong id="progress-title">…</strong>
@@ -102,8 +108,13 @@
           <div id="image-placeholder" class="placeholder" data-i18n="report_empty">The result appears here after analysis.</div>
           <div id="image-result" hidden>
             <div id="image-verdict" class="assessment">
+              <svg class="verdict-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="verdict-path" d="" /></svg>
               <span class="assessment-word" id="assessment-word"></span>
               <p id="assessment-text"></p>
+            </div>
+            <div class="tiles">
+              <div class="tile"><strong id="tile-checked">0</strong><span data-i18n="tile_checked">spots checked</span></div>
+              <div class="tile flag"><strong id="tile-flagged">0</strong><span data-i18n="tile_flagged">sent to the doctor</span></div>
             </div>
             <div id="truth-box" class="truth" hidden>
               <span class="truth-label" data-i18n="known_title">Real diagnosis</span>
