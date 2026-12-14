@@ -64,7 +64,7 @@ def run(url, data_dir, screenshots=None):
             page.locator(".case-item", has_text="P_00032").click()
             analyze(page)
             expect(page.locator("#assessment-word")).to_have_text("Unsure: doctor must check")
-            expect(page.locator("#finding-list .why")).to_contain_text("looks more like benign")
+            expect(page.locator("#finding-list .why")).to_contain_text("looks more like a benign")
             if screenshots:
                 Path(screenshots).mkdir(parents=True, exist_ok=True)
                 page.screenshot(path=str(Path(screenshots) / "sample-case.png"))
