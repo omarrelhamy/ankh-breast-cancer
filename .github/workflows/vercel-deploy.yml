@@ -42,3 +42,11 @@ jobs:
             --build-env VERCEL_SUPPORT_LARGE_FUNCTIONS=1 --env VERCEL_SUPPORT_LARGE_FUNCTIONS=1 \
             | tee ../deploy-url.txt
           echo "### Demo URL: $(tail -n 1 ../deploy-url.txt)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the live site (page, health, one live mammogram)
+        run: |
+          URL=$(tail -n 1 build/deploy-url.txt)
+          curl -fsS -o /dev/null -w "page %{http_code}\n" "$URL/"
+          curl -fsS "$URL/health"; echo
+          curl -fsS -m 300 -w "\nlive analysis took %{time_total} s\n" \
+            -F "mammogram=@docs/demo/malignant_calc.jpg;type=image/jpeg" "$URL/api/analyze" \
+            | python -c "import sys,json; t=sys.stdin.read(); d,_,rest=t.rpartition('}'); r=json.loads(d+'}'); l=r['request']['imaging']['lesions']; print('lesions',len(l),[x['malignancy_probability'] for x in l]); print(rest.strip())"
