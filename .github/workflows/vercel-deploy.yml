@@ -41,11 +41,12 @@ jobs:
           npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" \
             --build-env VERCEL_SUPPORT_LARGE_FUNCTIONS=1 --env VERCEL_SUPPORT_LARGE_FUNCTIONS=1 \
             | tee ../deploy-url.txt
-          echo "### Demo URL: $(tail -n 1 ../deploy-url.txt)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Demo URL: https://ankh-demo.vercel.app" >> "$GITHUB_STEP_SUMMARY"
       - name: Check the live site (page, health, one live mammogram)
         run: |
-          URL=$(tail -n 1 build/deploy-url.txt)
-          curl -fsS -o /dev/null -w "page %{http_code}\n" "$URL/"
+          # Per-deployment URLs are behind Vercel login; the production alias is public.
+          URL=https://ankh-demo.vercel.app
+          curl -fsS -o /dev/null --max-redirs 0 -w "page %{http_code}\n" "$URL/"
           curl -fsS "$URL/health"; echo
           curl -fsS -m 300 -w "\nlive analysis took %{time_total} s\n" \
             -F "mammogram=@docs/demo/malignant_calc.jpg;type=image/jpeg" "$URL/api/analyze" \
