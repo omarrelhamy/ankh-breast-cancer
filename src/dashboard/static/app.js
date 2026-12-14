@@ -610,7 +610,9 @@ async function analyze() {
   const name = imageChoice.startsWith("sample:") ? imageChoice.slice(7) : null;
   state.caseInfo = state.imaging && name ? state.saved[name]?.case || null : null;
   render();
-  selectTab(state.imaging || !state.genomic ? "mammogram" : "genetics");
+  // Keep the tab the user is on when it has a result; otherwise show the one that does.
+  const onGenetics = $("tab-genetics").getAttribute("aria-selected") === "true";
+  if (!(onGenetics && state.genomic)) selectTab(state.imaging || !state.genomic ? "mammogram" : "genetics");
   checkHealth();
   status(t("done"));
 }
