@@ -109,7 +109,13 @@ function progressStep(n) {
     $("ps-" + i).classList.toggle("on", i === n);
     $("ps-" + i).classList.toggle("done", i < n);
   }
+  coverScan($("progress"));
   $("image-stage").classList.toggle("scanning", n === 1 && !calm);
+}
+// Keep the scan line above whatever card sits at the bottom of the viewer.
+function coverScan(card) {
+  const h = card && !card.hidden ? card.offsetHeight + 24 : 0;
+  $("image-stage").style.setProperty("--cover-h", h + "px");
 }
 async function task(fn) {
   if (state.busy) return;
@@ -515,7 +521,7 @@ async function intro() {
   };
   box.hidden = false;
   const scenes = [
-    [1, () => $("image-stage").classList.toggle("scanning", !calm)],
+    [1, () => { coverScan(box); $("image-stage").classList.toggle("scanning", !calm); }],
     [2, () => { $("image-stage").classList.remove("scanning"); ghost(0.58, 0.4, 0.16); ghost(0.55, 0.66, 0.13); }],
     [3, () => ghosts[1]?.classList.add("flag")],
     [4, null],
@@ -685,7 +691,19 @@ async function startup() {
   }
 }
 // ---------- cases and files ----------
-const CASE_ORDER = ["malignant_mass.jpg", "malignant_calc.jpg", "benign_mass.jpg"];
+const CASE_ORDER = ["malignant_mass.jpg", "malignant_mass_2.jpg", "malignant_calc.jpg", "benign_mass.jpg"];
+// Sample pairing: a cancer case opens with a sample VCF that has a pathogenic change, the
+// benign case with a harmless one. The files still come from different people.
+function pairVcf(name) {
+  const cancer = state.saved[name]?.case?.pathology === "malignant";
+  const want = cancer ? "pathogenic" : "benign";
+  const file = Object.values(state.profiles).find((p) => p.group === want)?.file;
+  if (file && [...$("vcf-choice").options].some((o) => o.value === "sample:" + file)) {
+    $("vcf-choice").value = "sample:" + file;
+    $("vcf-upload").hidden = true;
+    fillVcfPeek();
+  }
+}
 function fillCases() {
   const list = $("case-list");
   list.replaceChildren();
@@ -770,6 +788,7 @@ function openCase(value) {
     const info = state.saved[name]?.case || null;
     $("viewer-title").textContent = info ? t("case_name", { id: info.patient }) : stem(name);
     showPreview("/api/samples/mammograms/" + encodeURIComponent(name));
+    pairVcf(name);
   } else {
     $("viewer-title").textContent = state.uploadName || t("upload_own");
     const f = $("image-upload").files[0];
@@ -988,7 +1007,7 @@ async function fillVcfPeek() {
     }
     peek.querySelector(".vcf-file").textContent = t(name ? "vcf_file_sample" : "vcf_file_example", { name: name || "example.vcf" });
     const link = peek.querySelector(".vcf-download");
-    link.href = url;
+    link.href = name ? url + "?download=1" : "/api/example-vcf";
     link.setAttribute("download", name || "example.vcf");
   }
 }

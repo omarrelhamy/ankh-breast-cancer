@@ -49,5 +49,5 @@ jobs:
           curl -fsS -o /dev/null --max-redirs 0 -w "page %{http_code}\n" "$URL/"
           curl -fsS "$URL/health"; echo
           curl -fsS -m 300 -w "\nlive analysis took %{time_total} s\n" \
-            -F "mammogram=@docs/demo/malignant_calc.jpg;type=image/jpeg" "$URL/api/analyze" \
+            -F "mammogram=@docs/demo/not-shown/malignant_calc_P_00127.jpg;type=image/jpeg" "$URL/api/analyze" \
             | python -c "import sys,json; t=sys.stdin.read(); d,_,rest=t.rpartition('}'); r=json.loads(d+'}'); l=r['request']['imaging']['lesions']; print('lesions',len(l),[x['malignancy_probability'] for x in l]); print(rest.strip())"
