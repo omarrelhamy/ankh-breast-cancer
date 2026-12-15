@@ -68,6 +68,7 @@
                 <svg class="icon chevron" aria-hidden="true"><use href="#i-upload" /></svg>
               </label>
             </div>
+            <p class="footnote" data-i18n="samples_note">Examples chosen to show how results look. See Performance for overall accuracy.</p>
             <input id="image-upload" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden />
 
             <h2 class="group-title" id="genetics-label"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><span data-i18n="genetics_title">Genetic File (VCF)</span></h2>
@@ -246,7 +247,7 @@
                 <div><dt>GT</dt><dd data-i18n="vcf_gt">0/1: one of the two copies changed. 1/1: both copies.</dd></div>
               </dl>
               <p class="footnote" data-i18n="vcf_gene">The gene name is not in the file. ANKH finds it by matching the position in ClinVar.</p>
-              <a class="bordered vcf-download" href="/static/example.vcf" download><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="vcf_download">Download This File</span></a>
+              <a class="bordered vcf-download" href="/api/example-vcf" download><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="vcf_download">Download This File</span></a>
             </div>
         </div>
         <div class="card states">
@@ -340,7 +341,7 @@
                 <div><dt>GT</dt><dd data-i18n="vcf_gt">0/1: one of the two copies changed. 1/1: both copies.</dd></div>
               </dl>
               <p class="footnote" data-i18n="vcf_gene">The gene name is not in the file. ANKH finds it by matching the position in ClinVar.</p>
-              <a class="bordered vcf-download" href="/static/example.vcf" download><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="vcf_download">Download This File</span></a>
+              <a class="bordered vcf-download" href="/api/example-vcf" download><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="vcf_download">Download This File</span></a>
             </div>
     </dialog>
 

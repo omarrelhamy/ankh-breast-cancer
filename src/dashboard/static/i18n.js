@@ -278,6 +278,7 @@ const I18N = {
     vcf_file_sample: "Sample file {name}: simulated from ClinVar, not a patient.",
     vcf_file_example: "Example layout ({name}), not a patient.",
     about_team4: "Teaching assistant: Yasmine Mohamed",
+    samples_note: "Examples chosen to show how results look. See Performance for overall accuracy.",
   },
   ar: {
     lang_button: "English",
@@ -551,6 +552,7 @@ const I18N = {
     vcf_file_sample: "ملف نموذجي {name}: مُحاكى من ClinVar، وليس لمريض.",
     vcf_file_example: "مثال على الشكل ({name})، وليس لمريض.",
     about_team4: "مساعد تدريس: ياسمين محمد",
+    samples_note: "أمثلة مختارة لتوضيح شكل النتائج. راجع صفحة الأداء لمعرفة الدقة الإجمالية.",
   },
 };
 let LANG = new URLSearchParams(location.search).get("lang") === "ar" ? "ar" : "en";

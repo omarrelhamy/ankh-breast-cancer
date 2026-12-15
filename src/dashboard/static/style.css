@@ -737,15 +737,19 @@ h3 {
   box-shadow: 0 0 18px 4px rgba(90, 215, 255, 0.4);
   animation: scan 1.2s ease-in-out infinite alternate;
   pointer-events: none;
+  z-index: 1;
 }
+/* The scan line sweeps the image only: it stops above the progress card (whose height
+   app.js writes to --cover-h) and is drawn beneath it. */
 @keyframes scan {
   to {
-    top: calc(100% - 19px);
+    top: calc(100% - 19px - var(--cover-h, 0px));
   }
 }
 
 /* progress over the viewer: determinate bar with named steps */
 .progress {
+  z-index: 2;
   position: absolute;
   inset-inline: var(--space-6);
   bottom: var(--space-6);
@@ -805,6 +809,7 @@ h3 {
   color: #aeaeb2;
 }
 .intro {
+  z-index: 2;
   position: absolute;
   left: 50%;
   bottom: var(--space-6);

@@ -428,11 +428,22 @@ def create_app(data_dir=None, *, imaging_runner=None):
         return {kind: sample_files(kind) for kind in sample_types}
 
     @app.get('/api/samples/{kind}/{name}')
-    def sample(kind: str, name: str):
+    def sample(kind: str, name: str, download: bool = False):
         # Only names that the listing returns are served: no path is built from user text.
         if kind not in sample_types or name not in sample_files(kind):
             raise HTTPException(404, 'Unknown sample')
+        if download:
+            # An attachment header makes every browser save the file (Safari ignores the
+            # link's download attribute for text it can show).
+            return FileResponse(samples_root / kind / name, filename=name, media_type='application/octet-stream')
         return FileResponse(samples_root / kind / name)
+
+    @app.get('/api/example-vcf')
+    def example_vcf():
+        """The one-line example layout shown in "What a VCF looks like", as a download."""
+        return FileResponse(
+            ROOT / 'dashboard/static/example.vcf', filename='example.vcf', media_type='application/octet-stream'
+        )
 
     @app.get("/")
     def index():
