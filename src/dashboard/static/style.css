@@ -1488,3 +1488,74 @@ td.num {
     transition: none !important;
   }
 }
+
+/* ---------- "What a VCF looks like" (sheet on Analyze, card on How to Use) ---------- */
+.vcf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin: var(--space-1) var(--space-1) 0;
+}
+.vcf-table {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--text-footnote);
+  direction: ltr;
+}
+.vcf-table th {
+  color: var(--accent-text);
+}
+.vcf-cols {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+.vcf-cols div {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+.vcf-cols dt {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  direction: ltr;
+}
+.vcf-cols dd {
+  margin: 0;
+  font-size: var(--text-subhead);
+}
+.vcf-download {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  text-decoration: none;
+}
+.sheet {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  border: 0;
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  background: var(--bg-cell);
+  color: var(--label);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+}
+.sheet::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+.sheet[open] {
+  animation: settle var(--dur-base) var(--ease-sheet) both;
+}
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+.sheet-head .text-button {
+  min-height: 44px;
+}

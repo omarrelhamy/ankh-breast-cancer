@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import shutil
+import re
 import socket
 import subprocess
 import sys
@@ -136,6 +137,11 @@ def run(url, data_dir, screenshots=None):
             expect(page.locator("#perf-chart text")).to_have_count(10)
             page.keyboard.press("Escape")
             expect(page.locator("#view-analyze")).to_be_visible()
+            page.locator("#open-vcf").click()
+            expect(page.locator("#vcf-sheet .vcf-table tbody tr").first).to_be_visible()
+            expect(page.locator("#vcf-sheet .vcf-download")).to_have_attribute("href", re.compile(r"/api/samples/vcf/.+\.vcf$"))
+            page.keyboard.press("Escape")
+            expect(page.locator("#vcf-sheet")).not_to_be_visible()
             page.locator("#lang").click()
             expect(page.locator("html")).to_have_attribute("dir", "rtl")
             page.locator("#lang").click()

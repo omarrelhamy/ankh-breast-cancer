@@ -1,0 +1,6 @@
+##fileformat=VCFv4.2
+##reference=GRCh38
+##ANKH_note=Example layout for the ANKH dashboard. Not a patient and not a real test result.
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	EXAMPLE
+chr17	43045712	.	T	C	50	PASS	.	GT	0/1
