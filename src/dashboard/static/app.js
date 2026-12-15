@@ -1025,14 +1025,15 @@ $("download-html").addEventListener("click", () =>
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body()),
     });
-    const url = URL.createObjectURL(await response.blob());
+    // Safari saves a blob only when it is not typed as a page it can show.
+    const url = URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: "application/octet-stream" }));
     const a = el("a");
     a.href = url;
     a.download = "ankh-report.html";
     document.body.append(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
     status(t("downloaded"));
   }),
 );
