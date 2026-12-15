@@ -79,6 +79,7 @@
               <input id="vcf-upload" type="file" accept=".vcf,.gz,.vcf.gz" hidden />
               <label class="row check"><input id="keep-unfiltered" type="checkbox" /><span data-i18n="opt_filter">Include records without a PASS filter</span></label>
             </div>
+            <button id="open-vcf" class="text-button vcf-link" type="button"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><span data-i18n="vcf_see">See What a VCF Looks Like</span></button>
             <p class="footnote" data-i18n="vcf_limit">The online demo uses sample genetic files: it accepts uploads up to about 4.4 MB. Full-size VCFs work when ANKH runs on your own computer.</p>
 
             <button id="analyze" class="prominent" type="button" data-i18n="analyze">Analyze Case</button>
@@ -230,6 +231,24 @@
             <p data-i18n="how3_p">Start with the verdict, then open Mammogram or Genetics for the reasons. A doctor makes the decision.</p>
           </li>
         </ol>
+        <div class="card">
+          <h2 class="title-2" data-i18n="vcf_title">What a VCF Looks Like</h2>
+          <p class="lede" data-i18n="vcf_lede">A VCF is a plain text file from a DNA test.</p>
+          <div class="vcf-peek" data-vcf-peek>
+              <div class="table-scroll"><table class="vcf-table"><thead><tr><th>CHROM</th><th>POS</th><th>ID</th><th>REF</th><th>ALT</th><th>FILTER</th><th>GT</th></tr></thead><tbody></tbody></table></div>
+              <p class="footnote vcf-file"></p>
+              <dl class="vcf-cols">
+                <div><dt>CHROM</dt><dd data-i18n="vcf_chrom">Which chromosome.</dd></div>
+                <div><dt>POS</dt><dd data-i18n="vcf_pos">The address of the letter on that chromosome.</dd></div>
+                <div><dt>ID</dt><dd data-i18n="vcf_id">ClinVar record number, if known.</dd></div>
+                <div><dt>REF / ALT</dt><dd data-i18n="vcf_refalt">The usual DNA letter, and the letter this person has.</dd></div>
+                <div><dt>FILTER</dt><dd data-i18n="vcf_filter">PASS means the lab trusts this reading.</dd></div>
+                <div><dt>GT</dt><dd data-i18n="vcf_gt">0/1: one of the two copies changed. 1/1: both copies.</dd></div>
+              </dl>
+              <p class="footnote" data-i18n="vcf_gene">The gene name is not in the file. ANKH finds it by matching the position in ClinVar.</p>
+              <a class="bordered vcf-download" href="/static/example.vcf" download><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="vcf_download">Download This File</span></a>
+            </div>
+        </div>
         <div class="card states">
           <h2 class="title-2" data-i18n="states_title">The three results</h2>
           <ul class="group">
@@ -261,6 +280,7 @@
           <ul class="group">
             <li class="row" data-i18n="about_team1">Omar Elhamy and Mohamed Rabie, UPEI Cairo</li>
             <li class="row" data-i18n="about_team2">Supervisor: Dr. Hisham Hussein</li>
+            <li class="row" data-i18n="about_team4">Teaching assistant: Yasmine Mohamed</li>
             <li class="row" data-i18n="about_team3">Client: Ankh Bio, represented by Eng. Paula Kamel</li>
           </ul>
         </div>
@@ -305,6 +325,25 @@
 
       <footer class="footer footnote" data-i18n="disclaimer">Research prototype from a UPEI Cairo graduation project with Ankh Bio. Not a medical device: a doctor must review every result.</footer>
     </main>
+    <dialog id="vcf-sheet" class="sheet" aria-labelledby="vcf-sheet-title">
+      <div class="sheet-head"><h2 id="vcf-sheet-title" class="title-2" data-i18n="vcf_title">What a VCF Looks Like</h2><button class="text-button" type="button" id="close-vcf" data-i18n="close">Close</button></div>
+      <p class="lede" data-i18n="vcf_lede">A VCF is a plain text file from a DNA test. Each line is one place where the person's DNA differs from the standard human reference.</p>
+      <div class="vcf-peek" data-vcf-peek>
+              <div class="table-scroll"><table class="vcf-table"><thead><tr><th>CHROM</th><th>POS</th><th>ID</th><th>REF</th><th>ALT</th><th>FILTER</th><th>GT</th></tr></thead><tbody></tbody></table></div>
+              <p class="footnote vcf-file"></p>
+              <dl class="vcf-cols">
+                <div><dt>CHROM</dt><dd data-i18n="vcf_chrom">Which chromosome.</dd></div>
+                <div><dt>POS</dt><dd data-i18n="vcf_pos">The address of the letter on that chromosome.</dd></div>
+                <div><dt>ID</dt><dd data-i18n="vcf_id">ClinVar record number, if known.</dd></div>
+                <div><dt>REF / ALT</dt><dd data-i18n="vcf_refalt">The usual DNA letter, and the letter this person has.</dd></div>
+                <div><dt>FILTER</dt><dd data-i18n="vcf_filter">PASS means the lab trusts this reading.</dd></div>
+                <div><dt>GT</dt><dd data-i18n="vcf_gt">0/1: one of the two copies changed. 1/1: both copies.</dd></div>
+              </dl>
+              <p class="footnote" data-i18n="vcf_gene">The gene name is not in the file. ANKH finds it by matching the position in ClinVar.</p>
+              <a class="bordered vcf-download" href="/static/example.vcf" download><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="vcf_download">Download This File</span></a>
+            </div>
+    </dialog>
+
 
     <nav class="tabbar" aria-label="Sections">
       <a class="tab-item" href="#analyze" data-view="analyze"><svg class="icon" aria-hidden="true"><use href="#i-scan" /></svg><span data-i18n="nav_analyze">Analyze</span></a>

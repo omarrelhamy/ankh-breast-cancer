@@ -940,6 +940,7 @@ $("lang").addEventListener("click", () => {
   }
   render();
   drawChart();
+  fillVcfPeek();
   if (state.health) {
     showHealth(state.health);
     if (!state.report) status(readyText(state.health));
@@ -950,7 +951,8 @@ applyLanguage();
 render();
 drawChart();
 showView(location.hash.slice(1));
-loadSamples().then(() => {
+const samplesReady = loadSamples();
+samplesReady.then(() => {
   const first = (state.samples.mammograms || []).includes("malignant_mass.jpg") ? "malignant_mass.jpg" : (state.samples.mammograms || [])[0];
   if (first) {
     openCase("sample:" + first);
@@ -958,3 +960,45 @@ loadSamples().then(() => {
   }
 });
 startup();
+// ---------- "What a VCF looks like": the chosen sample file (or a built-in example) as a table ----------
+async function fillVcfPeek() {
+  const choice = $("vcf-choice").value;
+  const samples = (state.samples.vcf || []).filter((n) => n.endsWith(".vcf"));
+  const name = choice.startsWith("sample:") ? choice.slice(7) : samples[0];
+  const url = name ? "/api/samples/vcf/" + encodeURIComponent(name) : "/static/example.vcf";
+  let text = "";
+  try {
+    text = await (await request(url)).text();
+  } catch {
+    return;
+  }
+  const rows = text
+    .split("\n")
+    .filter((line) => line && !line.startsWith("#"))
+    .slice(0, 5)
+    .map((line) => line.split("\t"));
+  for (const peek of document.querySelectorAll("[data-vcf-peek]")) {
+    const body = peek.querySelector("tbody");
+    body.replaceChildren();
+    for (const f of rows) {
+      const tr = el("tr");
+      // CHROM POS ID REF ALT FILTER, then the genotype from the first sample column.
+      for (const value of [f[0], f[1], f[2], f[3], f[4], f[6], (f[9] || "").split(":")[0]]) tr.append(el("td", value ?? ""));
+      body.append(tr);
+    }
+    peek.querySelector(".vcf-file").textContent = t(name ? "vcf_file_sample" : "vcf_file_example", { name: name || "example.vcf" });
+    const link = peek.querySelector(".vcf-download");
+    link.href = url;
+    link.setAttribute("download", name || "example.vcf");
+  }
+}
+$("open-vcf").addEventListener("click", () => {
+  fillVcfPeek();
+  $("vcf-sheet").showModal();
+});
+$("close-vcf").addEventListener("click", () => $("vcf-sheet").close());
+$("vcf-sheet").addEventListener("click", (e) => {
+  if (e.target === $("vcf-sheet")) $("vcf-sheet").close();
+});
+samplesReady.then(fillVcfPeek);
+$("vcf-choice").addEventListener("change", fillVcfPeek);
