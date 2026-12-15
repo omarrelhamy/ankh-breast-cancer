@@ -48,6 +48,18 @@ function status(text) {
 function error(text) {
   $("error").hidden = !text;
   $("error").textContent = text || "";
+  if (text) reveal($("error"), "center");
+}
+// Bring a node into view when part of it is off screen (phone layout stacks the scan
+// under the controls, so pressing Analyze would otherwise run out of sight).
+function reveal(node, block = "start") {
+  if (!node || node.closest("[hidden]")) return;
+  const r = node.getBoundingClientRect();
+  const bar = document.querySelector(".tabbar");
+  const bottom = innerHeight - (bar && getComputedStyle(bar).display !== "none" ? bar.offsetHeight : 0);
+  if (r.top >= 0 && r.bottom <= bottom) return;
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  node.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block });
 }
 async function request(url, options = {}) {
   let response;
@@ -102,8 +114,10 @@ function progress(title, detail, expected = 15) {
   };
   tick();
   progressTimer = setInterval(tick, 250);
+  const opening = box.hidden;
   box.hidden = false;
   drawHero();
+  if (opening) reveal($("image-stage"));
 }
 function progressStep(n) {
   for (let i = 1; i <= 3; i++) {

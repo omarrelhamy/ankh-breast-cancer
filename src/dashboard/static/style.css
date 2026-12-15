@@ -969,3 +969,7 @@ body.busy { cursor: progress; }
   .tile b { font-size: 52px; }
   .dxbar .btn { margin-inline-start: 0; width: 100%; }
 }
+
+/* Room above, and above the phone tab bar, when the page scrolls to the scan or an error. */
+#image-stage,
+#error { scroll-margin-block: 16px 96px; }
