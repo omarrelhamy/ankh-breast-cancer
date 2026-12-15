@@ -66,7 +66,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertFalse(r.json()["catalog_ready"])
         r = self.client.get("/")
-        self.assertIn("Breast screening research viewer", r.text)
+        self.assertIn("Not a diagnosis", r.text)
         self.assertEqual(r.headers["cache-control"], "no-store")
         self.assertIn("script-src 'self'", r.headers["content-security-policy"])
         self.assertEqual(self.client.get("/api/demo").status_code, 503)

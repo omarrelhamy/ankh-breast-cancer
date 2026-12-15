@@ -262,7 +262,7 @@ function drawHero() {
   const size = state.previewSize;
   const href = state.preview;
   svg.replaceChildren();
-  stage.querySelectorAll(".fl").forEach((n) => n.remove());
+  stage.querySelectorAll(".fl, svg.leaders").forEach((n) => n.remove());
   const show = Boolean(size && href);
   svg.toggleAttribute("hidden", !show);
   $("image-empty").hidden = show;
@@ -300,6 +300,7 @@ function drawHero() {
       lead.append(svgNode("path", { d: `M${px} ${py} L${(px + lx) / 2} ${ly} H${lx}`, class: "leader" }));
       lead.append(svgNode("circle", { cx: px, cy: py, r: 3, class: "leader-dot" }));
       const tag = el("span", undefined, "fl " + st);
+      tag.dir = document.documentElement.dir;
       if (right) tag.style.left = lx + "px";
       else tag.style.right = cw - lx + "px";
       tag.style.top = ly - 14 + "px";
@@ -307,8 +308,6 @@ function drawHero() {
       tag.append(t("area", { n: i + 1, score: whole(l.malignancy_probability) }));
       stage.append(tag);
     });
-  const old = stage.querySelector("svg.leaders");
-  if (old) old.remove();
   stage.append(lead);
 }
 const SHAPE = { likely: "#i-tri", flagged: "#i-tri", unsure: "#i-dia", clear: "#i-ring" };
@@ -636,6 +635,14 @@ function stopIntro() {
 }
 $("replay").addEventListener("click", () => {
   showView("analyze", true);
+  // The walk-through needs a picture: fall back to the first sample case.
+  if (!state.previewSize) {
+    const first = document.querySelector(".case-item input");
+    if (first) {
+      openCase(first.value);
+      fillCases();
+    }
+  }
   intro();
 });
 
