@@ -1,3 +1,11 @@
+Fonts bundled in this folder, all under the SIL Open Font License 1.1 (text below):
+- IBM Plex Sans Arabic (plex-sans-arabic-*.woff2): Copyright 2019 IBM Corp.
+- Instrument Serif (instrument-serif*.woff2): Copyright 2022 The Instrument Serif Project Authors.
+- Hanken Grotesk (hanken-grotesk.woff2): Copyright 2021 The Hanken Grotesk Project Authors.
+- Geist Mono (geist-mono.woff2): Copyright 2024 The Geist Project Authors.
+- Noto Naskh Arabic (noto-naskh-arabic.woff2): Copyright 2022 The Noto Project Authors.
+Latin and Arabic subsets as served by Google Fonts.
+
 Copyright 2019 IBM Corp. All rights reserved. IBMPlexSans-Italic[wdth,wght].ttf: Copyright 2019 IBM Corp. All rights reserved.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
