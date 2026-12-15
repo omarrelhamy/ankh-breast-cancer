@@ -427,6 +427,9 @@ button, select, input { font: inherit; color: inherit; }
   text-overflow: ellipsis;
 }
 .mt.start { left: 20px; }
+.mt { unicode-bidi: plaintext; }
+:lang(ar) .mt,
+:lang(ar) .fl { font-family: var(--font-body); letter-spacing: 0; text-transform: none; font-size: 12.5px; }
 .mt.end { right: 20px; }
 .empty {
   position: absolute;
