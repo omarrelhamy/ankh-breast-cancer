@@ -78,8 +78,11 @@ function body() {
 }
 
 // ---------- progress (shown over the viewer) ----------
+// One request does all the work, so the bar follows the expected wait (measured on the
+// demo machine) and the named step follows the bar. It never reaches 100% until the
+// answer is back.
 let progressTimer = null;
-function progress(title, detail) {
+function progress(title, detail, expected = 15) {
   const box = $("progress");
   clearInterval(progressTimer);
   progressTimer = null;
@@ -90,16 +93,30 @@ function progress(title, detail) {
   $("progress-title").textContent = title;
   $("progress-detail").textContent = detail || "";
   const start = Date.now();
-  $("progress-time").textContent = "0 s";
-  progressTimer = setInterval(() => ($("progress-time").textContent = Math.round((Date.now() - start) / 1000) + " s"), 500);
+  const tick = () => {
+    const s = (Date.now() - start) / 1000;
+    const share = Math.min(0.95, s / expected);
+    $("progress-fill").style.width = (share * 100).toFixed(1) + "%";
+    $("progress-time").textContent = Math.round(s) + " s";
+    progressStep(share < 0.5 ? 1 : share < 0.85 ? 2 : 3);
+  };
+  tick();
+  progressTimer = setInterval(tick, 250);
   box.hidden = false;
+}
+function progressStep(n) {
+  for (let i = 1; i <= 3; i++) {
+    $("ps-" + i).classList.toggle("on", i === n);
+    $("ps-" + i).classList.toggle("done", i < n);
+  }
+  $("image-stage").classList.toggle("scanning", n === 1 && !calm);
 }
 async function task(fn) {
   if (state.busy) return;
   state.busy = true;
   error(null);
   document.body.classList.add("busy");
-  const controls = document.querySelectorAll(".cases button, .cases input, .cases select, #download-html");
+  const controls = document.querySelectorAll(".form-pane button, .form-pane input, .form-pane select, #download-html");
   controls.forEach((e) => (e.disabled = true));
   try {
     await fn();
@@ -146,6 +163,9 @@ function drawViewer() {
   $("image-empty").hidden = show;
   $("layers").hidden = !image;
   $("truth-layer").hidden = !(image && state.caseInfo);
+  // Outline layer: ready for segmentation masks. Shown only when a finding carries one.
+  const outlines = (state.explain || []).some((x) => Array.isArray(x?.outline) && x.outline.length > 2);
+  $("outline-layer").hidden = !(image && outlines);
   if (!show) return;
   svg.setAttribute("viewBox", `0 0 ${size.width} ${size.height}`);
   if (href) svg.append(svgNode("image", { href, width: size.width, height: size.height, preserveAspectRatio: "none" }));
@@ -154,11 +174,19 @@ function drawViewer() {
   const stroke = Math.max(3, scale / 220);
   const lesions = lesionList(image);
   image.boxes.forEach((b, i) => {
-    const lesion = lesions[i];
-    const label = spotState(lesion, state.explain?.[i]);
+    const x = state.explain?.[i];
+    const label = spotState(lesions[i], x);
     const g = svgNode("g", { class: "finding " + label, "data-i": i });
     g.style.animationDelay = 120 + i * 90 + "ms";
-    g.append(svgNode("rect", { x: b.x1, y: b.y1, width: b.x2 - b.x1, height: b.y2 - b.y1, "stroke-width": stroke }));
+    const boxLayer = svgNode("g", { class: "layer-box" });
+    boxLayer.append(svgNode("rect", { x: b.x1, y: b.y1, width: b.x2 - b.x1, height: b.y2 - b.y1, "stroke-width": stroke, class: "box" }));
+    g.append(boxLayer);
+    if (Array.isArray(x?.outline) && x.outline.length > 2) {
+      const d = x.outline.map(([px, py], k) => (k ? "L" : "M") + px + " " + py).join(" ") + " Z";
+      const outlineLayer = svgNode("g", { class: "layer-outline" });
+      outlineLayer.append(svgNode("path", { d, "stroke-width": stroke, class: "outline" }));
+      g.append(outlineLayer);
+    }
     const tag = scale * 0.045;
     const tx = Math.max(0, b.x1 - tag * 1.1);
     const ty = Math.max(0, b.y1 - tag * 0.1);
@@ -193,6 +221,7 @@ function drawViewer() {
       "font-size": scale * 0.035,
       "text-anchor": "middle",
       class: "truth-tag",
+      "stroke-width": scale * 0.006,
     });
     label.textContent = t("layer_truth");
     g.append(ring, label);
@@ -200,6 +229,7 @@ function drawViewer() {
   }
   svg.classList.toggle("hide-ai", !$("show-ai").checked);
   svg.classList.toggle("hide-truth", !$("show-truth").checked);
+  svg.classList.toggle("show-outline", outlines && $("show-outline").checked);
 }
 function highlight(i, on) {
   for (const node of document.querySelectorAll(`#image-view .finding[data-i="${i}"], #finding-list li[data-i="${i}"]`))
@@ -254,7 +284,6 @@ function splitBar(x, lesion, line) {
 function renderImaging() {
   const image = state.report?.imaging || null;
   $("image-placeholder").hidden = !!image;
-  $("how").classList.toggle("compact", !!image);
   $("image-result").hidden = !image;
   if (!image) return;
   const synthetic = image.data_kind === "synthetic_fixture";
@@ -273,16 +302,10 @@ function renderImaging() {
         : states.includes("unsure")
           ? "unsure"
           : "clear";
-  const tone = { likely: "bad", flagged: "bad", unsure: "warn", clear: "good", none: "good" }[verdict];
-  $("image-verdict").className = "assessment " + tone;
-  $("verdict-path").setAttribute("d", {
-    bad: "M12 4l9 16H3zM12 10v4M12 17v.5",
-    warn: "M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5",
-    good: "M5 12.5l4.5 4.5L19 7.5",
-  }[tone]);
-  $("tile-checked").textContent = lesions.length;
-  $("tile-flagged").textContent = flagged;
-  $("tile-flagged").parentElement.classList.toggle("zero", !flagged);
+  const tone = { likely: "bad", flagged: "bad", unsure: "warn", clear: "clear", none: "clear" }[verdict];
+  state.imageTone = tone;
+  $("image-verdict").className = "verdict " + tone;
+  $("verdict-use").setAttribute("href", { bad: "#i-alert", warn: "#i-question", clear: "#i-minus" }[tone]);
   $("assessment-word").textContent = t("w_" + verdict);
   $("assessment-text").textContent = t("v_" + verdict, { n: flagged, total: lesions.length });
 
@@ -364,12 +387,13 @@ function renderGenomics() {
     text;
   if (!variants.length) text = g.counts.input > 0 ? t("g_v_none_kept", { n: g.counts.input }) : t("g_v_empty");
   else if (pathogenic) [tone, word, text] = ["bad", t("g_w_risk"), t("g_v_bad", { n: pathogenic, genes: genes.join(", ") })];
-  else if (benign && !other) [tone, word, text] = ["good", t("g_w_ok"), t("g_v_ok", { n: benign })];
+  else if (benign && !other) [tone, word, text] = ["clear", t("g_w_ok"), t("g_v_ok", { n: benign })];
   else [word, text] = [t(benign ? "g_w_ok" : "g_w_unknown"), t("g_v_unknown", { n: other })];
-  $("genome-verdict").className = "assessment " + tone;
+  $("genome-verdict").className = "verdict " + tone;
   $("genome-word").textContent = word;
   $("genome-text").textContent = text;
   $("genetics-dot").className = "tab-dot " + tone;
+  state.genomeTone = tone;
 
   const rows = $("variant-rows");
   rows.replaceChildren();
@@ -421,15 +445,14 @@ function renderSummary() {
   $("report-empty").hidden = both;
   $("report-result").hidden = !both;
   if (!both) return;
-  const tile = (id, verdict, word, has) => {
-    const tone = has ? ["bad", "warn", "good"].find((c) => $(verdict).classList.contains(c)) || "" : "empty";
-    $(id).className = "sum-tile " + tone;
-    $(id + "-word").textContent = has ? $(word).textContent : t("sum_none");
+  const tile = (id, tone, word) => {
+    $(id).className = "row sum-tile " + (word ? tone : "empty");
+    $(id + "-word").textContent = word || t("sum_none");
   };
-  tile("sum-image", "image-verdict", "assessment-word", Boolean(image));
-  tile("sum-gen", "genome-verdict", "genome-word", Boolean(g));
+  const imageTone = image ? state.imageTone : null;
+  tile("sum-image", imageTone, image ? $("assessment-word").textContent : "");
+  tile("sum-gen", state.genomeTone, g ? $("genome-word").textContent : "");
   // Rule-based reading of both results together. It never merges them into one score.
-  const imageTone = image ? ["bad", "warn", "good"].find((c) => $("image-verdict").classList.contains(c)) : null;
   const variants = g?.variants || [];
   const risky = variants.filter((v) => RISKY.includes(v.clinical_significance));
   const genes = [...new Set(risky.map(geneName))].join(", ");
@@ -437,65 +460,91 @@ function renderSummary() {
   let key;
   if (!imageTone) key = "c_no_image";
   else if (!g) key = "c_no_vcf";
-  else key = { bad: "c_flag", warn: "c_unsure", good: "c_clear" }[imageTone] + (risky.length ? "_risk" : "_norisk");
+  else key = { bad: "c_flag", warn: "c_unsure", clear: "c_clear" }[imageTone] + (risky.length ? "_risk" : "_norisk");
   $("conclusion-text").textContent = t(key, { genes });
   const flags = $("flag-list");
   flags.replaceChildren();
   const spots = image ? lesionList(image).filter((l) => l.label === "malignant").length : 0;
-  if (image) flags.append(el("li", t("f_spots", { n: spots }), spots ? "bad" : "good"));
-  for (const v of risky) flags.append(el("li", geneName(v) + " · " + t("mean_" + v.clinical_significance), "bad"));
-  if (g && !risky.length) flags.append(el("li", t("f_no_gene"), "good"));
+  if (image) flags.append(el("li", t("f_spots", { n: spots }), "row " + (spots ? "bad" : "clear")));
+  for (const v of risky) flags.append(el("li", geneName(v) + " · " + t("mean_" + v.clinical_significance), "row bad"));
+  if (g && !risky.length) flags.append(el("li", t("f_no_gene"), "row clear"));
   $("conclusion-extra").textContent = [unclear > 0 ? t("c_unclear", { n: unclear }) : "", risky.length ? t("c_subtype") : ""].filter(Boolean).join(" ");
 }
 $("sum-image").addEventListener("click", () => selectTab("mammogram"));
 $("sum-gen").addEventListener("click", () => selectTab("genetics"));
-
-// ---------- "how the AI works" steps, played as a short motion on each analysis ----------
+// ---------- motion ----------
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
-function step(n) {
-  document.querySelectorAll("#how li").forEach((li, i) => {
-    li.classList.toggle("on", i + 1 === n);
-    li.classList.toggle("done", n > 0 && i + 1 < n);
-  });
-  $("image-stage").classList.toggle("scanning", n === 1 && !calm);
-}
 
-// Intro: a short guided demo over the open mammogram, on first load and on "How it works".
+// Guided demo: a short walk-through over the open mammogram. It runs only when the
+// user presses "Watch a Guided Demo", never on its own.
 let introRun = 0;
+function introBox() {
+  let box = $("intro");
+  if (box) return box;
+  box = el("div", undefined, "intro");
+  box.id = "intro";
+  box.hidden = true;
+  box.setAttribute("role", "status");
+  box.setAttribute("aria-live", "polite");
+  const n = el("span", "", "intro-n");
+  n.id = "intro-n";
+  const words = el("span");
+  const title = el("strong");
+  title.id = "intro-title";
+  const text = el("span");
+  text.id = "intro-text";
+  words.append(title, text);
+  box.append(n, words);
+  $("image-stage").append(box);
+  return box;
+}
 async function intro() {
   const run = ++introRun;
+  const box = introBox();
   const svg = $("image-view");
-  const size = state.previewSize;
   const live = () => run === introRun && !state.busy && !state.report;
   const ghosts = [];
-  const ghost = (fx, fy, f, cls) => {
+  const ghost = (fx, fy, f) => {
+    const size = state.previewSize;
     if (!size || svg.hidden) return;
     const w = Math.min(size.width, size.height) * f;
-    const g = svgNode("rect", { x: size.width * fx, y: size.height * fy, width: w, height: w, rx: w * 0.1, class: "ghost " + cls, "stroke-width": Math.max(4, size.width / 260) });
+    const g = svgNode("rect", { x: size.width * fx, y: size.height * fy, width: w, height: w, rx: w * 0.1, class: "ghost", "stroke-width": Math.max(4, size.width / 260) });
     svg.append(g);
     ghosts.push(g);
   };
-  $("intro").hidden = false;
-  for (const [n, action] of [[1, null], [2, () => { ghost(0.58, 0.4, 0.16, ""); ghost(0.55, 0.66, 0.13, ""); }], [3, () => { ghosts[1]?.classList.add("flag"); }], [4, null]]) {
+  box.hidden = false;
+  const scenes = [
+    [1, () => $("image-stage").classList.toggle("scanning", !calm)],
+    [2, () => { $("image-stage").classList.remove("scanning"); ghost(0.58, 0.4, 0.16); ghost(0.55, 0.66, 0.13); }],
+    [3, () => ghosts[1]?.classList.add("flag")],
+    [4, null],
+  ];
+  for (const [n, action] of scenes) {
     if (!live()) break;
-    step(n === 4 ? 0 : n);
     action?.();
     $("intro-n").textContent = n === 4 ? "✓" : n;
     $("intro-title").textContent = t("i" + n);
     $("intro-text").textContent = " " + t("i" + n + "_p");
-    $("intro").style.animation = "none";
-    void $("intro").offsetWidth;
-    $("intro").style.animation = "";
-    await new Promise((r) => setTimeout(r, n === 4 ? 2600 : calm ? 1800 : 2200));
+    box.style.animation = "none";
+    void box.offsetWidth;
+    box.style.animation = "";
+    await new Promise((r) => setTimeout(r, n === 4 ? 2600 : 2200));
   }
   ghosts.forEach((g) => g.remove());
   if (run === introRun) {
-    $("intro").hidden = true;
-    if (!state.busy) step(0);
+    box.hidden = true;
+    if (!state.busy) $("image-stage").classList.remove("scanning");
   }
 }
+function stopIntro() {
+  introRun++;
+  if ($("intro")) $("intro").hidden = true;
+  document.querySelectorAll("#image-view .ghost").forEach((g) => g.remove());
+}
 $("replay").addEventListener("click", () => {
+  showView("analyze");
+  selectTab("report");
   if (state.report) {
     clearResult();
     render();
@@ -511,6 +560,67 @@ function render() {
   $("download-html").disabled = !state.report;
 }
 
+// ---------- sections: Analyze, How to Use, About, Model Performance ----------
+const VIEWS = ["analyze", "how", "about", "performance"];
+function showView(name, focus) {
+  if (!VIEWS.includes(name)) name = "analyze";
+  for (const v of VIEWS) $("view-" + v).hidden = v !== name;
+  for (const link of document.querySelectorAll(".nav-item, .tab-item")) {
+    if (link.dataset.view === name) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  const hash = name === "analyze" ? location.pathname + location.search : "#" + name;
+  if ((location.hash || "#analyze") !== "#" + name) history.replaceState(null, "", hash);
+  if (focus) $("view-" + name).querySelector("h1")?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+for (const link of document.querySelectorAll(".nav-item, .tab-item, .brand")) {
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    showView(link.dataset.view || "analyze", true);
+  });
+}
+addEventListener("hashchange", () => showView(location.hash.slice(1)));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("view-performance").hidden) showView("analyze", true);
+});
+
+// Model performance chart: real Phase 5 test numbers (676 mammograms), drawn as bars.
+function drawChart() {
+  const svg = $("perf-chart");
+  const desc = $("perf-chart-desc");
+  svg.replaceChildren(desc);
+  const rows = [
+    { key: "ch_recall", value: 0.734, text: "207 / 282" },
+    { key: "ch_false", value: 1 - 0.571, text: "≈ 4 / 10", bad: true },
+    { key: "ch_f1", value: 0.629, ci: [0.585, 0.669] },
+    { key: "ch_auc", value: 0.73, ci: [0.69, 0.769] },
+  ];
+  const W = 640, left = 170, right = 130, rowH = 44, barH = 14;
+  const track = W - left - right;
+  svg.setAttribute("viewBox", `0 0 ${W} ${rows.length * rowH + 8}`);
+  svg.setAttribute("direction", "ltr");
+  rows.forEach((r, i) => {
+    const y = i * rowH + 14;
+    const label = svgNode("text", { x: 0, y: y + barH - 2 });
+    label.textContent = t(r.key);
+    svg.append(label);
+    svg.append(svgNode("rect", { x: left, y, width: track, height: barH, rx: barH / 2, class: "track" }));
+    svg.append(svgNode("rect", { x: left, y, width: track * r.value, height: barH, rx: barH / 2, class: r.bad ? "bar-bad" : "bar-good" }));
+    if (r.ci) {
+      const [a, b] = r.ci.map((v) => left + track * v);
+      svg.append(svgNode("path", { d: `M${a} ${y - 4}V${y + barH + 4}M${a} ${y + barH / 2}H${b}M${b} ${y - 4}V${y + barH + 4}`, class: "ci" }));
+    }
+    const value = svgNode("text", { x: left + track + 12, y: y + barH - 2, class: "value" });
+    value.textContent = r.ci ? r.value.toFixed(3) : Math.round(r.value * 100) + "%";
+    svg.append(value);
+    if (r.text) {
+      const sub = svgNode("text", { x: left + track + 56, y: y + barH - 2, class: "muted" });
+      sub.textContent = r.text;
+      svg.append(sub);
+    }
+  });
+}
 // ---------- tabs ----------
 function selectTab(name) {
   for (const tab of TABS) {
@@ -522,7 +632,7 @@ function selectTab(name) {
 }
 const TABS = ["report", "mammogram", "genetics"];
 for (const tab of TABS) $("tab-" + tab).addEventListener("click", () => selectTab(tab));
-document.querySelector(".tabs").addEventListener("keydown", (e) => {
+document.querySelector(".segmented").addEventListener("keydown", (e) => {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   const now = TABS.findIndex((tab) => $("tab-" + tab).getAttribute("aria-selected") === "true");
   const rtl = document.documentElement.dir === "rtl";
@@ -574,7 +684,6 @@ async function startup() {
     }, 3000);
   }
 }
-
 // ---------- cases and files ----------
 const CASE_ORDER = ["malignant_mass.jpg", "malignant_calc.jpg", "benign_mass.jpg"];
 function fillCases() {
@@ -583,16 +692,17 @@ function fillCases() {
   const names = [...(state.samples.mammograms || [])].sort((a, b) => (CASE_ORDER.indexOf(a) + 99) % 99 - (CASE_ORDER.indexOf(b) + 99) % 99);
   for (const name of names) {
     const info = state.saved[name]?.case;
-    const label = el("label", undefined, "case-item");
+    const label = el("label", undefined, "row case-item");
     const input = el("input");
     input.type = "radio";
     input.name = "case";
     input.value = "sample:" + name;
-    label.append(
-      input,
+    const main = el("span", undefined, "row-main");
+    main.append(
       el("span", info ? t("case_name", { id: info.patient }) : stem(name).replaceAll("_", " "), "case-name"),
       el("span", info ? t("case_meta_" + info.abnormality) : "", "case-meta"),
     );
+    label.append(input, main);
     list.append(label);
   }
   for (const r of document.querySelectorAll('input[name="case"]')) r.checked = r.value === state.selected;
@@ -690,7 +800,7 @@ $("vcf-choice").addEventListener("change", () => {
   $("vcf-upload").hidden = !upload;
   if (upload) $("vcf-upload").click();
 });
-for (const id of ["show-ai", "show-truth"]) $(id).addEventListener("change", drawViewer);
+for (const id of ["show-ai", "show-truth", "show-outline"]) $(id).addEventListener("change", drawViewer);
 
 async function sampleFile(kind, name) {
   const blob = await (await request("/api/samples/" + kind + "/" + encodeURIComponent(name))).blob();
@@ -735,10 +845,7 @@ async function analyze() {
   const keepPreview = state.preview;
   clearResult();
   render();
-  introRun++;
-  $("intro").hidden = true;
-  document.querySelectorAll("#image-view .ghost").forEach((g) => g.remove());
-  if (image || saved) step(1);
+  stopIntro();
   const started = Date.now();
   let value = null;
   if (image || genomic) {
@@ -755,12 +862,12 @@ async function analyze() {
     }
     const h = image ? await checkHealth() : null;
     const firstLoad = h && h.imaging_state !== "ready";
-    if (image) progress(t(firstLoad ? "p_loading" : "p_running"), t(firstLoad ? "p_loading_d" : "p_running_d"));
-    else progress(t("p_vcf"), t("p_vcf_d"));
+    if (image) progress(t(firstLoad ? "p_loading" : "p_running"), t(firstLoad ? "p_loading_d" : "p_running_d"), firstLoad ? 45 : 15);
+    else progress(t("p_saved"), t("p_saved_d"), 2);
     value = await (await request("/api/analyze", { method: "POST", body: form })).json();
   }
   if (saved) {
-    await wait(1400 - (Date.now() - started));
+    await wait(1600 - (Date.now() - started));
     state.imaging = saved.imaging;
     state.provenance = saved.imaging_provenance;
     state.genomic = value?.request?.genomics || null;
@@ -780,21 +887,15 @@ async function analyze() {
   }
   const name = imageChoice.startsWith("sample:") ? imageChoice.slice(7) : null;
   state.caseInfo = state.imaging && name ? state.saved[name]?.case || null : null;
+  // Finish the bar, then let the result settle in (one motion moment).
+  if (!$("progress").hidden) {
+    clearInterval(progressTimer);
+    progressStep(4);
+    $("progress-fill").style.width = "100%";
+    await wait(350);
+  }
   progress(null);
-  if (state.imaging) {
-    step(2);
-    $("image-result").classList.remove("reveal");
-    $("image-verdict").style.visibility = "hidden";
-  }
   render();
-  if (state.imaging) {
-    await wait(300 + lesionList(state.report?.imaging).length * 90);
-    step(3);
-    $("image-verdict").style.visibility = "";
-    $("image-result").classList.add("reveal");
-    await wait(900);
-    step(4);
-  }
   // Keep the tab the user is on when it has a result; otherwise open the combined report.
   const onTab = TABS.find((tab) => $("tab-" + tab).getAttribute("aria-selected") === "true");
   const hasResult = { report: true, mammogram: Boolean(state.imaging), genetics: Boolean(state.genomic) };
@@ -823,10 +924,6 @@ $("download-html").addEventListener("click", () =>
   }),
 );
 
-$("open-performance").addEventListener("click", () => $("performance").showModal());
-$("performance").addEventListener("click", (e) => {
-  if (e.target === $("performance")) $("performance").close();
-});
 $("lang").addEventListener("click", () => {
   LANG = LANG === "ar" ? "en" : "ar";
   const url = new URL(location.href);
@@ -842,6 +939,7 @@ $("lang").addEventListener("click", () => {
     if (info) $("viewer-title").textContent = t("case_name", { id: info.patient });
   }
   render();
+  drawChart();
   if (state.health) {
     showHealth(state.health);
     if (!state.report) status(readyText(state.health));
@@ -850,12 +948,13 @@ $("lang").addEventListener("click", () => {
 
 applyLanguage();
 render();
+drawChart();
+showView(location.hash.slice(1));
 loadSamples().then(() => {
   const first = (state.samples.mammograms || []).includes("malignant_mass.jpg") ? "malignant_mass.jpg" : (state.samples.mammograms || [])[0];
   if (first) {
     openCase("sample:" + first);
     fillCases();
-    setTimeout(intro, 600);
   }
 });
 startup();

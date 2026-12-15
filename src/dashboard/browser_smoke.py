@@ -125,10 +125,17 @@ def run(url, data_dir, screenshots=None):
             analyze(page)
             expect(page.locator("#error")).to_be_visible()
 
-            # 7. Model performance dialog, Arabic switch, phone width.
+            # 7. Sections (How to Use, About, Model Performance), Arabic switch, phone width.
+            page.locator('.nav-item[data-view="how"]').click()
+            expect(page.locator("#view-how")).to_contain_text("Watch a Guided Demo")
+            page.locator('.nav-item[data-view="about"]').click()
+            expect(page.locator("#view-about")).to_contain_text("4.4 MB")
             page.locator("#open-performance").click()
+            expect(page.locator("#performance")).to_be_visible()
             expect(page.locator("#performance")).to_contain_text("0.629")
+            expect(page.locator("#perf-chart text")).to_have_count(10)
             page.keyboard.press("Escape")
+            expect(page.locator("#view-analyze")).to_be_visible()
             page.locator("#lang").click()
             expect(page.locator("html")).to_have_attribute("dir", "rtl")
             page.locator("#lang").click()
