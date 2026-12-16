@@ -18,3 +18,35 @@ def test_merge_split_empty():
     empty = (np.zeros((0, 4)), np.zeros(0), np.zeros(0, int))
     xyxy, conf, cls = merge_split(empty, empty)
     assert len(conf) == 0 and xyxy.shape == (0, 4)
+
+
+def test_outline_added_to_details_without_touching_the_result(tmp_path):
+    import cv2
+    import torch
+    from vision.system import FROZEN, MergedSystem
+
+    path = tmp_path / "scan.png"
+    cv2.imwrite(str(path), np.full((300, 200), 90, np.uint8))
+    boxes = (np.array([[10, 20, 60, 80]], float), np.array([0.5]), np.array([0]))
+
+    class Outliner:
+        def outline(self, enh, box):
+            assert enh.shape == (300, 200)
+            return [[10.0, 20.0], [60.0, 20.0], [35.0, 80.0]]
+
+    def build(segmenter):
+        s = object.__new__(MergedSystem)
+        s.settings, s.device, s.outputs, s.threshold = dict(FROZEN), torch.device("cpu"), 3, 0.1976
+        s.mass = s.calc = None
+        s._detect = lambda model, image, imgsz: boxes
+        s.classifier = lambda x: torch.tensor([[0.0, 1.0, 0.0]])
+        s.tf = lambda crop: torch.zeros(3, 8, 8)
+        s.segmenter = segmenter
+        return s
+
+    plain, with_outline = [], []
+    r0, _ = build(None).predict(path, plain)
+    r1, _ = build(Outliner()).predict(path, with_outline)
+    assert r0 == r1  # boxes, probabilities and decision unchanged
+    assert "outline" not in plain[0]
+    assert with_outline[0]["outline"][2] == [35.0, 80.0]

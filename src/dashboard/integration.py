@@ -458,12 +458,20 @@ def html_report(report, view=None):
     else:
         parts.append("<p>No genomic evidence supplied.</p>")
     parts += [
-        "<h2>Research synthesis</h2><p>" + e(report.get("narrative", {}).get("text", "")) + "</p><h2>Segmentation</h2><pre>" + e(json.dumps(report.get("integration", {}).get("segmentation"))) + "</pre><h2>Conclusion</h2><p>"
+        "<h2>Research synthesis</h2><p>" + e(report.get("narrative", {}).get("text", "")) + "</p><h2>Segmentation</h2><p>" + e(segmentation_text(report.get("integration", {}).get("segmentation"))) + "</p><h2>Conclusion</h2><p>"
         + e(report["conclusion"]["disclaimer"])
         + '</p><small class="schema">Schema: ankh.research.v0.1 · linkage_status: unpaired_demo</small></section></body></html>'
     ]
     return "".join(parts)
 
+
+
+def segmentation_text(value):
+    """One line for the HTML report instead of the raw polygon list."""
+    if not value or value.get('status') != 'available':
+        return 'No lesion outlines (segmentation model not run).'
+    n = len(value['polygons'])
+    return f"{n} lesion outline{'s' if n != 1 else ''} drawn inside the detector boxes by {value['model_version']} (research output, not a measurement)."
 
 
 def validate_segmentation(value, imaging):
