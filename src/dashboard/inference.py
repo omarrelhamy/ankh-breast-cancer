@@ -41,6 +41,12 @@ def _merged_config(config, path):
         raise ValueError('Expected a bounded lesion count')
     for name in MERGED_CHECKPOINTS:
         _checked_path(config[name], path)
+    if 'segmenter' in config:
+        # Optional outline model: hash-checked like the others; never changes boxes or scores.
+        seg = config['segmenter']
+        if not isinstance(seg, dict) or not isinstance(seg.get('model_version'), str) or not 1 <= len(seg['model_version']) <= 200:
+            raise ValueError('Segmenter needs path, sha256 and model_version')
+        _checked_path(seg, path)
     config['pipeline'] = settings
     return config
 
@@ -133,7 +139,9 @@ class LocalInference:
                 from vision.system import MergedSystem
                 self.pipe = MergedSystem(config['mass_detector']['path'], config['calc_detector']['path'],
                     config['classifier']['path'], settings['classifier_threshold'],
-                    device=config.get('device', 'cpu'), conf=settings['conf'], max_lesions=settings['max_lesions'])
+                    device=config.get('device', 'cpu'), conf=settings['conf'], max_lesions=settings['max_lesions'],
+                    segmenter=config['segmenter']['path'] if 'segmenter' in config else None)
+                self.segmenter_version = config['segmenter']['model_version'] if 'segmenter' in config else None
                 model, detector = 'YOLOv8s 1536 + YOLOv8s tiles + EfficientNet-B4 (3-class)', 'mass_detector'
                 # The frozen system already keeps only boxes >= conf; nothing more to drop.
                 settings = dict(settings, retained_confidence=settings['conf'])
@@ -171,4 +179,10 @@ class LocalInference:
         if details is not None:
             # Popped by the API before validation; sent beside the report, not inside it.
             source['explain'] = [details[i] for i in keep]
+            if getattr(self, 'segmenter_version', None):
+                # Popped by the API too: becomes the report's versioned segmentation block.
+                polygons = [x['outline'] for x in source['explain'] if x.get('outline')]
+                source['segmentation'] = ({'status': 'available', 'polygons': polygons,
+                                           'model_version': self.segmenter_version} if polygons else
+                                          {'status': 'unavailable', 'polygons': [], 'model_version': None})
         return result, source

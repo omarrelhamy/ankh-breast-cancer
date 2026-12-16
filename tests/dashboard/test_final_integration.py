@@ -127,6 +127,24 @@ class FinalTests(unittest.TestCase):
         self.assertNotIn('explain', out['request']['imaging_provenance'])
         self.assertNotIn('explain', out['report']['imaging']['provenance'])
 
+    def test_outlines_fill_the_segmentation_block(self):
+        value, source = imaging_fixture()
+        w, h = value['image']['width'], value['image']['height']
+        poly = [[0, 0], [w / 2, 0], [w / 4, h / 2]]
+        explain = [{'type': 'mass', 'size_px': [10, 12], 'probabilities': None, 'outline': poly}]
+        seg = {'status': 'available', 'polygons': [poly], 'model_version': 'synthetic-unet'}
+        client = TestClient(create_app(imaging_runner=lambda path: (value, dict(source, explain=explain, segmentation=seg))))
+        self.addCleanup(client.close)
+        data = BytesIO()
+        Image.new('L', (w, h)).save(data, format='PNG')
+        r = client.post('/api/analyze', files={'mammogram': ('scan.png', data.getvalue(), 'image/png')})
+        self.assertEqual(r.status_code, 200, r.text)
+        out = r.json()
+        self.assertEqual(out['report']['integration']['segmentation'], seg)
+        self.assertNotIn('segmentation', out['request']['imaging_provenance'])
+        html = client.post('/api/report/download?format=html', json=out['request'])
+        self.assertEqual(html.status_code, 200, html.text)
+
     def test_joint_failure_removes_temporary_image(self):
         seen = []
         def fail(path):

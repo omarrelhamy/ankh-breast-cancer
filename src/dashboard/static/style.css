@@ -639,12 +639,13 @@ button, select, input { font: inherit; color: inherit; }
 #image-view .finding.hot .box { stroke-width: 1.6em; stroke-opacity: 1; }
 #image-view .truth-mark { fill: none; stroke: var(--on-frame); stroke-linecap: round; }
 #image-view .truth-tag { paint-order: stroke; stroke: rgba(0, 0, 0, 0.85); stroke-linejoin: round; fill: var(--on-frame); font-weight: 600; font-family: var(--font-body); }
-#image-view .layer-outline,
-#image-view.show-outline .layer-box,
+#image-view .layer-outline { display: none; }
+#image-view.show-outline .layer-outline { display: inline; }
+/* With outlines on, a finding that has one shows it instead of its box; others keep the box. */
+#image-view.show-outline .finding.has-outline .layer-box,
 #image-view.hide-ai .layer-box,
 #image-view.hide-ai .layer-outline,
 #image-view.hide-truth .truth-mark-group { display: none; }
-#image-view.show-outline .layer-outline { display: inline; }
 .vtools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .tg {
   display: inline-flex;
