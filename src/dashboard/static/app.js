@@ -648,7 +648,7 @@ function stopIntro() {
   document.querySelectorAll("#hero-view .ghost").forEach((g) => g.remove());
 }
 $("replay").addEventListener("click", () => {
-  showView("analyze", true);
+  showView("analyze", true, true);
   // The walk-through needs a picture: fall back to the first sample case.
   if (!state.previewSize) {
     const first = document.querySelector(".case-item input");
@@ -670,28 +670,44 @@ function render() {
 
 // ---------- sections: Analyze, How to Use, About, Model Performance ----------
 const VIEWS = ["analyze", "report", "how", "about", "performance", "vcf"];
-function showView(name, focus) {
+// Each screen change is a history entry, so the browser's Back and Forward arrows move
+// between screens and land where the visitor was on that screen.
+let currentView = null;
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+function showView(name, focus, push = false, scrollY = 0) {
   if (!VIEWS.includes(name)) name = "analyze";
+  const leftAt = window.scrollY; // read before hiding the old screen shrinks the page
   for (const v of VIEWS) $("view-" + v).hidden = v !== name;
   if (name === "vcf") fillVcfPeek();
   for (const link of document.querySelectorAll(".nav-item, .tab-item")) {
     if (link.dataset.view === name) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  const hash = name === "analyze" ? location.pathname + location.search : "#" + name;
-  if ((location.hash || "#analyze") !== "#" + name) history.replaceState(null, "", hash);
+  const hash = name === "analyze" ? location.pathname + location.search : location.pathname + location.search + "#" + name;
+  if (push && name !== currentView) {
+    history.replaceState({ view: currentView || "analyze", y: leftAt }, "");
+    history.pushState({ view: name, y: 0 }, "", hash);
+  } else {
+    history.replaceState({ view: name, y: scrollY }, "", hash);
+  }
+  currentView = name;
   if (focus) $("view-" + name).querySelector("h1")?.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+  window.scrollTo(0, scrollY);
 }
 for (const link of document.querySelectorAll("a[data-view]")) {
   link.addEventListener("click", (e) => {
     e.preventDefault();
-    showView(link.dataset.view || "analyze", true);
+    showView(link.dataset.view || "analyze", true, true);
   });
 }
-addEventListener("hashchange", () => showView(location.hash.slice(1)));
+addEventListener("popstate", (e) => showView(e.state?.view || location.hash.slice(1), false, false, e.state?.y || 0));
+// A typed or linked #hash (no saved state) still opens its screen.
+addEventListener("hashchange", () => {
+  const name = location.hash.slice(1) || "analyze";
+  if (name !== currentView) showView(name);
+});
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && (!$("view-performance").hidden || !$("view-vcf").hidden)) showView("analyze", true);
+  if (e.key === "Escape" && (!$("view-performance").hidden || !$("view-vcf").hidden)) showView("analyze", true, true);
 });
 
 // Model performance chart: real Phase 5 test numbers (676 mammograms), drawn as bars.
@@ -1026,7 +1042,7 @@ async function analyze() {
   }
   progress(null);
   render();
-  showView("report", true);
+  showView("report", true, true);
   checkHealth();
   status(t("done"));
 }
@@ -1144,7 +1160,7 @@ $("lang").addEventListener("click", () => {
   const url = new URL(location.href);
   if (LANG === "ar") url.searchParams.set("lang", "ar");
   else url.searchParams.delete("lang");
-  history.replaceState(null, "", url);
+  history.replaceState(history.state, "", url);
   applyLanguage();
   fillCases();
   fillVcf();
@@ -1174,7 +1190,7 @@ $("theme").addEventListener("click", () => {
   THEME = THEME === "dark" ? "light" : "dark";
   const url = new URL(location.href);
   url.searchParams.set("theme", THEME);
-  history.replaceState(null, "", url);
+  history.replaceState(history.state, "", url);
   applyTheme();
 });
 applyTheme();
