@@ -125,7 +125,9 @@ class MergedSystem:
                     "probabilities": None if soft is None else
                         {name: round(float(p), 4) for name, p in zip(CLASS_NAMES_3, soft)},
                 })
-                if self.segmenter is not None:
+                # Masses only: on calcification boxes the U-Net was no better than an ellipse
+                # filling the box (Phase 6, runs.csv phase6_unet_outlines).
+                if self.segmenter is not None and cls[j] == MASS:
                     outline = self.segmenter.outline(enh, xyxy[j])
                     if outline:
                         details[-1]["outline"] = outline

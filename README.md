@@ -17,7 +17,9 @@ Supervisor: Dr. Hisham Hussein · Client: Eng. Paula Kamel, Ankh Bio
 4. **Genomics panel** reads a VCF/MAF file and flags known breast-cancer variants
    using ClinVar. It is a **simulation**: no public dataset pairs a patient's
    mammogram with that patient's genome, so image and genome are never matched.
-5. **Dashboard** (FastAPI) accepts both uploads and exports an HTML/JSON report.
+5. **Lesion outlines (optional add-on, U-Net)** draw the lesion's outline inside each
+   mass box. They never change a box, a score or the decision.
+6. **Dashboard** (FastAPI) accepts both uploads and exports an HTML/JSON report.
 
 Imaging is the only active workstream. The genomics module is frozen until the
 imaging work is finished.
@@ -44,6 +46,20 @@ intervals in brackets.
 - **Goal:** whole-mammogram F1 ≥ 0.70 with recall ≥ 0.80. Reached on validation, **not
   on test** (0.629). Versus the original baseline, test AUC rose from 0.697 to 0.730
   and precision from 0.505 to 0.551, while F1 stayed level and recall fell.
+
+Lesion outlines (U-Net, 16 Dec 2026), mean Dice per lesion on the **test** lesions,
+scored once after picking the epoch on validation. "Shifted box" moves and resizes the
+box by up to 15% to imitate a detector box. An ellipse that fills the box is the baseline.
+
+| Test lesions | U-Net, true box | Ellipse, true box | U-Net, shifted box | Ellipse, shifted box |
+| --- | ---: | ---: | ---: | ---: |
+| Masses (405) | **0.899** | 0.864 | **0.845** | 0.788 |
+| Calcifications (382) | 0.856 | **0.873** | **0.802** | 0.794 |
+
+Lesion boxes are tight, so even an ellipse scores high. The U-Net adds a real but
+modest gain on masses and none on calcifications (CBIS-DDSM outlines calcification
+clusters loosely), so the dashboard draws outlines for masses only. Full numbers:
+[experiments/results/phase6_segmentation_2026_12_16.json](experiments/results/phase6_segmentation_2026_12_16.json).
 
 Every experiment, kept or rejected, is one row in [experiments/runs.csv](experiments/runs.csv).
 
@@ -178,7 +194,8 @@ validation only, change one thing per run, and open the test set once at the end
 - The **VCF part is simulated**: images and genomes come from different people,
   pairing is always unverified, subtype is never confirmed, and no combined
   malignancy probability is reported.
-- Segmentation is not trained; the dashboard shows boxes only.
+- Lesion outlines are measured on crops around lesion boxes, not end to end on the
+  detector's own boxes, and are drawn for masses only.
 
 ## More
 
