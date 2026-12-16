@@ -287,6 +287,40 @@ class ApiTests(unittest.TestCase):
             )
             self.assertEqual(r.status_code, 422)
 
+    def test_download_branded_view_is_escaped_and_checked(self):
+        import base64, io
+        from PIL import Image
+        buf = io.BytesIO()
+        Image.new("RGB", (40, 50), "black").save(buf, format="PNG")
+        view = {
+            "lang": "ar",
+            "labels": {"notdx": "Not a diagnosis", "findings": "<b>x</b>"},
+            "case": "Case <img src=x onerror=alert(1)>",
+            "verdict": {"look": "unsure", "word": "Unsure", "text": "A doctor must check."},
+            "findings": [{"n": "1", "look": "likely", "label": "Likely cancer", "meta": "", "score": "75", "why": "<script>"}],
+            "next": {"head": "Show a doctor soon.", "text": ""},
+            "figure": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(),
+        }
+        p = dict(self.imaging_payload(), view=view)
+        r = self.client.post("/api/report/download?format=html", json=p)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertIn('lang="ar" dir="rtl"', r.text)
+        self.assertIn("data:image/jpeg;base64,", r.text)
+        self.assertIn("@font-face", r.text)
+        self.assertNotIn("<script>", r.text)
+        self.assertNotIn("<img src=x", r.text)
+        self.assertIn("patient_specific_confirmation: false", r.text)
+        self.assertNotIn("green", r.text.lower())
+        for bad in (
+            dict(view, look="x"),
+            dict(view, verdict={"look": "healthy", "word": "", "text": ""}),
+            dict(view, figure="data:text/html;base64,PGI+"),
+            dict(view, figure="data:image/png;base64,aGVsbG8="),
+            dict(view, case="x" * 5000),
+        ):
+            r = self.client.post("/api/report/download?format=html", json=dict(self.imaging_payload(), view=bad))
+            self.assertEqual(r.status_code, 422, r.text)
+
     def test_download_escaped_html_and_json(self):
         p = self.imaging_payload()
         p["case_id"] = "<script>alert(1)</script>"

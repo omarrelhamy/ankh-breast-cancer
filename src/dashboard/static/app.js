@@ -1032,12 +1032,100 @@ async function analyze() {
 }
 $("analyze").addEventListener("click", () => task(analyze));
 
+// ---------- downloadable report ----------
+// The file opens with the same plain-language page the visitor sees on Report, in their
+// language, plus the scan with the AI's numbered boxes. The server checks and escapes it all.
+const LOOK = { likely: "likely", flagged: "likely", unsure: "unsure", clear: "clear", none: "clear" };
+const BOX = { likely: "#ff5468", unsure: "#f5b83d", clear: "#f2eee4" };
+function textOf(node) {
+  return (node?.textContent || "").replace(/\s+/g, " ").trim();
+}
+async function reportFigure() {
+  const size = imageSize();
+  if (!state.preview || !size) return null;
+  const img = new Image();
+  img.src = state.preview;
+  try {
+    await img.decode();
+  } catch {
+    return null;
+  }
+  const scale = Math.min(1, 1100 / Math.max(size.width, size.height));
+  const canvas = el("canvas");
+  canvas.width = Math.round(size.width * scale);
+  canvas.height = Math.round(size.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const rows = [...document.querySelectorAll("#finding-list .finding-row[data-i]")];
+  const line = Math.max(2, Math.round(canvas.width / 260));
+  lesionList(state.report?.imaging).forEach((l, i) => {
+    const b = l.bbox_xyxy;
+    if (!b) return;
+    const st = [...(rows[i]?.classList || [])].find((c) => LOOK[c]) || "clear";
+    const color = BOX[LOOK[st]];
+    const [x1, y1, x2, y2] = b.map((v) => v * scale);
+    ctx.lineWidth = line;
+    ctx.strokeStyle = color;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    const r = line * 6;
+    const cx = Math.min(canvas.width - r, Math.max(r, x1));
+    const cy = Math.min(canvas.height - r, Math.max(r, y1));
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = color === BOX.clear || color === BOX.unsure ? "#0b0f1a" : "#ffffff";
+    ctx.font = `600 ${Math.round(r * 1.1)}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(i + 1), cx, cy + 1);
+  });
+  for (const q of [0.86, 0.7, 0.5]) {
+    const url = canvas.toDataURL("image/jpeg", q);
+    if (url.length < 1_400_000) return url;
+  }
+  return null;
+}
+async function reportView() {
+  const look = $("view-report").dataset.state || "clear";
+  const findings = [...document.querySelectorAll("#finding-list .finding-row[data-i]")].map((li) => ({
+    n: textOf(li.querySelector(".n")),
+    look: LOOK[[...li.classList].find((c) => LOOK[c])] || "clear",
+    label: textOf(li.querySelector(".label")),
+    meta: textOf(li.querySelector(".meta")),
+    score: String(Math.round((lesionList(state.report?.imaging)[+li.dataset.i]?.malignancy_probability || 0) * 100)),
+    why: textOf(li.querySelector(".why")),
+  }));
+  const view = {
+    lang: LANG === "ar" ? "ar" : "en",
+    labels: {
+      kicker: t("rp_kicker"), title: t("report_kick"), scan: [textOf($("viewer-title")), textOf($("image-kind"))].filter(Boolean).join(" · "),
+      findings: t("rp_findings"), score: t("k_cancer"), genes: t("genes_w"), risk: t("g_risk"), unknown: t("g_unknown"),
+      ok: t("g_safe"), next: t("next_k"), tech: t("rp_tech"), tech_note: t("rp_tech_note"), made: t("rp_made"),
+      notdx: t("chip_notdx"), disclaimer: t("disclaimer"), truth: t("known_title") + ":",
+    },
+    case: textOf($("viewer-title")),
+    verdict: { look, word: textOf($("assessment-word")), text: textOf($("assessment-text")) },
+    truth: $("truth-box").hidden ? "" : [textOf($("truth-text")), textOf($("truth-outcome"))].filter(Boolean).join(" · "),
+    findings,
+    next: { head: textOf($("next-h")), text: [textOf($("conclusion-text")), textOf($("conclusion-extra"))].filter(Boolean).join(" ") },
+  };
+  if (state.genomic && !$("genome-result").hidden) {
+    view.genes = {
+      word: textOf($("genome-word")), text: textOf($("genome-text")),
+      risk: textOf($("pathogenic-count")), unknown: textOf($("uncertain-count")), ok: textOf($("benign-count")),
+    };
+  }
+  const figure = await reportFigure();
+  if (figure) view.figure = figure;
+  return view;
+}
 $("download-html").addEventListener("click", () =>
   task(async () => {
     const response = await request("/api/report/download?format=html", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body()),
+      body: JSON.stringify({ ...body(), view: await reportView() }),
     });
     const url = URL.createObjectURL(await response.blob());
     const a = el("a");
