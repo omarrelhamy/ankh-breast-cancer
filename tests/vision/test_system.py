@@ -50,3 +50,9 @@ def test_outline_added_to_details_without_touching_the_result(tmp_path):
     assert r0 == r1  # boxes, probabilities and decision unchanged
     assert "outline" not in plain[0]
     assert with_outline[0]["outline"][2] == [35.0, 80.0]
+    calc_boxes = (boxes[0], boxes[1], np.array([1]))
+    s = build(Outliner())
+    s._detect = lambda model, image, imgsz: calc_boxes
+    calc_details = []
+    s.predict(path, calc_details)
+    assert calc_details and "outline" not in calc_details[0]  # masses only
