@@ -1,6 +1,6 @@
 # Demo mammograms
 
-Three full-field mammograms from the **CBIS-DDSM test split** (the frozen split in
+Four full-field mammograms from the **CBIS-DDSM test split** (the frozen split in
 [configs/splits/](../../configs/splits/)), one lesion each, for live dashboard demos.
 They are public data: CBIS-DDSM, The Cancer Imaging Archive, CC BY 3.0. Copies taken
 from the Kaggle JPEG version `awsaf49/cbis-ddsm-breast-cancer-image-dataset`.
@@ -12,7 +12,8 @@ from the Kaggle JPEG version `awsaf49/cbis-ddsm-breast-cancer-image-dataset`.
 | File | Patient | Series UID (`jpeg/` folder) | Truth | Size (px) | Lesion box (x1, y1, x2, y2) |
 | --- | --- | --- | --- | --- | --- |
 | `malignant_mass.jpg` | P_00016 | 1.3.6.1.4.1.9590.100.1.2.85952214611170506017891429690540035518 | malignant mass | 2011 × 5491 | 1624, 3659, 1912, 3988 |
-| `malignant_calc.jpg` | P_00127 | 1.3.6.1.4.1.9590.100.1.2.61347581410432668240174563181885281950 | malignant calcification | 3796 × 6706 | 1500, 4263, 1757, 4536 |
+| `malignant_calc.jpg` | P_01534 | 1.3.6.1.4.1.9590.100.1.2.168768908113283153907760093620901628238 | malignant calcification | 3601 × 6661 | 2778, 2080, 3123, 2513 |
+| `not-shown/malignant_calc_P_00127.jpg` | P_00127 | 1.3.6.1.4.1.9590.100.1.2.61347581410432668240174563181885281950 | malignant calcification | 3796 × 6706 | 1500, 4263, 1757, 4536 |
 | `benign_mass.jpg` | P_00032 | 1.3.6.1.4.1.9590.100.1.2.215081818713600536113960661873725083371 | benign mass | 2641 × 5116 | 1868, 1786, 2204, 2151 |
 | `malignant_mass_2.jpg` | P_01294 | 1.3.6.1.4.1.9590.100.1.2.100632214012866120117337678502539182046 | malignant mass | 2568 × 4648 | 1817, 2117, 2236, 2601 |
 
@@ -28,6 +29,11 @@ this beside the samples.
   Phase 5 test output (`boxes.csv`, notebook ankh-phase5-test): a single-lesion malignant
   mass with score ≥ 0.1976 and IoU 0.89 between the top box and the lesion. It was then
   re-run on CPU (score 0.883, the same as the test run).
+- `malignant_calc.jpg` (P_01534, added 16 Dec 2026): a calcification cancer the system
+  flagged. Single lesion in the split manifest (test). Run on CPU with the frozen
+  imaging-v1.0 system: 3 calcification spots, top score 0.650 with malignant as the top
+  class ("Likely cancer"), top box IoU 0.63 with the biopsy-confirmed lesion. File sha256
+  2331ae89356bfd8d7b87ac8cc27b1f566acca587316782b3d858f9c6a8cffeb2.
 - `benign_mass.jpg` (P_00032): kept as the "Unsure: doctor must check" example. The spot
   passes the alert line, but benign is the AI's top class, so it is sent to a doctor. Its
   biopsy was benign, so in the test metrics it counts as a false alarm.
