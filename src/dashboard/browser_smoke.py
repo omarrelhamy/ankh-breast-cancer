@@ -95,6 +95,18 @@ def run(url, data_dir, screenshots=None):
             expect(page.locator("#image-kind")).to_contain_text("Saved AI result")
             # Cancer cases open with a pathogenic sample VCF; the second mass case is also caught.
             expect(page.locator("#vcf-choice")).to_have_value(re.compile(r"sample:pathogenic_"))
+            # Browser Back/Forward move between screens and return to the same scroll spot.
+            page.go_back()
+            expect(page.locator("#view-analyze")).to_be_visible()
+            page.go_forward()
+            expect(page.locator("#view-report")).to_be_visible()
+            page.evaluate("scrollTo(0, 400)")
+            page.locator('.nav-item[data-view="how"]').dispatch_event("click")
+            expect(page.locator("#view-how")).to_be_visible()
+            page.go_back()
+            expect(page.locator("#view-report")).to_be_visible()
+            page.wait_for_timeout(300)
+            assert abs(page.evaluate("scrollY") - 400) < 2, page.evaluate("scrollY")
             to_analyze(page)
             page.locator(".case-item", has_text="P_01294").click()
             analyze(page)

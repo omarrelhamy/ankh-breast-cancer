@@ -910,7 +910,11 @@ body.busy { cursor: progress; }
   .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 12px; }
   .stage-pair { flex-direction: column; align-items: stretch; gap: 16px; }
   .mam { flex: none; width: 100%; }
-  .hx { margin-top: 0; aspect-ratio: 1 / 1; }
+  /* Phones and tablets: the scan fits the screen; the helix is a short strip, not a second poster. */
+  .mam { align-self: center; width: min(100%, calc(72vh * 0.8)); width: min(100%, calc(72dvh * 0.8)); }
+  .hx { flex: none; margin-top: 0; aspect-ratio: auto; height: 132px; border-radius: var(--r26); }
+  .hx img { object-position: 50% 74%; }
+  .helix-flag { top: auto; bottom: 12px; right: 12px; }
   .plus { display: none; }
   .strip { flex-direction: column; gap: 12px; }
   .vrow,
@@ -973,4 +977,4 @@ body.busy { cursor: progress; }
 
 /* Room above, and above the phone tab bar, when the page scrolls to the scan or an error. */
 #image-stage,
-#error { scroll-margin-block: 16px 96px; }
+#error { scroll-margin-block: calc(16px + env(safe-area-inset-top)) calc(96px + env(safe-area-inset-bottom)); }
