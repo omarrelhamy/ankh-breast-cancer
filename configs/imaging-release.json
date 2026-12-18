@@ -20,7 +20,7 @@
     "max_lesions": 10
   },
   "segmenter": {
-    "path": "local/models/unet_outline_256.pt",
+    "path": "local/models/unet_best.pt",
     "sha256": "b6078ff6e1aa2d75e5e74d28c1e223366d28aec178beab79668421bad99d66a0",
     "model_version": "unet-outline-v1-2026-12-16"
   }
