@@ -440,5 +440,5 @@
     ],
     "model_version": "unet-outline-v1-2026-12-16"
   },
-  "outline_note": "Mass outlines added 2026-12-16 by the Phase 6 U-Net (unet_outline_256.pt) inside the saved boxes; boxes and scores unchanged."
+  "outline_note": "Mass outlines added 2026-12-16 by the Phase 6 U-Net (unet_best.pt) inside the saved boxes; boxes and scores unchanged."
 }
