@@ -44,6 +44,7 @@ def test_outline_maps_back_to_image_pixels():
     x, y, (ox, oy, w, h) = sample(image, image, box)
     assert x.shape == (SIZE, SIZE)
     poly = mask_polygon((y > 127).astype(np.uint8), ox, oy, w / SIZE, h / SIZE, image.shape)
+    assert all(type(v) is float for pt in poly for v in pt)  # JSON/validator-safe
     pts = np.array(poly, np.float32)
     assert 3 <= len(pts) <= 200
     assert abs(pts[:, 0].mean() - 300) < 4 and abs(pts[:, 1].mean() - 400) < 4

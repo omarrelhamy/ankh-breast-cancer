@@ -34,6 +34,6 @@ def test_hash_mismatch_removes_file(tmp_path):
     assert not (tmp_path / "models" / "classifier.pt").exists()
 
 
-def test_release_config_lists_three_files():
+def test_release_config_lists_the_release_files():
     names = [n for n, _ in dw.release_files(dw.ROOT / "configs" / "imaging-release.json")]
-    assert names == ["yolov8s_mass_1536.pt", "yolov8s_calc_tiles_1024.pt", "b4_3class.pt"]
+    assert names == ["yolov8s_mass_1536.pt", "yolov8s_calc_tiles_1024.pt", "b4_3class.pt", "unet_outline_256.pt"]
