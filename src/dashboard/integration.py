@@ -469,7 +469,7 @@ def html_report(report, view=None):
 def segmentation_text(value):
     """One line for the HTML report instead of the raw polygon list."""
     if not value or value.get('status') != 'available':
-        return 'No lesion outlines (segmentation model not run).'
+        return 'No lesion outlines (outlines are drawn for masses only, when the outline model is loaded).'
     n = len(value['polygons'])
     return f"{n} lesion outline{'s' if n != 1 else ''} drawn inside the detector boxes by {value['model_version']} (research output, not a measurement)."
 

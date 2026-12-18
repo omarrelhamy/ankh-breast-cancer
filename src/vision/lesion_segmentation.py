@@ -359,7 +359,8 @@ def mask_polygon(mask, ox, oy, sx, sy, image_hw, max_points=200):
         c = cv2.approxPolyDP(c, eps, True)
         eps *= 1.5
     H, W = image_hw
-    pts = [[round(min(max(ox + (px + 0.5) * sx, 0), W), 1), round(min(max(oy + (py + 0.5) * sy, 0), H), 1)]
+    # Plain Python floats: the dashboard's polygon check rejects numpy number types.
+    pts = [[round(float(min(max(ox + (px + 0.5) * sx, 0), W)), 1), round(float(min(max(oy + (py + 0.5) * sy, 0), H)), 1)]
            for px, py in c[:, 0, :]]
     return pts if len(pts) >= 3 else None
 

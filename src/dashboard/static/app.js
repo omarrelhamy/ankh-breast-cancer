@@ -82,7 +82,7 @@ async function request(url, options = {}) {
 function body() {
   return {
     case_id: "unpaired-research-workspace",
-    segmentation: null,
+    segmentation: state.segmentation || null,
     imaging: state.imaging,
     imaging_provenance: state.provenance,
     genomics: state.genomic,
@@ -892,7 +892,7 @@ function showPreview(href) {
   img.src = href;
 }
 function clearResult() {
-  Object.assign(state, { imaging: null, provenance: null, genomic: null, report: null, sampleResult: null, explain: null });
+  Object.assign(state, { imaging: null, provenance: null, genomic: null, report: null, sampleResult: null, explain: null, segmentation: null });
   error(null);
 }
 function openCase(value) {
@@ -1019,6 +1019,7 @@ async function analyze() {
     await wait(1600 - (Date.now() - started));
     state.imaging = saved.imaging;
     state.provenance = saved.imaging_provenance;
+    state.segmentation = saved.segmentation || null; // outlines saved with the sample
     state.genomic = value?.request?.genomics || null;
     state.report = await (
       await request("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body()) })
@@ -1029,6 +1030,7 @@ async function analyze() {
   } else {
     state.imaging = value.request.imaging;
     state.provenance = value.request.imaging_provenance;
+    state.segmentation = value.request.segmentation || null;
     state.genomic = value.request.genomics;
     state.report = value.report;
     state.explain = value.explain || null;

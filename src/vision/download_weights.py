@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RELEASE_URL = "https://github.com/omarrelhamy/ankh-breast-cancer/releases/download/imaging-v1.0"
 MODELS = ("mass_detector", "calc_detector", "classifier")
+OPTIONAL = ("segmenter",)  # lesion outlines (Phase 6); fetched when the config lists it
 
 
 def sha256(path):
@@ -32,7 +33,7 @@ def sha256(path):
 def release_files(config):
     """(file name, sha256) for each model in the release config."""
     cfg = json.loads(Path(config).read_text())
-    return [(Path(cfg[m]["path"]).name, cfg[m]["sha256"]) for m in MODELS]
+    return [(Path(cfg[m]["path"]).name, cfg[m]["sha256"]) for m in MODELS + OPTIONAL if m in cfg]
 
 
 def download(url, dest):
