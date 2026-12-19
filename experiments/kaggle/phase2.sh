@@ -5,7 +5,9 @@
 # Inputs to attach: the Phase 1 notebook output, the CBIS-DDSM dataset, the baseline
 # checkpoints (ankh_vision_baseline_v1.zip or its two best.pt files), and, to continue an
 # interrupted run, the previous version of this notebook's output.
-# Training stops itself before Kaggle's 12-hour limit; the next version resumes from last.pt.
+# Training stops itself after the first epoch past TRAIN_HOURS (before Kaggle's 12-hour
+# limit) with a resumable last.pt; the next version resumes from it.
+# Use the "GPU T4 x2" accelerator: the locked CUDA 13 torch does not support P100 (Pascal).
 set -euo pipefail
 
 IMGSZ="${IMGSZ:-1536}"
@@ -13,6 +15,7 @@ BATCH="${BATCH:-4}"
 EPOCHS="${EPOCHS:-100}"
 PATIENCE="${PATIENCE:-20}"
 TRAIN_HOURS="${TRAIN_HOURS:-10.5}"
+CACHE="${CACHE:-disk}"
 RUN="yolov8s_2class_${IMGSZ}"
 WORK=/kaggle/working
 TEMP=/kaggle/temp
@@ -27,6 +30,11 @@ python -m pip install -q uv==0.13.9
 uv python install 3.11
 uv sync --locked --no-default-groups --group dev --group gpu
 export PYTHONPATH=src
+# Kaggle's Jupyter sets MPLBACKEND to its inline backend, which the venv's matplotlib
+# rejects (Ultralytics then fails to load the dataset). Use the file-only backend.
+export MPLBACKEND=Agg
+# Unbuffered Python output so Kaggle shows progress lines while training runs.
+export PYTHONUNBUFFERED=1
 if ! uv run --no-sync python -c "import torch,sys; sys.exit(0 if torch.cuda.is_available() else 1)"; then
   echo "DEVIATION: locked cu130 torch cannot see this GPU driver; installing torch 2.14.1 cu126 instead"
   uv pip install --python .venv torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu126
@@ -48,15 +56,26 @@ audit_prepared(data)
 print("Phase 1 data audit passed")
 dest.mkdir(parents=True, exist_ok=True)
 wanted = {digest: (name, rel) for name, (rel, digest) in CHECKPOINTS.items()}
-for z in Path("/kaggle/input").rglob("*.zip"):
-    if "baseline" in z.name:
+# The Kaggle dataset ankh-baseline-models holds the Drive zip as a file named "download".
+candidates = [p for p in Path("/kaggle/input").rglob("*")
+              if p.is_file() and "baseline" in str(p) and p.suffix != ".pt" and zipfile.is_zipfile(p)]
+print("baseline candidates:", [str(p) for p in candidates] or "none")
+for p in Path("/kaggle/input").rglob("*"):
+    if p.is_file() and "baseline" in str(p):
+        print("  baseline input file:", p, p.stat().st_size, "bytes, zip" if zipfile.is_zipfile(p) else "")
+for z in candidates:
+    if True:
         with zipfile.ZipFile(z) as archive:
+            print("  members ending .pt:", [m for m in archive.namelist() if m.endswith(".pt")])
             for member in archive.namelist():
-                if member.endswith("best.pt"):
+                if member.endswith(".pt"):
                     archive.extract(member, dest / "zip")
 found = {}
-for path in [*Path("/kaggle/input").rglob("best.pt"), *(dest / "zip").rglob("best.pt")]:
+# The Drive zip stores models/detector_best.pt and models/classifier_best.pt, so match any
+# .pt file by hash, not by the name best.pt.
+for path in [*Path("/kaggle/input").rglob("*best.pt"), *(dest / "zip").rglob("*.pt")]:
     digest = sha256(path)
+    print("  found", path, digest[:16], "(known)" if digest in wanted else "(hash not in CHECKPOINTS)")
     if digest in wanted:
         found[wanted[digest][0]] = path
 for name, path in found.items():
@@ -84,16 +103,16 @@ if [ -n "$PREV" ] && [ ! -f "$RUNDIR/weights/last.pt" ]; then
   cp -r "$(dirname "$(dirname "$PREV")")" "$RUNDIR"
 fi
 if [ -f "$RUNDIR/weights/last.pt" ]; then
-  timeout --signal=INT "${TRAIN_HOURS}h" uv run --no-sync python -m vision.train_detector \
+  uv run --no-sync python -m vision.train_detector \
     --data "$TEMP/phase1/detector/dataset.yaml" --project "$WORK/runs/detector" --name "$RUN" \
-    --resume "$RUNDIR/weights/last.pt" || STATUS=$?
+    --resume "$RUNDIR/weights/last.pt" --time-budget-hours "$TRAIN_HOURS" || STATUS=$?
 else
-  timeout --signal=INT "${TRAIN_HOURS}h" uv run --no-sync python -m vision.train_detector \
+  uv run --no-sync python -m vision.train_detector \
     --data "$TEMP/phase1/detector/dataset.yaml" --project "$WORK/runs/detector" --name "$RUN" \
     --model yolov8s.pt --imgsz "$IMGSZ" --batch "$BATCH" --epochs "$EPOCHS" --patience "$PATIENCE" \
-    --cache disk --workers 4 || STATUS=$?
+    --cache "$CACHE" --workers 4 --time-budget-hours "$TRAIN_HOURS" || STATUS=$?
 fi
-if [ "$STATUS" -ne 0 ]; then
+if [ "$STATUS" -ne 0 ] || [ -f "$RUNDIR/STOPPED_FOR_TIME" ]; then
   echo "TRAINING NOT FINISHED (exit $STATUS). Save this version, then run a new version with this output attached to resume."
   tail -3 "$RUNDIR/results.csv" 2>/dev/null || true
   exit 0

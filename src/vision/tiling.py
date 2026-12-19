@@ -6,7 +6,6 @@ No weights, training behavior or existing pipeline defaults are modified.
 from types import SimpleNamespace
 
 import numpy as np
-import torch
 
 
 def tile_windows(width, height, size=1024, overlap=0.25):
@@ -31,8 +30,10 @@ def iou(box, boxes):
     return np.divide(area, union, out=np.zeros_like(area), where=union > 0)
 
 
-def merge_nms(boxes, scores, threshold=0.7, limit=300):
-    """Stable greedy NMS; original/global proposals win exact confidence ties."""
+def merge_nms(boxes, scores, threshold=0.7, limit=300, return_index=False):
+    """Stable greedy NMS; original/global proposals win exact confidence ties.
+
+    With return_index=True the kept positions are returned too (to carry classes)."""
     boxes = np.asarray(boxes, dtype=float).reshape(-1, 4)
     scores = np.asarray(scores, dtype=float)
     if len(boxes) != len(scores) or not np.isfinite(boxes).all() or not np.isfinite(scores).all():
@@ -43,6 +44,8 @@ def merge_nms(boxes, scores, threshold=0.7, limit=300):
         index = order[0]
         keep.append(index)
         order = order[1:][iou(boxes[index], boxes[order[1:]]) <= threshold]
+    if return_index:
+        return boxes[keep], scores[keep], np.asarray(keep, dtype=int)
     return boxes[keep], scores[keep]
 
 
@@ -54,13 +57,15 @@ class TiledDetector:
         self.max_passes = max_passes
 
     def predict(self, image, **kwargs):
+        import torch  # only inference needs torch; tile_windows is also used to build training tiles
+
         h, w = image.shape[:2]
         windows = tile_windows(w, h, self.size, self.overlap)
         # A small image needs one global pass, not an identical second pass.
         windows = [window for window in windows if window != (0, 0, w, h)]
         if len(windows) + 1 > self.max_passes:
             raise ValueError('Tile pass budget exceeded; no image was processed')
-        boxes, scores = [], []
+        boxes, scores, classes = [], [], []
         for x1, y1, x2, y2 in [(0, 0, w, h), *windows]:
             result = self.detector.predict(np.ascontiguousarray(image[y1:y2, x1:x2]), **kwargs)[0]
             mapped = result.boxes.xyxy.cpu().numpy().astype(float, copy=True)
@@ -68,6 +73,11 @@ class TiledDetector:
             mapped[:, [0, 2]] = mapped[:, [0, 2]].clip(0, w)
             mapped[:, [1, 3]] = mapped[:, [1, 3]].clip(0, h)
             boxes.extend(mapped)
-            scores.extend(result.boxes.conf.cpu().numpy())
-        boxes, scores = merge_nms(boxes, scores, self.merge_iou)
-        return [SimpleNamespace(boxes=SimpleNamespace(xyxy=torch.tensor(boxes), conf=torch.tensor(scores)))]
+            conf = result.boxes.conf.cpu().numpy()
+            scores.extend(conf)
+            cls = getattr(result.boxes, 'cls', None)
+            classes.extend(cls.cpu().numpy() if cls is not None else np.zeros(len(conf)))
+        boxes, scores, keep = merge_nms(boxes, scores, self.merge_iou, return_index=True)
+        classes = np.asarray(classes, dtype=float).reshape(-1)[keep]
+        return [SimpleNamespace(boxes=SimpleNamespace(xyxy=torch.tensor(boxes), conf=torch.tensor(scores),
+                                                      cls=torch.tensor(classes)))]

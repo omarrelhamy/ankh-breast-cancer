@@ -52,3 +52,49 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(result['summary']['max_malignancy_probability'],.4)
         self.assertEqual(result['image']['path'],'temporary-upload')
         self.assertEqual(len(source['pipeline_config_sha256']),64)
+
+
+class MergedReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        digest = {}
+        for name in ('mass.pt', 'calc.pt', 'b4.pt'):
+            (self.root/name).write_bytes(name.encode())
+            digest[name] = hashlib.sha256(name.encode()).hexdigest()
+        self.config = {'model_version':'synthetic-merged', 'system':'merged', 'device':'cpu',
+            'mass_detector':{'path':'mass.pt','sha256':digest['mass.pt']},
+            'calc_detector':{'path':'calc.pt','sha256':digest['calc.pt']},
+            'classifier':{'path':'b4.pt','sha256':digest['b4.pt']},
+            'pipeline':{'classifier_threshold':0.1976}}
+        self.path = self.root/'config.json';self.path.write_text(json.dumps(self.config))
+
+    def test_all_three_hashes_checked(self):
+        r = release_config(self.path)
+        self.assertEqual(r['pipeline'], {'classifier_threshold':0.1976, 'conf':0.10, 'max_lesions':10})
+        (self.root/'calc.pt').write_bytes(b'altered')
+        with self.assertRaisesRegex(ValueError,'hash mismatch'):release_config(self.path)
+
+    def test_bad_settings_rejected(self):
+        for settings in [{'imgsz':1024}, {'classifier_threshold':1.5}, {'max_lesions':0}]:
+            self.path.write_text(json.dumps(dict(self.config,pipeline=settings)))
+            with self.assertRaises(ValueError):release_config(self.path)
+        self.path.write_text(json.dumps(dict(self.config,system='other')))
+        with self.assertRaisesRegex(ValueError,'Unknown'):release_config(self.path)
+
+    def test_runner_uses_merged_system(self):
+        calls = []
+        class FakeSystem:
+            def __init__(self,*args,**kwargs):calls.append((args,kwargs))
+            def predict(self,path):
+                return {'schema_version':'1.0','image':{'path':'x','width':100,'height':100},
+                    'lesions':[{'id':1,'detection_confidence':.5,'malignancy_probability':.3,'label':'malignant'}],
+                    'summary':{}}, None
+        module = types.ModuleType('vision.system');module.MergedSystem=FakeSystem
+        with patch.dict(os.environ,{'ANKH_IMAGING_CONFIG':str(self.path)}), patch.dict('sys.modules',{'vision.system':module}):
+            runner = LocalInference()
+            result, source = runner(self.root/'synthetic.png')
+        self.assertEqual(calls[0][0][3], .1976)
+        self.assertEqual(result['summary']['overall_label'],'malignant_suspected')
+        self.assertEqual(source['detector_sha256'], self.config['mass_detector']['sha256'])
