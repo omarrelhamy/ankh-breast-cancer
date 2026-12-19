@@ -198,6 +198,7 @@ function drawViewer() {
   const scale = Math.max(size.width, size.height / 2);
   const stroke = Math.max(3, scale / 220);
   const lesions = lesionList(image);
+  const placed = []; // number tags already drawn, so close boxes (calcification clusters) get readable tags
   image.boxes.forEach((b, i) => {
     const x = state.explain?.[i];
     const label = spotState(lesions[i], x);
@@ -215,7 +216,16 @@ function drawViewer() {
     }
     const tag = scale * 0.045;
     const tx = Math.max(0, b.x1 - tag * 1.1);
-    const ty = Math.max(0, b.y1 - tag * 0.1);
+    let ty = Math.max(0, b.y1 - tag * 0.1);
+    // Stack a tag below any earlier tag it would cover.
+    for (let k = 0; k < placed.length; k++) {
+      const [px, py] = placed[k];
+      if (Math.abs(px - tx) < tag * 1.05 && Math.abs(py - ty) < tag * 1.05) {
+        ty = py + tag * 1.1;
+        k = -1;
+      }
+    }
+    placed.push([tx, ty]);
     g.append(svgNode("rect", { x: tx, y: ty, width: tag, height: tag, rx: tag * 0.3, class: "tag" }));
     const num = svgNode("text", { x: tx + tag / 2, y: ty + tag * 0.72, "font-size": tag * 0.62, "text-anchor": "middle", direction: "ltr" });
     num.textContent = String(i + 1);
@@ -1080,6 +1090,7 @@ async function reportFigure() {
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   const rows = [...document.querySelectorAll("#finding-list .finding-row[data-i]")];
   const line = Math.max(2, Math.round(canvas.width / 260));
+  const placed = []; // number badges already drawn: close boxes get stacked badges, not one blob
   lesionList(state.report?.imaging).forEach((l, i) => {
     const b = l.bbox_xyxy;
     if (!b) return;
@@ -1091,7 +1102,15 @@ async function reportFigure() {
     ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
     const r = line * 6;
     const cx = Math.min(canvas.width - r, Math.max(r, x1));
-    const cy = Math.min(canvas.height - r, Math.max(r, y1));
+    let cy = Math.min(canvas.height - r, Math.max(r, y1));
+    for (let k = 0; k < placed.length; k++) {
+      const [px, py] = placed[k];
+      if (Math.abs(px - cx) < r * 2.1 && Math.abs(py - cy) < r * 2.1) {
+        cy = py + r * 2.2;
+        k = -1;
+      }
+    }
+    placed.push([cx, cy]);
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, 2 * Math.PI);
