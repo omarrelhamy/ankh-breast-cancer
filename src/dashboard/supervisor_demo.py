@@ -24,15 +24,21 @@ def prepare(genomics_dir, out, models_dir=None, archive_dir=None):
     out.mkdir(parents=True, exist_ok=True)
     manifest = json.loads((SRC/'genomics/sources/public_demo_manifest.json').read_text())
     primary = manifest['clinvar_subset']
-    ClinVarCatalog(Path(genomics_dir)/primary['file_name'], primary)
-    for source in [primary] + manifest.get('additional_catalogs', []) + manifest['gdc_mafs']:
-        source_path = Path(genomics_dir)/source['file_name']
-        if not source_path.exists() and source != primary:
-            continue
-        if sha256(source_path) != source['sha256']:
-            raise ValueError('Public genomic input hash mismatch')
-        shutil.copyfile(source_path, out/source['file_name'])
-    write_json(out/'genomic-provenance.json', primary)
+    # Genomics is optional: if the public ClinVar download failed (no internet, NCBI down),
+    # the dashboard still starts with imaging and says that the catalog is unavailable.
+    genomics_ready = (Path(genomics_dir)/primary['file_name']).exists()
+    if genomics_ready:
+        ClinVarCatalog(Path(genomics_dir)/primary['file_name'], primary)
+        for source in [primary] + manifest.get('additional_catalogs', []) + manifest['gdc_mafs']:
+            source_path = Path(genomics_dir)/source['file_name']
+            if not source_path.exists() and source != primary:
+                continue
+            if sha256(source_path) != source['sha256']:
+                raise ValueError('Public genomic input hash mismatch')
+            shutil.copyfile(source_path, out/source['file_name'])
+        write_json(out/'genomic-provenance.json', primary)
+    else:
+        print(f'WARNING: {primary["file_name"]} not found in {genomics_dir}; genomics samples skipped')
     # A clearly labelled software fixture, never an imitation clinical measurement.
     image = Image.new('RGB', (800, 1000), '#13252c')
     draw = ImageDraw.Draw(image)
@@ -47,8 +53,12 @@ def prepare(genomics_dir, out, models_dir=None, archive_dir=None):
     (samples/'mammograms').mkdir(parents=True)
     for image_path in sorted((REPO/'docs/demo').glob('*.jpg')):
         shutil.copyfile(image_path, samples/'mammograms'/image_path.name)
-    from genomics.demo_profiles import build
-    build(Path(genomics_dir)/primary['file_name'], samples/'vcf')
+    (samples/'results').mkdir()
+    for result in sorted((REPO/'docs/demo/results').glob('*.json')):
+        shutil.copyfile(result, samples/'results'/result.name)
+    if genomics_ready:
+        from genomics.demo_profiles import build
+        build(Path(genomics_dir)/primary['file_name'], samples/'vcf')
     config = None
     if models_dir:
         config = json.loads(RELEASE.read_text())
@@ -64,21 +74,25 @@ def prepare(genomics_dir, out, models_dir=None, archive_dir=None):
         destination = out/'archived-imaging';destination.mkdir()
         for name in ('imaging.json', 'imaging-provenance.json', 'preview.jpg', 'lineage.json'):
             shutil.copyfile(archive/name, destination/name)
-    receipt = {'archived_imaging':bool(archive_dir), 'schema_version':'ankh.demo-setup.v1', 'genomics_dir':str(out),
+    receipt = {'archived_imaging':bool(archive_dir), 'genomics_ready':genomics_ready, 'schema_version':'ankh.demo-setup.v1', 'genomics_dir':str(out),
         'imaging_config':str(out/'imaging.json') if config else None,
         'image_kind':'synthetic_fixture', 'patient_pairing_verified':False,
         'genomic_source':primary['source_accession'], 'genomic_sha256':primary['sha256']}
     write_json(out/'setup.json', receipt)
-    return {'status':'prepared', 'output':str(out), 'checkpoints_hash_verified':bool(config),
+    return {'status':'prepared', 'output':str(out), 'genomics_ready':genomics_ready, 'checkpoints_hash_verified':bool(config),
             'source_kind':'authentic_ClinVar_catalog_not_diagnosed_patient', 'image_kind':'synthetic_fixture'}
 
 
 def serve(out, port):
     out = Path(out).resolve()
     setup = json.loads((out/'setup.json').read_text())
-    os.environ['ANKH_PUBLIC_DEMO_DIR'] = str(out)
+    if setup.get('genomics_ready', True):
+        os.environ['ANKH_PUBLIC_DEMO_DIR'] = str(out)
+    os.environ['ANKH_SAMPLES_DIR'] = str(out/'samples')
     if setup['imaging_config']:
         os.environ['ANKH_IMAGING_CONFIG'] = setup['imaging_config']
+        os.environ.setdefault('ANKH_WARMUP', '1')  # load the models now, not on the first upload
+    print(f'Dashboard: http://127.0.0.1:{port}  (Ctrl+C to stop)', flush=True)
     import uvicorn
     uvicorn.run('dashboard.app:app', host='127.0.0.1', port=port, access_log=False, limit_concurrency=8)
 

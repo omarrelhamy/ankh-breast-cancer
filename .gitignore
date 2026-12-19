@@ -30,3 +30,4 @@ genomics/local/
 /demo-output/
 
 *.egg-info/
+!src/dashboard/static/example.vcf

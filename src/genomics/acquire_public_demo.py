@@ -14,6 +14,25 @@ from .pipeline import sha256, ClinVarCatalog, process_variants, research_summary
 from .report_builder import build_report
 
 MANIFEST = Path(__file__).parent / 'sources/public_demo_manifest.json'
+RETRY_WAITS = (15, 45, 90)  # seconds between attempts when NCBI drops the connection
+
+
+def open_url(url, timeout=90, sleep=None):
+    """urlopen with retries: NCBI's FTP-over-HTTPS often closes a connection without a reply.
+    HTTP status errors (for example 404) are not retried: the caller handles them."""
+    import time
+    from http.client import RemoteDisconnected
+    from urllib.error import URLError
+    sleep = sleep or time.sleep
+    for wait in (*RETRY_WAITS, None):
+        try:
+            return urlopen(url, timeout=timeout)
+        except HTTPError:
+            raise
+        except (RemoteDisconnected, URLError, ConnectionError, TimeoutError):
+            if wait is None:
+                raise
+            sleep(wait)
 
 
 def download(source, directory):
@@ -33,7 +52,7 @@ def download(source, directory):
         temp = Path(f.name)
         try:
             try:
-                response = urlopen(url, timeout=90)
+                response = open_url(url)
             except HTTPError as exc:
                 # NCBI moves dated releases into its official archive. Retain
                 # the exact release and all original checksum requirements.
@@ -45,7 +64,7 @@ def download(source, directory):
                 if not re.fullmatch(r'clinvar_[0-9]{8}\.vcf\.gz', name_in_url):
                     raise
                 year = name_in_url[8:12]
-                response = urlopen(prefix + 'archive_2.0/' + year + '/' + name_in_url, timeout=90)
+                response = open_url(prefix + 'archive_2.0/' + year + '/' + name_in_url)
             with response:
                 total = 0
                 while block := response.read(1024 * 1024):

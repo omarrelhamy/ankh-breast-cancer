@@ -76,50 +76,99 @@ class LocalInference:
     def __init__(self):
         self.lock = threading.Lock()
         self.pipe = None
+        self.error = None
+        self.loading = False
         self.config_path = os.getenv('ANKH_IMAGING_CONFIG')
 
     @property
     def configured(self):
         return bool(self.config_path)
 
+    @property
+    def state(self):
+        """off | idle (loads on first upload) | loading | ready | failed — shown by /health."""
+        if not self.configured:
+            return 'off'
+        if self.pipe is not None:
+            return 'ready'
+        if self.error:
+            return 'failed'
+        return 'loading' if self.loading else 'idle'
+
+    def warm_up(self):
+        """Load the models in a background thread so the first upload does not wait a minute."""
+        if not self.configured or self.pipe is not None:
+            return
+        self.loading = True
+
+        def run():
+            try:
+                with self.lock:
+                    self._load()
+            except Exception as exc:  # reported through /health; the upload shows the error again
+                self.error = str(exc)[:200] or type(exc).__name__
+            finally:
+                self.loading = False
+        threading.Thread(target=run, name='ankh-model-warmup', daemon=True).start()
+
     def __call__(self, path):
         if not self.configured:
             raise RuntimeError('imaging_not_configured')
         with self.lock:
-            if self.pipe is None:
-                config = release_config(self.config_path)
-                settings = config['pipeline']
-                if config.get('system') == 'merged':
-                    from vision.system import MergedSystem
-                    self.pipe = MergedSystem(config['mass_detector']['path'], config['calc_detector']['path'],
-                        config['classifier']['path'], settings['classifier_threshold'],
-                        device=config.get('device', 'cpu'), conf=settings['conf'], max_lesions=settings['max_lesions'])
-                    model, detector = 'YOLOv8s 1536 + YOLOv8s tiles + EfficientNet-B4 (3-class)', 'mass_detector'
-                    # The frozen system already keeps only boxes >= conf; nothing more to drop.
-                    settings = dict(settings, retained_confidence=settings['conf'])
-                else:
-                    from vision.pipeline import MammogramPipeline
-                    self.pipe = MammogramPipeline(config['detector']['path'], config['classifier']['path'],
-                        device=config.get('device', 'cpu'), det_conf=settings['proposal_floor'],
-                        imgsz=settings['imgsz'], crop_pad=settings['crop_pad'], max_lesions=settings['max_lesions'])
-                    model, detector = 'YOLOv8s + EfficientNet-B4', 'detector'
-                # Deployment threshold changes the inference instance only, never the checkpoint.
-                self.pipe.threshold = settings['classifier_threshold']
-                self.settings = settings
-                # Schema 1.0 has one detector hash; the config hash covers every checkpoint hash.
-                self.provenance = {'model': model, 'model_version': config['model_version'],
-                    'source_accession': 'temporary-upload-inference', 'data_kind': 'research_output',
-                    'checkpoint_sha256': config['classifier']['sha256'], 'detector_sha256': config[detector]['sha256'],
-                    'pipeline_config_sha256': hashlib.sha256(Path(self.config_path).read_bytes()).hexdigest()}
-            result, _ = self.pipe.predict(path)
-            result = copy.deepcopy(result)
-            result['lesions'] = [v for v in result['lesions'] if v['detection_confidence'] >= self.settings['retained_confidence']]
-            lesions = result['lesions']
-            for rank, lesion in enumerate(lesions, 1):
-                lesion['id'] = rank
-            result['summary'].update(num_lesions=len(lesions),
-                max_malignancy_probability=max((v['malignancy_probability'] for v in lesions), default=0.0),
-                overall_label='no_lesion_detected' if not lesions else 'malignant_suspected' if any(v['label']=='malignant' for v in lesions) else 'benign',
-                classifier_threshold=self.settings['classifier_threshold'])
-            result['image']['path'] = 'temporary-upload'
-            return result, dict(self.provenance)
+            self.loading = self.pipe is None
+            try:
+                self._load()
+            except Exception as exc:
+                self.error = str(exc)[:200] or type(exc).__name__
+                raise
+            finally:
+                self.loading = False
+            return self._predict(path)
+
+    def _load(self):
+        if self.pipe is None:
+            config = release_config(self.config_path)
+            settings = config['pipeline']
+            if config.get('system') == 'merged':
+                from vision.system import MergedSystem
+                self.pipe = MergedSystem(config['mass_detector']['path'], config['calc_detector']['path'],
+                    config['classifier']['path'], settings['classifier_threshold'],
+                    device=config.get('device', 'cpu'), conf=settings['conf'], max_lesions=settings['max_lesions'])
+                model, detector = 'YOLOv8s 1536 + YOLOv8s tiles + EfficientNet-B4 (3-class)', 'mass_detector'
+                # The frozen system already keeps only boxes >= conf; nothing more to drop.
+                settings = dict(settings, retained_confidence=settings['conf'])
+            else:
+                from vision.pipeline import MammogramPipeline
+                self.pipe = MammogramPipeline(config['detector']['path'], config['classifier']['path'],
+                    device=config.get('device', 'cpu'), det_conf=settings['proposal_floor'],
+                    imgsz=settings['imgsz'], crop_pad=settings['crop_pad'], max_lesions=settings['max_lesions'])
+                model, detector = 'YOLOv8s + EfficientNet-B4', 'detector'
+            # Deployment threshold changes the inference instance only, never the checkpoint.
+            self.pipe.threshold = settings['classifier_threshold']
+            self.settings = settings
+            # Schema 1.0 has one detector hash; the config hash covers every checkpoint hash.
+            self.provenance = {'model': model, 'model_version': config['model_version'],
+                'source_accession': 'temporary-upload-inference', 'data_kind': 'research_output',
+                'checkpoint_sha256': config['classifier']['sha256'], 'detector_sha256': config[detector]['sha256'],
+                'pipeline_config_sha256': hashlib.sha256(Path(self.config_path).read_bytes()).hexdigest()}
+            self.error = None
+
+    def _predict(self, path):
+        details = [] if hasattr(self.pipe, 'calc') else None  # only the merged system explains spots
+        result, _ = self.pipe.predict(path, details) if details is not None else self.pipe.predict(path)
+        result = copy.deepcopy(result)
+        keep = [i for i, v in enumerate(result['lesions']) if v['detection_confidence'] >= self.settings['retained_confidence']]
+        result['lesions'] = [result['lesions'][i] for i in keep]
+        lesions = result['lesions']
+        for rank, lesion in enumerate(lesions, 1):
+            lesion['id'] = rank
+        result['summary'].update(num_lesions=len(lesions),
+            max_malignancy_probability=max((v['malignancy_probability'] for v in lesions), default=0.0),
+            overall_label='no_lesion_detected' if not lesions else 'malignant_suspected' if any(v['label']=='malignant' for v in lesions) else 'benign',
+            classifier_threshold=self.settings['classifier_threshold'])
+        result['image']['path'] = 'temporary-upload'
+        source = dict(self.provenance)
+        if details is not None:
+            # Popped by the API before validation; sent beside the report, not inside it.
+            source['explain'] = [details[i] for i in keep]
+        return result, source

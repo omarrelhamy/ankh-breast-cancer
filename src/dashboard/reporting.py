@@ -27,11 +27,19 @@ def compare(imaging, genomic):
     }
 
 
+def genomic_sentence(classes):
+    """Plain-language count of variant classifications (no raw JSON in the report text)."""
+    if not classes:
+        return 'Genomic evidence: no variant file analyzed, or no variants retained.'
+    parts = ', '.join(f"{n} {k.replace('_', ' ')}" for k, n in sorted(classes.items()) if n)
+    return 'Genomic variant classifications: ' + (parts or 'none') + '. Conflicting and uncertain classifications remain unresolved.'
+
+
 def narrative(comparison, *, client=None):
     clauses = {
         'scope': 'These are independent research evidence streams with unverified patient pairing.',
         'imaging': 'Imaging output: ' + comparison['imaging_status'].replace('_', ' ') + '. A missed lesion does not establish benignity.',
-        'genomics': 'Genomic variant classifications: ' + json.dumps(comparison['genomic_classifications'], sort_keys=True) + '. Conflicting and uncertain classifications remain unresolved.',
+        'genomics': genomic_sentence(comparison['genomic_classifications']),
         'limits': 'Inherited susceptibility does not establish current malignancy. No combined probability, confirmed molecular subtype or clinical validation is available.',
     }
     order = list(clauses)

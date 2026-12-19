@@ -1,4 +1,7 @@
-"""Real browser demonstration: synthetic imaging + verified public variants. No inference."""
+"""Real browser check of the dashboard with the verified public ClinVar demo data. No imaging
+models: sample cases use their saved real outputs (with known diagnoses), sample and uploaded VCFs
+are matched against real ClinVar, and a live mammogram run must show the plain "models are not
+set up" message."""
 
 from __future__ import annotations
 
@@ -6,6 +9,7 @@ import argparse
 import json
 import os
 import shutil
+import re
 import socket
 import subprocess
 import sys
@@ -14,10 +18,14 @@ import time
 from pathlib import Path
 from urllib.request import urlopen
 
-from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
-from dashboard.demo import imaging_fixture
+
+
+def analyze(page):
+    """Press Analyze and wait until the run (and any error) has finished."""
+    page.locator("#analyze").click()
+    expect(page.locator("body")).not_to_have_class("busy", timeout=120_000)
 
 
 def run(url, data_dir, screenshots=None):
@@ -32,113 +40,131 @@ def run(url, data_dir, screenshots=None):
         )
         try:
             page = browser.new_page(
-                viewport={"width": 1440, "height": 1100}, accept_downloads=True
+                viewport={"width": 1440, "height": 900}, accept_downloads=True
             )
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.goto(url)
-            expect(
-                page.get_by_role("heading", name="One view. Two evidence streams.")
-            ).to_be_visible()
+            expect(page.locator(".brand-sub")).to_have_text("Breast screening research viewer")
             expect(page.locator("#download-html")).to_be_disabled()
-            page.locator("#load-demo").click()
+            expect(page.locator("#catalog-text")).to_have_text("Genetics ready")
+            expect(page.locator(".case-item", has_text="P_00016")).to_be_visible()
+
+            # 1. Sample case + the default sample VCF: the combined report opens first.
+            page.locator(".case-item", has_text="P_00016").click()
+            analyze(page)
+            expect(page.locator("#tab-report")).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#conclusion-text")).to_contain_text("Suspicious area on the mammogram")
+            page.locator("#tab-mammogram").click()
+            expect(page.locator("#assessment-word")).to_have_text("Likely cancer")
+            expect(page.locator("#finding-list li")).to_have_count(4)
+            expect(page.locator("#truth-outcome")).to_have_text("AI was right")
+            expect(page.locator("#image-view .truth-mark")).to_have_count(1)
+            expect(page.locator("#image-kind")).to_contain_text("Saved AI result")
+            # Cancer cases open with a pathogenic sample VCF; the second mass case is also caught.
+            expect(page.locator("#vcf-choice")).to_have_value(re.compile(r"sample:pathogenic_"))
+            page.locator(".case-item", has_text="P_01294").click()
+            analyze(page)
+            expect(page.locator("#assessment-word")).to_have_text("Likely cancer")
+            expect(page.locator("#truth-outcome")).to_have_text("AI was right")
+            page.locator(".case-item", has_text="P_00032").click()
+            analyze(page)
+            expect(page.locator("#assessment-word")).to_have_text("Unsure: doctor must check")
+            expect(page.locator("#finding-list .why")).to_contain_text("looks more like a benign")
+            if screenshots:
+                Path(screenshots).mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(Path(screenshots) / "sample-case.png"))
+
+            # 2. Sample VCF (one real ClinVar pathogenic variant) together with the case.
+            page.locator("#vcf-choice").select_option("sample:pathogenic_profile_01.vcf")
+            analyze(page)
+            page.locator("#tab-genetics").click()
+            expect(page.locator("#variant-rows tr")).to_have_count(1)
+            expect(page.locator("#pathogenic-count")).to_have_text("1")
+            expect(page.locator("#genome-word")).to_have_text("Higher inherited risk")
+            expect(page.locator("#genome-text")).to_contain_text("raise breast cancer risk")
+
+            # 3. The user's own VCF without any provenance JSON (real ClinVar subset).
+            with page.expect_file_chooser() as chooser:
+                page.locator("#vcf-choice").select_option("__upload__")
+            chooser.value.set_files(str(root / "clinvar_demo.vcf"))
+            page.locator("#keep-unfiltered").check()
+            analyze(page)
+            page.locator("#tab-genetics").click()
             expect(page.locator("#variant-rows tr")).to_have_count(10)
             expect(page.locator("#pathogenic-count")).to_have_text("5")
             expect(page.locator("#benign-count")).to_have_text("5")
-            expect(page.locator("#lesion-count")).to_have_text("1")
-            expect(page.locator("#image-kind")).to_have_text("Synthetic fixture")
-            expect(page.locator("#image-view")).to_be_visible()
-            expect(page.locator("#image-view rect.box")).to_be_visible()
-            expect(page.locator("#image-view rect.box")).to_have_attribute("x", "265")
-            expect(page.locator("#status")).to_contain_text("not patient diagnoses")
-            for format in ["html", "json"]:
-                with page.expect_download() as captured:
-                    page.locator("#download-" + format).click()
-                download = captured.value
-                path = Path(tmp) / download.suggested_filename
-                download.save_as(path)
-                content = path.read_text()
-                assert "unpaired_demo" in content
-                if format == "json":
-                    report = json.loads(content)
-                    assert (
-                        report["conclusion"]["patient_specific_confirmation"] is False
-                    )
-                    assert len(report["genomics"]["variants"]) == 10
-                else:
-                    assert (
-                        "Separate somatic oncogenicity: Uncertain_significance"
-                        in content
-                    )
+            expect(page.locator("#genome-kind")).to_have_text("Your VCF file")
+            page.locator("#keep-unfiltered").uncheck()
+            analyze(page)
+            page.locator("#tab-genetics").click()
+            page.locator("#panel-genetics details.more summary").click()
+            expect(page.locator("#genomic-footnote")).to_contain_text("0 of 10 records kept")
             if screenshots:
-                target = Path(screenshots)
-                target.mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=str(target / "desktop.png"), full_page=True)
-            page.locator("#demo-source").select_option("maf-2")
-            page.locator("#load-demo").click()
-            expect(page.locator("#variant-rows tr")).to_have_count(2)
-            expect(page.locator("#uncertain-count")).to_have_text("2")
-            page.locator("#reset").click()
-            expect(page.locator("#download-html")).to_be_disabled()
-            expect(page.locator("#image-empty")).to_be_visible()
-            # Exercise actual upload forms rather than only loading demo JSON.
-            page.locator("#genomic-file").set_input_files(
-                str(root / "clinvar_demo.vcf")
-            )
-            page.locator("#genomic-provenance-file").set_input_files(
-                str(root / "clinvar_demo.provenance.json")
-            )
-            page.get_by_role("button", name="Parse genomic evidence").click()
-            expect(page.locator("#genomic-footnote")).to_contain_text(
-                "0 of 10 records retained"
-            )
-            page.locator("#allow-unfiltered").check()
-            page.get_by_role("button", name="Parse genomic evidence").click()
-            expect(page.locator("#variant-rows tr")).to_have_count(10)
-            original, prov = imaging_fixture()
-            fixture = Path(tmp) / "synthetic.json"
-            fixture.write_text(json.dumps(original))
-            image = Path(tmp) / "synthetic.png"
-            Image.new("L", (800, 1000), 80).save(image)
-            page.locator("#imaging-json").set_input_files(str(fixture))
-            page.locator("#image-file").set_input_files(str(image))
-            page.locator("#model-name").fill(prov["model"])
-            page.locator("#model-version").fill(prov["model_version"])
-            page.locator("#imaging-accession").fill(prov["source_accession"])
-            page.locator("#data-kind").select_option("synthetic_fixture")
-            page.get_by_role("button", name="Load imaging evidence").click()
-            expect(page.locator("#lesion-count")).to_have_text("1")
-            expect(page.locator("#variant-rows tr")).to_have_count(10)
-            expect(page.locator("#error")).to_be_hidden()
+                page.screenshot(path=str(Path(screenshots) / "genetics.png"))
+
+            # 4. Report download carries the unpaired, non-diagnostic conclusion.
+            page.locator("#keep-unfiltered").check()
+            analyze(page)
             expect(page.locator("#download-html")).to_be_enabled()
-            page.set_viewport_size({"width": 390, "height": 844})
-            assert page.evaluate(
-                "document.documentElement.scrollWidth <= window.innerWidth"
-            )
-            expect(page.locator("#load-demo")).to_be_visible()
-            if screenshots:
-                page.screenshot(
-                    path=str(Path(screenshots) / "mobile.png"), full_page=True
-                )
-            # Invalid input invalidates prior exports, shows error, leaves no fabricated score.
-            fixture.write_text("{invalid")
-            page.locator("#imaging-json").set_input_files(str(fixture))
-            page.get_by_role("button", name="Load imaging evidence").click()
+            with page.expect_download() as captured:
+                page.locator("#download-html").click()
+            path = Path(tmp) / captured.value.suggested_filename
+            captured.value.save_as(path)
+            assert "unpaired_demo" in path.read_text()
+
+            # 5. A live run without configured models gives a plain message.
+            page.locator(".case-item", has_text="P_00016").click()
+            page.locator("#live-samples").check()
+            analyze(page)
+            expect(page.locator("#error")).to_contain_text("Imaging models are not set up")
+
+            # 6. A damaged upload is refused before any model runs.
+            bad = Path(tmp) / "broken.png"
+            bad.write_bytes(b"not an image")
+            with page.expect_file_chooser() as chooser:
+                page.locator(".upload-item").click()
+            chooser.value.set_files(str(bad))
+            analyze(page)
             expect(page.locator("#error")).to_be_visible()
-            expect(page.locator("#download-html")).to_be_disabled()
+
+            # 7. Sections (How to Use, About, Model Performance), Arabic switch, phone width.
+            page.locator('.nav-item[data-view="how"]').click()
+            expect(page.locator("#view-how")).to_contain_text("Watch a Guided Demo")
+            page.locator('.nav-item[data-view="about"]').click()
+            expect(page.locator("#view-about")).to_contain_text("4.4 MB")
+            page.locator("#open-performance").click()
+            expect(page.locator("#performance")).to_be_visible()
+            expect(page.locator("#performance")).to_contain_text("0.629")
+            expect(page.locator("#perf-chart text")).to_have_count(10)
+            page.keyboard.press("Escape")
+            expect(page.locator("#view-analyze")).to_be_visible()
+            page.locator("#open-vcf").click()
+            expect(page.locator("#vcf-sheet .vcf-table tbody tr").first).to_be_visible()
+            expect(page.locator("#vcf-sheet .vcf-download")).to_have_attribute("href", re.compile(r"/api/samples/vcf/.+\.vcf\?download=1$"))
+            page.keyboard.press("Escape")
+            expect(page.locator("#vcf-sheet")).not_to_be_visible()
+            page.locator("#lang").click()
+            expect(page.locator("html")).to_have_attribute("dir", "rtl")
+            page.locator("#lang").click()
+            page.set_viewport_size({"width": 390, "height": 844})
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            if screenshots:
+                page.screenshot(path=str(Path(screenshots) / "mobile.png"), full_page=True)
             assert not errors, errors
             assert page.evaluate("localStorage.length + sessionStorage.length") == 0
             return {
                 "browser": "Chromium",
-                "desktop": "1440×1100",
-                "mobile": "390×844",
                 "real_clinvar_variants": 10,
-                "real_somatic_records": 2,
-                "synthetic_imaging": True,
-                "upload_forms": "passed",
+                "sample_case_saved_result": "passed",
+                "known_diagnosis": "passed",
+                "main_flow_sample_vcf": "passed",
+                "main_flow_vcf_without_provenance": "passed",
                 "filter_toggle": "passed",
-                "html_json_downloads": "passed",
+                "html_download": "passed",
+                "mammogram_without_models_message": "passed",
                 "invalid_upload": "passed",
+                "arabic_rtl": "passed",
                 "horizontal_overflow": False,
                 "page_errors": errors,
             }
@@ -153,9 +179,7 @@ def run(url, data_dir, screenshots=None):
             )
             if screenshots:
                 Path(screenshots).mkdir(parents=True, exist_ok=True)
-                page.screenshot(
-                    path=str(Path(screenshots) / "failure.png"), full_page=True
-                )
+                page.screenshot(path=str(Path(screenshots) / "failure.png"), full_page=True)
             raise
         finally:
             browser.close()
@@ -175,7 +199,18 @@ def main():
                 sock.bind(("127.0.0.1", 0))
                 port = sock.getsockname()[1]
             url = f"http://127.0.0.1:{port}"
-            env = {**os.environ, "ANKH_PUBLIC_DEMO_DIR": str(args.data_dir.resolve())}
+            samples = Path(tempfile.mkdtemp(prefix="ankh-samples-"))
+            from genomics.demo_profiles import build
+
+            build(args.data_dir.resolve() / "clinvar_demo.vcf", samples / "vcf")
+            (samples / "mammograms").mkdir()
+            for image in (Path(__file__).resolve().parents[2] / "docs/demo").glob("*.jpg"):
+                shutil.copyfile(image, samples / "mammograms" / image.name)
+            (samples / "results").mkdir()
+            for result in (Path(__file__).resolve().parents[2] / "docs/demo/results").glob("*.json"):
+                shutil.copyfile(result, samples / "results" / result.name)
+            env = {**os.environ, "ANKH_PUBLIC_DEMO_DIR": str(args.data_dir.resolve()),
+                   "ANKH_SAMPLES_DIR": str(samples)}
             process = subprocess.Popen(
                 [
                     sys.executable,

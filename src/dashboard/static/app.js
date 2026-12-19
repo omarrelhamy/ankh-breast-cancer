@@ -1,16 +1,28 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
+const UPLOAD = "__upload__";
+const ns = "http://www.w3.org/2000/svg";
 const state = {
-  segmentation: null,
   imaging: null,
   provenance: null,
   genomic: null,
   report: null,
   preview: null,
   busy: false,
+  health: null,
+  samples: { mammograms: [], vcf: [], results: [] },
+  saved: {}, // sample image name -> saved result JSON (with its known diagnosis)
+  profiles: {},
+  selected: "", // "sample:<name>" or UPLOAD
+  caseInfo: null, // known diagnosis of the open sample case
+  sampleResult: null, // {date} when the result shown is a saved one
+  explain: null, // per spot: AI's type, size and class split, aligned with the lesions
+  genomicSample: false,
 };
-const ns = "http://www.w3.org/2000/svg";
 const readable = (value) => String(value ?? "Unavailable").replaceAll("_", " ");
+const pct = (p) => (p * 100).toFixed(1) + "%";
+const stem = (name) => name.replace(/\.(jpe?g|png|vcf|json)$/i, "");
+
 function el(tag, text, cls) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -20,9 +32,8 @@ function el(tag, text, cls) {
 function safeLink(url, text) {
   try {
     const u = new URL(url);
-    if (u.protocol !== "https:" || u.username || u.password)
-      return el("span", text);
-    const a = el("a", text, "record-link");
+    if (u.protocol !== "https:" || u.username || u.password || u.hostname === "localhost") return el("span", text);
+    const a = el("a", text);
     a.href = u.href;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
@@ -39,12 +50,19 @@ function error(text) {
   $("error").textContent = text || "";
 }
 async function request(url, options = {}) {
-  const response = await fetch(url, options);
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch {
+    throw Error(t("err_server"));
+  }
   if (!response.ok) {
-    let msg = "Request failed";
+    let msg = `HTTP ${response.status}`;
     try {
       msg = (await response.json()).detail || msg;
     } catch {}
+    if (response.status === 413) msg = t("err_413");
+    if (response.status === 429) msg = t("err_busy");
     throw Error(typeof msg === "string" ? msg : "Invalid request fields");
   }
   return response;
@@ -52,47 +70,72 @@ async function request(url, options = {}) {
 function body() {
   return {
     case_id: "unpaired-research-workspace",
-    segmentation: state.segmentation,
+    segmentation: null,
     imaging: state.imaging,
     imaging_provenance: state.provenance,
     genomics: state.genomic,
   };
 }
-async function refresh() {
-  if (!state.imaging && !state.genomic) {
-    state.report = null;
-    render();
+
+// ---------- progress (shown over the viewer) ----------
+// One request does all the work, so the bar follows the expected wait (measured on the
+// demo machine) and the named step follows the bar. It never reaches 100% until the
+// answer is back.
+let progressTimer = null;
+function progress(title, detail, expected = 15) {
+  const box = $("progress");
+  clearInterval(progressTimer);
+  progressTimer = null;
+  if (!title) {
+    box.hidden = true;
     return;
   }
-  state.report = await (
-    await request("/api/report", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body()),
-    })
-  ).json();
-  render();
+  $("progress-title").textContent = title;
+  $("progress-detail").textContent = detail || "";
+  const start = Date.now();
+  const tick = () => {
+    const s = (Date.now() - start) / 1000;
+    const share = Math.min(0.95, s / expected);
+    $("progress-fill").style.width = (share * 100).toFixed(1) + "%";
+    $("progress-time").textContent = Math.round(s) + " s";
+    progressStep(share < 0.5 ? 1 : share < 0.85 ? 2 : 3);
+  };
+  tick();
+  progressTimer = setInterval(tick, 250);
+  box.hidden = false;
+}
+function progressStep(n) {
+  for (let i = 1; i <= 3; i++) {
+    $("ps-" + i).classList.toggle("on", i === n);
+    $("ps-" + i).classList.toggle("done", i < n);
+  }
+  coverScan($("progress"));
+  $("image-stage").classList.toggle("scanning", n === 1 && !calm);
+}
+// Keep the scan line above whatever card sits at the bottom of the viewer.
+function coverScan(card) {
+  const h = card && !card.hidden ? card.offsetHeight + 24 : 0;
+  $("image-stage").style.setProperty("--cover-h", h + "px");
 }
 async function task(fn) {
   if (state.busy) return;
   state.busy = true;
   error(null);
   document.body.classList.add("busy");
-  document
-    .querySelectorAll("button,input,select")
-    .forEach((e) => (e.disabled = true));
+  const controls = document.querySelectorAll(".form-pane button, .form-pane input, .form-pane select, #download-html");
+  controls.forEach((e) => (e.disabled = true));
   try {
     await fn();
   } catch (e) {
     error(e.message);
-    status("Input rejected. Correct the file or metadata and try again.");
+    status("");
   } finally {
+    progress(null);
+    $("image-stage").classList.remove("scanning");
     state.busy = false;
     document.body.classList.remove("busy");
-    document
-      .querySelectorAll("button,input,select")
-      .forEach((e) => (e.disabled = false));
-    $("download-html").disabled = $("download-json").disabled = !state.report;
+    controls.forEach((e) => (e.disabled = false));
+    $("download-html").disabled = !state.report;
   }
 }
 function dl(id, entries) {
@@ -101,466 +144,880 @@ function dl(id, entries) {
   for (const [key, value] of entries) {
     node.append(el("dt", key));
     const dd = el("dd");
-    dd.append(
-      key === "Source URL"
-        ? safeLink(value, value)
-        : document.createTextNode(String(value ?? "Not provided")),
-    );
+    dd.append(key === "Source URL" ? safeLink(value, value) : document.createTextNode(String(value ?? "Not provided")));
     node.append(dd);
   }
 }
-function drawImage(image) {
-  const svg = $("image-view");
-  svg.replaceChildren();
-  svg.toggleAttribute("hidden", !image);
-  $("image-empty").hidden = !!image;
-  if (!image) return;
-  const info = image.original_output.image;
-  svg.setAttribute("viewBox", `0 0 ${info.width} ${info.height}`);
-  if (state.preview) {
-    const preview = document.createElementNS(ns, "image");
-    preview.setAttribute("href", state.preview);
-    preview.setAttribute("width", info.width);
-    preview.setAttribute("height", info.height);
-    preview.setAttribute("preserveAspectRatio", "none");
-    svg.append(preview);
-  } else {
-    const text = document.createElementNS(ns, "text");
-    text.textContent = "No image preview supplied · Boxes only";
-    text.setAttribute("x", info.width * 0.05);
-    text.setAttribute("y", info.height * 0.08);
-    text.setAttribute("fill", "#aec6c6");
-    text.setAttribute("font-size", info.width * 0.028);
-    svg.append(text);
-  }
-  for (const points of state.report?.integration?.segmentation?.polygons || []) {
-    const polygon = document.createElementNS(ns, 'polygon');
-    polygon.setAttribute('points', points.map(p => p.join(',')).join(' '));
-    polygon.setAttribute('fill', 'rgba(96,200,185,0.15)');
-    polygon.setAttribute('stroke', '#60c8b9');
-    polygon.setAttribute('stroke-width', Math.max(2, info.width / 260));
-    svg.append(polygon);
-  }
-  for (let i = 0; i < image.boxes.length; i++) {
-    const b = image.boxes[i],
-      box = document.createElementNS(ns, "rect");
-    for (const [k, v] of Object.entries({
-      x: b.x1,
-      y: b.y1,
-      width: b.x2 - b.x1,
-      height: b.y2 - b.y1,
-    }))
-      box.setAttribute(k, v);
-    box.setAttribute("class", "box");
-    box.setAttribute("stroke-width", Math.max(2, info.width / 260));
-    svg.append(box);
-    const label = document.createElementNS(ns, "text");
-    label.textContent = `${String(i + 1).padStart(2, "0")} · detection ${(b.confidence * 100).toFixed(1)}%`;
-    label.setAttribute("x", b.x1);
-    label.setAttribute(
-      "y",
-      Math.max(info.height * 0.03, b.y1 - info.height * 0.012),
-    );
-    label.setAttribute("class", "box-label");
-    label.setAttribute("font-size", info.width * 0.023);
-    svg.append(label);
-  }
+
+// ---------- viewer ----------
+function lesionList(image) {
+  return image?.original_output?.lesions || [];
 }
-function render() {
-  $('report-narrative').textContent = state.report?.narrative?.text || 'Load evidence to generate a report.';
-  $('report-mode').textContent = readable(state.report?.narrative?.mode || 'No report');
-  $('segmentation-status').textContent = 'Segmentation: ' + readable(state.report?.integration?.segmentation?.status || 'unavailable');
-  const image = state.report?.imaging || null,
-    g = state.report?.genomics || null;
-  drawImage(image);
-  $("image-kind").textContent = image
-    ? image.data_kind === "synthetic_fixture"
-      ? "Synthetic fixture"
-      : "Imported model output"
-    : "No input";
-  $("image-kind").className =
-    "chip" + (image?.data_kind === "synthetic_fixture" ? " synthetic" : "");
-  $("probability").textContent = image
-    ? "malignancy_probability" in image
-      ? (image.malignancy_probability * 100).toFixed(1) + "%"
-      : "N/A"
-    : "—";
-  $("lesion-count").textContent = image ? image.boxes.length : "—";
-  $("detection-label").textContent =
-    image?.data_kind === "synthetic_fixture"
-      ? "Illustrative boxes · No model inference"
-      : "Existing model outputs only";
-  $("probability-label").textContent =
-    image?.data_kind === "synthetic_fixture"
-      ? "Illustrative probability · Not a model result"
-      : "Maximum detected-lesion model probability";
-  $("image-warning").textContent =
-    (image?.provenance?.input_kind === "synthetic_fixture" ? "Synthetic input / real model inference. Not a patient mammogram." : null) || image?.warning ||
-    "Model output is not a clinical diagnosis. No patient linkage is established.";
-  dl(
-    "image-source",
-    image
-      ? [
-          ["Model", image.model],
-          ["Input kind", image.provenance.input_kind],
-          ["Model version", image.provenance.model_version],
-          ["Output source", image.provenance.source_accession],
-          ["Checkpoint SHA256", image.provenance.checkpoint_sha256],
-          ["Verification", image.provenance_status],
-        ]
-      : [],
-  );
-  $("genome-kind").textContent = g
-    ? g.sample_type === "reference_catalog"
-      ? "Reference variant catalog"
-      : readable(g.sample_type)
-    : "No input";
+function svgNode(tag, attrs) {
+  const node = document.createElementNS(ns, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+function drawViewer() {
+  const svg = $("image-view");
+  const image = state.report?.imaging || null;
+  const size = image?.original_output?.image || state.previewSize;
+  const href = state.preview;
+  svg.replaceChildren();
+  const show = Boolean(size && (href || image));
+  svg.toggleAttribute("hidden", !show);
+  $("image-empty").hidden = show;
+  $("layers").hidden = !image;
+  $("truth-layer").hidden = !(image && state.caseInfo);
+  // Outline layer: ready for segmentation masks. Shown only when a finding carries one.
+  const outlines = (state.explain || []).some((x) => Array.isArray(x?.outline) && x.outline.length > 2);
+  $("outline-layer").hidden = !(image && outlines);
+  if (!show) return;
+  svg.setAttribute("viewBox", `0 0 ${size.width} ${size.height}`);
+  if (href) svg.append(svgNode("image", { href, width: size.width, height: size.height, preserveAspectRatio: "none" }));
+  if (!image) return;
+  const scale = Math.max(size.width, size.height / 2);
+  const stroke = Math.max(3, scale / 220);
+  const lesions = lesionList(image);
+  image.boxes.forEach((b, i) => {
+    const x = state.explain?.[i];
+    const label = spotState(lesions[i], x);
+    const g = svgNode("g", { class: "finding " + label, "data-i": i });
+    g.style.animationDelay = 120 + i * 90 + "ms";
+    const boxLayer = svgNode("g", { class: "layer-box" });
+    boxLayer.append(svgNode("rect", { x: b.x1, y: b.y1, width: b.x2 - b.x1, height: b.y2 - b.y1, "stroke-width": stroke, class: "box" }));
+    g.append(boxLayer);
+    if (Array.isArray(x?.outline) && x.outline.length > 2) {
+      const d = x.outline.map(([px, py], k) => (k ? "L" : "M") + px + " " + py).join(" ") + " Z";
+      const outlineLayer = svgNode("g", { class: "layer-outline" });
+      outlineLayer.append(svgNode("path", { d, "stroke-width": stroke, class: "outline" }));
+      g.append(outlineLayer);
+    }
+    const tag = scale * 0.045;
+    const tx = Math.max(0, b.x1 - tag * 1.1);
+    const ty = Math.max(0, b.y1 - tag * 0.1);
+    g.append(svgNode("rect", { x: tx, y: ty, width: tag, height: tag, rx: tag * 0.18, class: "tag" }));
+    const num = svgNode("text", { x: tx + tag / 2, y: ty + tag * 0.72, "font-size": tag * 0.62, "text-anchor": "middle", direction: "ltr" });
+    num.textContent = String(i + 1);
+    g.append(num);
+    const tip = svgNode("title", {});
+    tip.textContent = `${i + 1}: ${t("s_" + label)}`;
+    g.append(tip);
+    svg.append(g);
+  });
+  if (state.caseInfo?.lesion_box_xyxy) {
+    // The biopsy-confirmed lesion: a dashed cyan ring with a text label, so it never
+    // looks like one of the AI's numbered boxes.
+    const [x1, y1, x2, y2] = state.caseInfo.lesion_box_xyxy;
+    const pad = scale * 0.03;
+    const g = svgNode("g", { class: "truth-mark-group" });
+    const ring = svgNode("ellipse", {
+      cx: (x1 + x2) / 2,
+      cy: (y1 + y2) / 2,
+      rx: (x2 - x1) / 2 + pad,
+      ry: (y2 - y1) / 2 + pad,
+      class: "truth-mark",
+      fill: "none",
+      "stroke-width": stroke,
+      "stroke-dasharray": `${stroke * 3} ${stroke * 2.5}`,
+    });
+    const label = svgNode("text", {
+      x: (x1 + x2) / 2,
+      y: y2 + pad + scale * 0.05,
+      "font-size": scale * 0.035,
+      "text-anchor": "middle",
+      class: "truth-tag",
+      "stroke-width": scale * 0.006,
+    });
+    label.textContent = t("layer_truth");
+    g.append(ring, label);
+    svg.append(g);
+  }
+  svg.classList.toggle("hide-ai", !$("show-ai").checked);
+  svg.classList.toggle("hide-truth", !$("show-truth").checked);
+  svg.classList.toggle("show-outline", outlines && $("show-outline").checked);
+}
+function highlight(i, on) {
+  for (const node of document.querySelectorAll(`#image-view .finding[data-i="${i}"], #finding-list li[data-i="${i}"]`))
+    node.classList.toggle("hot", on);
+}
+
+// ---------- mammogram report ----------
+// A spot is flagged when its cancer score reaches the frozen alert line (unchanged).
+// Among flagged spots, "unsure" means the AI's own top guess for that spot is benign or
+// normal tissue; "likely" means cancer is its top guess. No new threshold is involved.
+function spotState(lesion, x) {
+  if (!lesion || lesion.label !== "malignant") return "clear";
+  const p = x?.probabilities;
+  if (!p) return "flagged";
+  return p.malignant >= Math.max(p.benign, p.normal) ? "likely" : "unsure";
+}
+const whole = (p) => Math.round(p * 100) + "%";
+function sizeWord(x, image) {
+  if (!x?.size_px) return "";
+  const share = Math.max(...x.size_px) / Math.min(image.width, image.height);
+  return t(share < 0.12 ? "size_small" : share < 0.3 ? "size_medium" : "size_large");
+}
+function topGuess(p) {
+  return ["malignant", "benign", "normal"].reduce((a, b) => (p[b] > p[a] ? b : a));
+}
+function reason(stateName, lesion, x, line) {
+  const p = x?.probabilities;
+  const score = whole(lesion.malignancy_probability);
+  if (!p) return t(stateName === "clear" ? "r_clear_simple" : "r_flag_simple", { score, line });
+  const top = topGuess(p);
+  const vars = { score, line, top: t("g_" + top), topp: whole(p[top]) };
+  if (stateName === "likely") return t("r_likely", vars);
+  if (stateName === "unsure") return t("r_unsure", vars);
+  return t(top === "malignant" ? "r_clear_simple" : "r_clear", vars);
+}
+function splitBar(x, lesion, line) {
+  const bar = el("div", undefined, "split");
+  const p = x?.probabilities || { malignant: lesion.malignancy_probability };
+  for (const [key, cls] of [["malignant", "c-cancer"], ["benign", "c-benign"], ["normal", "c-normal"]]) {
+    if (p[key] == null) continue;
+    const part = el("i", undefined, cls);
+    part.style.width = (p[key] * 100).toFixed(1) + "%";
+    part.title = t("k_" + (key === "malignant" ? "cancer" : key)) + " " + whole(p[key]);
+    bar.append(part);
+  }
+  const tick = el("b", undefined, "line");
+  tick.style.insetInlineStart = (line * 100).toFixed(1) + "%";
+  tick.title = t("line_title");
+  bar.append(tick);
+  return bar;
+}
+function renderImaging() {
+  const image = state.report?.imaging || null;
+  $("image-placeholder").hidden = !!image;
+  $("image-result").hidden = !image;
+  if (!image) return;
+  const synthetic = image.data_kind === "synthetic_fixture";
+  const s = image.original_output.summary;
+  const size = image.original_output.image;
+  const line = s.classifier_threshold ?? 0.2;
+  const lesions = lesionList(image);
+  const states = lesions.map((l, i) => spotState(l, state.explain?.[i]));
+  const flagged = states.filter((v) => v !== "clear").length;
+  const verdict = !lesions.length
+    ? "none"
+    : states.includes("likely")
+      ? "likely"
+      : states.includes("flagged")
+        ? "flagged"
+        : states.includes("unsure")
+          ? "unsure"
+          : "clear";
+  const tone = { likely: "bad", flagged: "bad", unsure: "warn", clear: "clear", none: "clear" }[verdict];
+  state.imageTone = tone;
+  $("image-verdict").className = "verdict " + tone;
+  $("verdict-use").setAttribute("href", { bad: "#i-alert", warn: "#i-question", clear: "#i-minus" }[tone]);
+  $("assessment-word").textContent = t("w_" + verdict);
+  $("assessment-text").textContent = t("v_" + verdict, { n: flagged, total: lesions.length });
+
+  const info = state.caseInfo;
+  $("truth-box").hidden = !info;
+  if (info) {
+    $("truth-text").textContent = t("truth_text", {
+      pathology: t("pathology_" + info.pathology),
+      abnormality: t("abnormality_" + info.abnormality),
+    });
+    const suspicious = s.overall_label === "malignant_suspected";
+    const cancer = info.pathology === "malignant";
+    const key = cancer ? (suspicious ? "o_correct" : "o_missed") : suspicious ? "o_false_alarm" : "o_correct";
+    $("truth-outcome").textContent = t(key);
+    $("truth-outcome").className = "outcome " + (key === "o_correct" ? "good" : "bad");
+  }
+
+  const list = $("finding-list");
+  list.replaceChildren();
+  lesions.forEach((l, i) => {
+    const x = state.explain?.[i];
+    const st = states[i];
+    const li = el("li", undefined, "finding-row " + st);
+    li.dataset.i = i;
+    li.tabIndex = 0;
+    const kind = x?.type ? t("type_" + x.type) : "";
+    const head = el("div", undefined, "spot-head");
+    head.append(el("span", String(i + 1), "n"), el("span", t("s_" + st), "label"), el("span", [kind, sizeWord(x, size)].filter(Boolean).join(" · "), "meta"));
+    li.append(head, splitBar(x, l, line), el("p", reason(st, l, x, whole(line)), "why"));
+    for (const [ev, on] of [["mouseenter", true], ["mouseleave", false], ["focus", true], ["blur", false]])
+      li.addEventListener(ev, () => highlight(i, on));
+    list.append(li);
+  });
+  if (!lesions.length) list.append(el("li", t("no_findings"), "finding-row none"));
+
+  $("image-kind").textContent = synthetic ? t("chip_synth") : state.sampleResult ? t("chip_saved", { date: state.sampleResult.date }) : t("chip_live");
+  $("image-warning").textContent = (state.sampleResult ? t("saved_note", { date: state.sampleResult.date }) + " " : "") + t("img_note");
+  dl("image-source", [
+    ["Model", image.model],
+    ["Model version", image.provenance.model_version],
+    ["Input kind", readable(image.provenance.input_kind || image.data_kind)],
+    ["Classifier checkpoint SHA256", image.provenance.checkpoint_sha256],
+    ["Detector checkpoint SHA256", image.provenance.detector_sha256],
+    ["Verification", readable(image.provenance_status)],
+  ]);
+}
+
+// ---------- genetics report ----------
+const RISKY = ["pathogenic", "likely_pathogenic"];
+const SAFE = ["benign", "likely_benign"];
+function geneName(v) {
+  return (v.gene || t("unknown_gene")).split("|")[0].split(":")[0];
+}
+function renderGenomics() {
+  const g = state.report?.genomics || null;
   $("genome-empty").hidden = !!g;
-  $("variant-scroll").hidden = !g;
+  $("genome-result").hidden = !g;
+  $("genetics-dot").hidden = !g;
+  if (!g) return;
+  $("genome-kind").textContent =
+    g.sample_type === "reference_catalog"
+      ? t("chip_catalog")
+      : g.source?.version === "local-upload"
+        ? t("chip_vcf_own")
+        : state.genomicSample
+          ? t("chip_vcf_sample")
+          : readable(g.sample_type);
+  const variants = g.variants || [];
+  const count = (states) => variants.filter((v) => states.includes(v.clinical_significance)).length;
+  const pathogenic = count(RISKY);
+  const benign = count(SAFE);
+  const other = variants.length - pathogenic - benign;
+  $("pathogenic-count").textContent = pathogenic;
+  $("benign-count").textContent = benign;
+  $("uncertain-count").textContent = other;
+  const genes = [...new Set(variants.filter((v) => RISKY.includes(v.clinical_significance)).map(geneName))];
+  let tone = "neutral",
+    word = t("g_w_unknown"),
+    text;
+  if (!variants.length) text = g.counts.input > 0 ? t("g_v_none_kept", { n: g.counts.input }) : t("g_v_empty");
+  else if (pathogenic) [tone, word, text] = ["bad", t("g_w_risk"), t("g_v_bad", { n: pathogenic, genes: genes.join(", ") })];
+  else if (benign && !other) [tone, word, text] = ["clear", t("g_w_ok"), t("g_v_ok", { n: benign })];
+  else [word, text] = [t(benign ? "g_w_ok" : "g_w_unknown"), t("g_v_unknown", { n: other })];
+  $("genome-verdict").className = "verdict " + tone;
+  $("genome-word").textContent = word;
+  $("genome-text").textContent = text;
+  $("genetics-dot").className = "tab-dot " + tone;
+  state.genomeTone = tone;
+
   const rows = $("variant-rows");
   rows.replaceChildren();
-  const variants = g?.variants || [];
-  const count = (states) =>
-    variants.filter((v) => states.includes(v.clinical_significance)).length;
-  $("benign-count").textContent = g ? count(["benign", "likely_benign"]) : "—";
-  $("pathogenic-count").textContent = g
-    ? count(["pathogenic", "likely_pathogenic"])
-    : "—";
-  $("uncertain-count").textContent = g
-    ? count(["uncertain_significance", "conflicting", "unavailable"])
-    : "—";
   for (const v of variants) {
     const tr = el("tr");
+    const genesOf = (v.gene || t("unknown_gene")).split("|").map((x) => x.split(":")[0]);
     const a = el("td");
-    const genes = (v.gene || "Unknown gene")
-      .split("|")
-      .map((x) => x.split(":")[0]);
-    const gene = el(
-      "span",
-      genes[0] + (genes.length > 1 ? ` +${genes.length - 1}` : ""),
-      "gene",
-    );
-    gene.title = genes.join(", ");
-    a.append(
-      gene,
-      el("span", `${v.chromosome}:${v.position} ${v.ref}›${v.alt}`, "allele"),
-    );
+    const gene = el("span", genesOf[0] + (genesOf.length > 1 ? ` +${genesOf.length - 1}` : ""), "gene");
+    gene.title = genesOf.join(", ");
+    a.append(gene);
+    const key = v.clinical_significance;
     const b = el("td");
     b.append(
-      el(
-        "span",
-        readable(v.clinical_significance),
-        "classification " + v.clinical_significance,
-      ),
-      el("span", readable(v.interpretation_status), "condition"),
+      el("span", I18N.en["mean_" + key] ? t("mean_" + key) : readable(key), "classification " + key),
+      el("span", I18N.en["why_" + key] ? t("why_" + key) : "", "sub"),
     );
-    if (v.somatic_consequence)
-      b.append(
-        el(
-          "span",
-          "Somatic consequence: " + readable(v.somatic_consequence),
-          "condition",
-        ),
-      );
     const c = el("td");
     c.append(
-      v.evidence_source
-        ? safeLink(
-            v.evidence_source,
-            v.evidence_accession || "ClinVar evidence",
-          )
-        : el("span", "No allele-exact local evidence", "review"),
-      el("span", readable(v.condition), "condition"),
-      el("span", readable(v.review_status), "review"),
+      v.evidence_source ? safeLink(v.evidence_source, v.evidence_accession || "ClinVar") : el("span", t("no_match"), "sub"),
+      el("span", `chr${v.chromosome}:${v.position} ${v.ref}>${v.alt}`, "sub allele"),
     );
-    if (v.somatic_oncogenicity?.classification_raw)
-      c.append(
-        el(
-          "span",
-          "Separate somatic oncogenicity: " +
-            readable(v.somatic_oncogenicity.classification_raw),
-          "onc",
-        ),
-      );
-    if (v.warnings?.length) {
-      const d = el("details", undefined, "variant-warnings");
-      d.append(
-        el("summary", "Uncertainty & processing notes"),
-        el("p", v.warnings.join(" ")),
-      );
-      c.append(d);
-    }
+    if (v.condition && v.condition !== "unavailable") c.append(el("span", readable(v.condition), "sub"));
     tr.append(a, b, c);
     rows.append(tr);
   }
-  if (g && !variants.length) {
+  if (!variants.length) {
     const tr = el("tr");
-    const cell = el(
-      "td",
-      "No variants retained by the selected filter policy. This is not a negative genetic diagnosis.",
-    );
+    const cell = el("td", t("no_kept_row"));
     cell.colSpan = 3;
     tr.append(cell);
     rows.append(tr);
   }
-  $("genomic-footnote").textContent = g
-    ? `${g.counts.retained} of ${g.counts.input} records retained. Classification is variant-level evidence; unknown or excluded findings do not establish benignity.`
-    : "Unavailable, uncertain and conflicting evidence remains unresolved.";
-  dl(
-    "genome-source",
-    g
-      ? [
-          ["Provider", g.source.provider],
-          ["Accession", g.source_accession],
-          ["Assembly", g.reference_build],
-          ["Version", g.source.version],
-          ["Source URL", g.source.download_url],
-          ["Input SHA256 (attributed)", g.source.sha256],
-          ["Sample context", g.sample_type],
-          [
-            "Reference assertions",
-            readable(g.verification?.reference_assertions),
-          ],
-          ["Input bytes", readable(g.verification?.original_input_bytes)],
-        ]
-      : [],
-  );
-  $("download-html").disabled = $("download-json").disabled = !state.report;
+  $("genomic-footnote").textContent = t("footnote", { kept: g.counts.retained, total: g.counts.input });
+  dl("genome-source", [
+    ["Provider", g.source.provider],
+    ["Accession", g.source_accession],
+    ["Assembly", g.reference_build],
+    ["Version", g.source.version],
+    ["Source URL", g.source.download_url],
+    ["Input SHA256", g.source.sha256],
+    ["ClinVar check", readable(g.verification?.reference_assertions)],
+  ]);
 }
-$("load-demo").addEventListener("click", () =>
-  task(async () => {
-    status("Loading verified public examples…");
-    const value = await (
-      await request(
-        "/api/demo?source=" + encodeURIComponent($("demo-source").value),
-      )
+
+function renderSummary() {
+  const image = state.report?.imaging || null;
+  const g = state.report?.genomics || null;
+  const both = Boolean(image || g);
+  $("report-empty").hidden = both;
+  $("report-result").hidden = !both;
+  if (!both) return;
+  const tile = (id, tone, word) => {
+    $(id).className = "row sum-tile " + (word ? tone : "empty");
+    $(id + "-word").textContent = word || t("sum_none");
+  };
+  const imageTone = image ? state.imageTone : null;
+  tile("sum-image", imageTone, image ? $("assessment-word").textContent : "");
+  tile("sum-gen", state.genomeTone, g ? $("genome-word").textContent : "");
+  // Rule-based reading of both results together. It never merges them into one score.
+  const variants = g?.variants || [];
+  const risky = variants.filter((v) => RISKY.includes(v.clinical_significance));
+  const genes = [...new Set(risky.map(geneName))].join(", ");
+  const unclear = variants.length - risky.length - variants.filter((v) => SAFE.includes(v.clinical_significance)).length;
+  let key;
+  if (!imageTone) key = "c_no_image";
+  else if (!g) key = "c_no_vcf";
+  else key = { bad: "c_flag", warn: "c_unsure", clear: "c_clear" }[imageTone] + (risky.length ? "_risk" : "_norisk");
+  $("conclusion-text").textContent = t(key, { genes });
+  const flags = $("flag-list");
+  flags.replaceChildren();
+  const spots = image ? lesionList(image).filter((l) => l.label === "malignant").length : 0;
+  if (image) flags.append(el("li", t("f_spots", { n: spots }), "row " + (spots ? "bad" : "clear")));
+  for (const v of risky) flags.append(el("li", geneName(v) + " · " + t("mean_" + v.clinical_significance), "row bad"));
+  if (g && !risky.length) flags.append(el("li", t("f_no_gene"), "row clear"));
+  $("conclusion-extra").textContent = [unclear > 0 ? t("c_unclear", { n: unclear }) : "", risky.length ? t("c_subtype") : ""].filter(Boolean).join(" ");
+}
+$("sum-image").addEventListener("click", () => selectTab("mammogram"));
+$("sum-gen").addEventListener("click", () => selectTab("genetics"));
+// ---------- motion ----------
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
+
+// Guided demo: a short walk-through over the open mammogram. It runs only when the
+// user presses "Watch a Guided Demo", never on its own.
+let introRun = 0;
+function introBox() {
+  let box = $("intro");
+  if (box) return box;
+  box = el("div", undefined, "intro");
+  box.id = "intro";
+  box.hidden = true;
+  box.setAttribute("role", "status");
+  box.setAttribute("aria-live", "polite");
+  const n = el("span", "", "intro-n");
+  n.id = "intro-n";
+  const words = el("span");
+  const title = el("strong");
+  title.id = "intro-title";
+  const text = el("span");
+  text.id = "intro-text";
+  words.append(title, text);
+  box.append(n, words);
+  $("image-stage").append(box);
+  return box;
+}
+async function intro() {
+  const run = ++introRun;
+  const box = introBox();
+  const svg = $("image-view");
+  const live = () => run === introRun && !state.busy && !state.report;
+  const ghosts = [];
+  const ghost = (fx, fy, f) => {
+    const size = state.previewSize;
+    if (!size || svg.hidden) return;
+    const w = Math.min(size.width, size.height) * f;
+    const g = svgNode("rect", { x: size.width * fx, y: size.height * fy, width: w, height: w, rx: w * 0.1, class: "ghost", "stroke-width": Math.max(4, size.width / 260) });
+    svg.append(g);
+    ghosts.push(g);
+  };
+  box.hidden = false;
+  const scenes = [
+    [1, () => { coverScan(box); $("image-stage").classList.toggle("scanning", !calm); }],
+    [2, () => { $("image-stage").classList.remove("scanning"); ghost(0.58, 0.4, 0.16); ghost(0.55, 0.66, 0.13); }],
+    [3, () => ghosts[1]?.classList.add("flag")],
+    [4, null],
+  ];
+  for (const [n, action] of scenes) {
+    if (!live()) break;
+    action?.();
+    $("intro-n").textContent = n === 4 ? "✓" : n;
+    $("intro-title").textContent = t("i" + n);
+    $("intro-text").textContent = " " + t("i" + n + "_p");
+    box.style.animation = "none";
+    void box.offsetWidth;
+    box.style.animation = "";
+    await new Promise((r) => setTimeout(r, n === 4 ? 2600 : 2200));
+  }
+  ghosts.forEach((g) => g.remove());
+  if (run === introRun) {
+    box.hidden = true;
+    if (!state.busy) $("image-stage").classList.remove("scanning");
+  }
+}
+function stopIntro() {
+  introRun++;
+  if ($("intro")) $("intro").hidden = true;
+  document.querySelectorAll("#image-view .ghost").forEach((g) => g.remove());
+}
+$("replay").addEventListener("click", () => {
+  showView("analyze");
+  selectTab("report");
+  if (state.report) {
+    clearResult();
+    render();
+  }
+  intro();
+});
+
+function render() {
+  drawViewer();
+  renderImaging();
+  renderGenomics();
+  renderSummary();
+  $("download-html").disabled = !state.report;
+}
+
+// ---------- sections: Analyze, How to Use, About, Model Performance ----------
+const VIEWS = ["analyze", "how", "about", "performance"];
+function showView(name, focus) {
+  if (!VIEWS.includes(name)) name = "analyze";
+  for (const v of VIEWS) $("view-" + v).hidden = v !== name;
+  for (const link of document.querySelectorAll(".nav-item, .tab-item")) {
+    if (link.dataset.view === name) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  const hash = name === "analyze" ? location.pathname + location.search : "#" + name;
+  if ((location.hash || "#analyze") !== "#" + name) history.replaceState(null, "", hash);
+  if (focus) $("view-" + name).querySelector("h1")?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+for (const link of document.querySelectorAll(".nav-item, .tab-item, .brand")) {
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    showView(link.dataset.view || "analyze", true);
+  });
+}
+addEventListener("hashchange", () => showView(location.hash.slice(1)));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("view-performance").hidden) showView("analyze", true);
+});
+
+// Model performance chart: real Phase 5 test numbers (676 mammograms), drawn as bars.
+function drawChart() {
+  const svg = $("perf-chart");
+  const desc = $("perf-chart-desc");
+  svg.replaceChildren(desc);
+  const rows = [
+    { key: "ch_recall", value: 0.734, text: "207 / 282" },
+    { key: "ch_false", value: 1 - 0.571, text: "≈ 4 / 10", bad: true },
+    { key: "ch_f1", value: 0.629, ci: [0.585, 0.669] },
+    { key: "ch_auc", value: 0.73, ci: [0.69, 0.769] },
+  ];
+  const W = 640, left = 170, right = 130, rowH = 44, barH = 14;
+  const track = W - left - right;
+  svg.setAttribute("viewBox", `0 0 ${W} ${rows.length * rowH + 8}`);
+  svg.setAttribute("direction", "ltr");
+  rows.forEach((r, i) => {
+    const y = i * rowH + 14;
+    const label = svgNode("text", { x: 0, y: y + barH - 2 });
+    label.textContent = t(r.key);
+    svg.append(label);
+    svg.append(svgNode("rect", { x: left, y, width: track, height: barH, rx: barH / 2, class: "track" }));
+    svg.append(svgNode("rect", { x: left, y, width: track * r.value, height: barH, rx: barH / 2, class: r.bad ? "bar-bad" : "bar-good" }));
+    if (r.ci) {
+      const [a, b] = r.ci.map((v) => left + track * v);
+      svg.append(svgNode("path", { d: `M${a} ${y - 4}V${y + barH + 4}M${a} ${y + barH / 2}H${b}M${b} ${y - 4}V${y + barH + 4}`, class: "ci" }));
+    }
+    const value = svgNode("text", { x: left + track + 12, y: y + barH - 2, class: "value" });
+    value.textContent = r.ci ? r.value.toFixed(3) : Math.round(r.value * 100) + "%";
+    svg.append(value);
+    if (r.text) {
+      const sub = svgNode("text", { x: left + track + 56, y: y + barH - 2, class: "muted" });
+      sub.textContent = r.text;
+      svg.append(sub);
+    }
+  });
+}
+// ---------- tabs ----------
+function selectTab(name) {
+  for (const tab of TABS) {
+    const on = tab === name;
+    $("tab-" + tab).setAttribute("aria-selected", on);
+    $("tab-" + tab).tabIndex = on ? 0 : -1;
+    $("panel-" + tab).hidden = !on;
+  }
+}
+const TABS = ["report", "mammogram", "genetics"];
+for (const tab of TABS) $("tab-" + tab).addEventListener("click", () => selectTab(tab));
+document.querySelector(".segmented").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const now = TABS.findIndex((tab) => $("tab-" + tab).getAttribute("aria-selected") === "true");
+  const rtl = document.documentElement.dir === "rtl";
+  const next = TABS[(now + ((e.key === "ArrowRight") !== rtl ? 1 : TABS.length - 1)) % TABS.length];
+  selectTab(next);
+  $("tab-" + next).focus();
+});
+
+// ---------- server status ----------
+function setState(id, textId, tone, text) {
+  $(id).className = "state " + tone;
+  $(textId).textContent = text;
+}
+function showHealth(h) {
+  state.health = h;
+  const m = { ready: "ok", loading: "wait", idle: "ok", failed: "bad", off: "bad" };
+  const key = h.imaging_state || (h.imaging_ready ? "ready" : "off");
+  setState("models-pill", "models-text", m[key], t("ai_" + key));
+  $("models-pill").title = h.imaging_error || "";
+  setState("catalog-pill", "catalog-text", h.catalog_ready ? "ok" : "bad", h.catalog_ready ? t("gen_ready") : t("gen_missing"));
+  const limit = h.upload_limit_bytes;
+  $("image-hint").textContent = state.uploadName || (limit && limit < 20_000_000 ? t("image_hint_limit", { mb: (limit / 1e6).toFixed(1) }) : t("image_hint"));
+}
+async function checkHealth() {
+  try {
+    const h = await (await request("/health")).json();
+    showHealth(h);
+    return h;
+  } catch {
+    setState("models-pill", "models-text", "bad", t("server_down"));
+    return null;
+  }
+}
+function readyText(h) {
+  const notes = [];
+  if (h.imaging_state === "off") notes.push(t("note_ai_off"));
+  if (h.imaging_state === "failed") notes.push(t("note_ai_failed", { error: h.imaging_error || "" }));
+  if (!h.catalog_ready) notes.push(t("note_no_catalog"));
+  return notes.length ? t("ready_limits", { notes: notes.join("; ") }) : "";
+}
+async function startup() {
+  const h = await checkHealth();
+  if (!h) return error(t("err_server"));
+  status(readyText(h));
+  if (h.imaging_state === "loading") {
+    const poll = setInterval(async () => {
+      const next = await checkHealth();
+      if (!next || next.imaging_state !== "loading") clearInterval(poll);
+    }, 3000);
+  }
+}
+// ---------- cases and files ----------
+const CASE_ORDER = ["malignant_mass.jpg", "malignant_mass_2.jpg", "malignant_calc.jpg", "benign_mass.jpg"];
+// Sample pairing: a cancer case opens with a sample VCF that has a pathogenic change, the
+// benign case with a harmless one. The files still come from different people.
+function pairVcf(name) {
+  const cancer = state.saved[name]?.case?.pathology === "malignant";
+  const want = cancer ? "pathogenic" : "benign";
+  const file = Object.values(state.profiles).find((p) => p.group === want)?.file;
+  if (file && [...$("vcf-choice").options].some((o) => o.value === "sample:" + file)) {
+    $("vcf-choice").value = "sample:" + file;
+    $("vcf-upload").hidden = true;
+    fillVcfPeek();
+  }
+}
+function fillCases() {
+  const list = $("case-list");
+  list.replaceChildren();
+  const names = [...(state.samples.mammograms || [])].sort((a, b) => (CASE_ORDER.indexOf(a) + 99) % 99 - (CASE_ORDER.indexOf(b) + 99) % 99);
+  for (const name of names) {
+    const info = state.saved[name]?.case;
+    const label = el("label", undefined, "row case-item");
+    const input = el("input");
+    input.type = "radio";
+    input.name = "case";
+    input.value = "sample:" + name;
+    const main = el("span", undefined, "row-main");
+    main.append(
+      el("span", info ? t("case_name", { id: info.patient }) : stem(name).replaceAll("_", " "), "case-name"),
+      el("span", info ? t("case_meta_" + info.abnormality) : "", "case-meta"),
+    );
+    label.append(input, main);
+    list.append(label);
+  }
+  for (const r of document.querySelectorAll('input[name="case"]')) r.checked = r.value === state.selected;
+}
+function fillVcf() {
+  const choice = $("vcf-choice");
+  const keep = choice.value;
+  choice.replaceChildren();
+  const group = document.createElement("optgroup");
+  group.label = t("group_vcf");
+  for (const name of (state.samples.vcf || []).filter((n) => n.endsWith(".vcf"))) {
+    const info = state.profiles[name];
+    const n = Number((name.match(/(\d+)\.vcf$/) || [])[1] || 0);
+    const text = info ? t(info.group === "pathogenic" ? "s_vcf_risk" : "s_vcf_safe", { n, gene: info.gene }) : stem(name);
+    group.append(new Option(text, "sample:" + name));
+  }
+  if (group.children.length) choice.append(group);
+  choice.append(new Option(t("upload_vcf"), UPLOAD));
+  const first = group.querySelector("option")?.value;
+  choice.value = keep || first || UPLOAD;
+}
+async function loadSamples() {
+  try {
+    state.samples = await (await fetch("/api/samples")).json();
+  } catch {}
+  await Promise.all(
+    (state.samples.results || []).map(async (name) => {
+      try {
+        state.saved[stem(name) + ".jpg"] = await (await fetch("/api/samples/results/" + encodeURIComponent(name))).json();
+      } catch {}
+    }),
+  );
+  if ((state.samples.vcf || []).includes("profiles.json")) {
+    try {
+      const p = await (await fetch("/api/samples/vcf/profiles.json")).json();
+      for (const item of p.profiles || []) state.profiles[item.file] = item;
+    } catch {}
+  }
+  fillCases();
+  fillVcf();
+}
+function showPreview(href) {
+  state.preview = href;
+  state.previewSize = null;
+  const img = new Image();
+  img.onload = () => {
+    if (state.preview !== href) return;
+    state.previewSize = { width: img.naturalWidth, height: img.naturalHeight };
+    drawViewer();
+  };
+  img.src = href;
+}
+function clearResult() {
+  Object.assign(state, { imaging: null, provenance: null, genomic: null, report: null, sampleResult: null, explain: null });
+  error(null);
+}
+function openCase(value) {
+  state.selected = value;
+  clearResult();
+  state.caseInfo = null;
+  state.preview = null;
+  state.previewSize = null;
+  if (value.startsWith("sample:")) {
+    const name = value.slice(7);
+    const info = state.saved[name]?.case || null;
+    $("viewer-title").textContent = info ? t("case_name", { id: info.patient }) : stem(name);
+    showPreview("/api/samples/mammograms/" + encodeURIComponent(name));
+    pairVcf(name);
+  } else {
+    $("viewer-title").textContent = state.uploadName || t("upload_own");
+    const f = $("image-upload").files[0];
+    if (f) showPreview(URL.createObjectURL(f));
+  }
+  render();
+}
+$("case-list").addEventListener("change", (e) => openCase(e.target.value));
+document.querySelector(".upload-item input").addEventListener("change", () => {
+  openCase(UPLOAD);
+  $("image-upload").click();
+});
+document.querySelector(".upload-item").addEventListener("click", (e) => {
+  if (e.target.tagName !== "INPUT" && state.selected === UPLOAD) $("image-upload").click();
+});
+$("image-upload").addEventListener("change", () => {
+  const f = $("image-upload").files[0];
+  state.uploadName = f?.name || "";
+  $("image-hint").textContent = state.uploadName || t("image_hint");
+  $("viewer-title").textContent = state.uploadName || t("upload_own");
+  clearResult();
+  if (f) showPreview(URL.createObjectURL(f));
+  render();
+});
+$("vcf-choice").addEventListener("change", () => {
+  const upload = $("vcf-choice").value === UPLOAD;
+  // Visible as a fallback where the browser blocks the automatic file dialog.
+  $("vcf-upload").hidden = !upload;
+  if (upload) $("vcf-upload").click();
+});
+for (const id of ["show-ai", "show-truth", "show-outline"]) $(id).addEventListener("change", drawViewer);
+
+async function sampleFile(kind, name) {
+  const blob = await (await request("/api/samples/" + kind + "/" + encodeURIComponent(name))).blob();
+  // Set the type from the extension: the server's guess for .vcf differs between systems.
+  const type = /\.png$/i.test(name) ? "image/png" : /\.jpe?g$/i.test(name) ? "image/jpeg" : "text/plain";
+  return new File([blob], name, { type });
+}
+
+// ---------- analysis ----------
+async function analyze() {
+  const imageChoice = state.selected;
+  const vcfChoice = $("vcf-choice").value;
+  let image = null,
+    genomic = null,
+    provenance = null,
+    saved = null;
+  if (imageChoice === UPLOAD) {
+    image = $("image-upload").files[0];
+    if (!image) throw Error(t("err_pick", { what: t("what_mammogram") }));
+  } else if (imageChoice) {
+    const name = imageChoice.slice(7);
+    saved = !$("live-samples").checked ? state.saved[name] : null;
+    if (!saved) image = await sampleFile("mammograms", name);
+  }
+  if (vcfChoice === UPLOAD) {
+    genomic = $("vcf-upload").files[0];
+    if (!genomic) throw Error(t("err_pick", { what: t("what_vcf") }));
+  } else if (vcfChoice) {
+    const name = vcfChoice.slice(7);
+    genomic = await sampleFile("vcf", name);
+    provenance = await (await sampleFile("vcf", name.replace(/\.vcf$/, ".provenance.json"))).text();
+  }
+  state.genomicSample = vcfChoice.startsWith("sample:");
+  if (!image && !saved) throw Error(t("err_need_image"));
+  if (!genomic) throw Error(t("err_need_vcf"));
+  if (image && !/\.(png|jpe?g)$/i.test(image.name)) throw Error(t("err_img_type"));
+  if (genomic && !/\.(vcf|vcf\.gz)$/i.test(genomic.name)) throw Error(t("err_vcf_type"));
+  const limit = state.health?.upload_limit_bytes || 20_000_000;
+  const size = (image?.size || 0) + (genomic?.size || 0);
+  if (size > limit) throw Error(t("err_big", { size: (size / 1e6).toFixed(1), mb: (limit / 1e6).toFixed(1) }));
+
+  const keepPreview = state.preview;
+  clearResult();
+  render();
+  stopIntro();
+  const started = Date.now();
+  let value = null;
+  if (image || genomic) {
+    const form = new FormData();
+    if (image) {
+      form.append("mammogram", image);
+      form.append("input_kind", "research_image");
+    }
+    if (genomic) {
+      form.append("file", genomic);
+      if (provenance) form.append("provenance", provenance);
+      form.append("file_format", "VCF");
+      form.append("allow_unfiltered", $("keep-unfiltered").checked);
+    }
+    const h = image ? await checkHealth() : null;
+    const firstLoad = h && h.imaging_state !== "ready";
+    if (image) progress(t(firstLoad ? "p_loading" : "p_running"), t(firstLoad ? "p_loading_d" : "p_running_d"), firstLoad ? 45 : 15);
+    else progress(t("p_saved"), t("p_saved_d"), 2);
+    value = await (await request("/api/analyze", { method: "POST", body: form })).json();
+  }
+  if (saved) {
+    await wait(1600 - (Date.now() - started));
+    state.imaging = saved.imaging;
+    state.provenance = saved.imaging_provenance;
+    state.genomic = value?.request?.genomics || null;
+    state.report = await (
+      await request("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body()) })
     ).json();
-    state.segmentation = null;
+    state.sampleResult = { date: saved.computed_on || "" };
+    state.explain = saved.explain || null;
+    state.preview = keepPreview;
+  } else {
     state.imaging = value.request.imaging;
     state.provenance = value.request.imaging_provenance;
     state.genomic = value.request.genomics;
     state.report = value.report;
-    state.preview = value.preview_url;
-    render();
-    status(value.demo_label);
-  }),
-);
-$("imaging-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  task(async () => {
-    state.imaging = null;
-    state.provenance = null;
-    state.preview = null;
-    state.report = null;
-    render();
-    const form = new FormData();
-    form.append("imaging_json", $("imaging-json").files[0]);
-    if ($("image-file").files[0])
-      form.append("image", $("image-file").files[0]);
-    form.append(
-      "provenance",
-      JSON.stringify({
-        model: $("model-name").value,
-        model_version: $("model-version").value,
-        source_accession: $("imaging-accession").value,
-        data_kind: $("data-kind").value,
-        checkpoint_sha256: $("checkpoint-hash").value || null,
-      }),
-    );
-    status("Validating existing imaging output…");
-    const v = await (
-      await request("/api/imaging", { method: "POST", body: form })
-    ).json();
-    const segmentFile = $('segmentation-json').files[0];
-    if (segmentFile && segmentFile.size > 4000000) throw Error('Segmentation JSON exceeds 4 MB');
-    state.segmentation = segmentFile ? JSON.parse(await segmentFile.text()) : null;
-    state.imaging = v.imaging.original_output;
-    state.provenance = v.imaging.provenance;
-    state.preview = v.preview;
-    await refresh();
-    status(v.warning);
-  });
-});
-$("genomic-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  task(async () => {
-    state.genomic = null;
-    state.report = null;
-    render();
-    const p = $("genomic-provenance-file").files[0];
-    if (p.size > 100000) throw Error("Provenance JSON exceeds 100 KB");
-    const form = new FormData();
-    form.append("file", $("genomic-file").files[0]);
-    form.append("provenance", await p.text());
-    form.append("file_format", $("genomic-format").value);
-    form.append("allow_unfiltered", $("allow-unfiltered").checked);
-    form.append("allow_complex", "true");
-    status("Checking provenance, input hash and variant evidence…");
-    state.genomic = await (
-      await request("/api/parse-variants", { method: "POST", body: form })
-    ).json();
-    await refresh();
-    status(
-      "Genomic file parsed and SHA256 checked. Reference assertions verified against the available local catalog.",
-    );
-  });
-});
-$("import-genomic-json").addEventListener("click", () =>
-  task(async () => {
-    state.genomic = null;
-    state.report = null;
-    render();
-    const f = $("genomic-json").files[0];
-    if (!f) throw Error("Select an existing genomic JSON report");
-    if (f.size > 4000000) throw Error("Genomic JSON exceeds 4 MB");
-    const next = JSON.parse(await f.text());
-    const requestBody = { ...body(), genomics: next };
-    const result = await (
-      await request("/api/report", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
-      })
-    ).json();
-    state.genomic = next;
-    state.report = result;
-    render();
-    status(
-      "Reference assertions checked. Original genomic input bytes cannot be reverified from JSON alone.",
-    );
-  }),
-);
-for (const format of ["html", "json"])
-  $("download-" + format).addEventListener("click", () =>
-    task(async () => {
-      const response = await request("/api/report/download?format=" + format, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body()),
-      });
-      const url = URL.createObjectURL(await response.blob());
-      const a = el("a");
-      a.href = url;
-      a.download = "ankh-independent-report." + format;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      status(
-        "Downloaded independent research report. No patient-specific confirmation is asserted.",
-      );
-    }),
-  );
-$("reset").addEventListener("click", () => {
-  Object.assign(state, {
-    imaging: null,
-    segmentation: null,
-    provenance: null,
-    genomic: null,
-    report: null,
-    preview: null,
-  });
-  document.querySelectorAll("form").forEach((f) => f.reset());
-  error(null);
+    state.explain = value.explain || null;
+    state.preview = value.preview || keepPreview;
+  }
+  const name = imageChoice.startsWith("sample:") ? imageChoice.slice(7) : null;
+  state.caseInfo = state.imaging && name ? state.saved[name]?.case || null : null;
+  // Finish the bar, then let the result settle in (one motion moment).
+  if (!$("progress").hidden) {
+    clearInterval(progressTimer);
+    progressStep(4);
+    $("progress-fill").style.width = "100%";
+    await wait(350);
+  }
+  progress(null);
   render();
-  status("Workspace cleared. No uploaded files are retained by the server.");
+  // Keep the tab the user is on when it has a result; otherwise open the combined report.
+  const onTab = TABS.find((tab) => $("tab-" + tab).getAttribute("aria-selected") === "true");
+  const hasResult = { report: true, mammogram: Boolean(state.imaging), genetics: Boolean(state.genomic) };
+  if (!hasResult[onTab]) selectTab("report");
+  checkHealth();
+  status(t("done"));
+}
+$("analyze").addEventListener("click", () => task(analyze));
+
+$("download-html").addEventListener("click", () =>
+  task(async () => {
+    const response = await request("/api/report/download?format=html", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body()),
+    });
+    const url = URL.createObjectURL(await response.blob());
+    const a = el("a");
+    a.href = url;
+    a.download = "ankh-report.html";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status(t("downloaded"));
+  }),
+);
+
+$("lang").addEventListener("click", () => {
+  LANG = LANG === "ar" ? "en" : "ar";
+  const url = new URL(location.href);
+  if (LANG === "ar") url.searchParams.set("lang", "ar");
+  else url.searchParams.delete("lang");
+  history.replaceState(null, "", url);
+  applyLanguage();
+  fillCases();
+  fillVcf();
+  if (state.selected) $("viewer-title").textContent = state.selected === UPLOAD ? state.uploadName || t("upload_own") : $("viewer-title").textContent;
+  if (state.selected.startsWith("sample:")) {
+    const info = state.saved[state.selected.slice(7)]?.case;
+    if (info) $("viewer-title").textContent = t("case_name", { id: info.patient });
+  }
+  render();
+  drawChart();
+  fillVcfPeek();
+  if (state.health) {
+    showHealth(state.health);
+    if (!state.report) status(readyText(state.health));
+  }
 });
-// Invalidate a stream when its inputs change, so stale predictions cannot be exported.
-for (const [form, key] of [
-  ["imaging-form", "imaging"],
-  ["genomic-form", "genomic"],
-])
-  $(form).addEventListener("change", () => {
-    state[key] = null;
-    if (key === "imaging") {
-      state.segmentation = null;
-      state.provenance = null;
-      state.preview = null;
-    }
-    state.report = null;
-    render();
-    status("Inputs changed. Validate the selected files before exporting.");
-  });
-request("/health")
-  .then((r) => r.json())
-  .then((h) =>
-    status(
-      h.catalog_ready
-        ? "Verified local ClinVar catalog ready. Load the demonstration or import research outputs."
-        : "Local catalog unavailable. Parsing remains available; clinical reference evidence requires the verified public files.",
-    ),
-  )
-  .catch((e) => error(e.message));
+
+applyLanguage();
 render();
-
-
-async function analyze(image, genomic, provenanceText, extra = {}) {
-  Object.assign(state, {segmentation: null, imaging: null, provenance: null, genomic: null, report: null, preview: null});
-  render();
-  if (!image && !genomic) throw Error('Choose a mammogram, a VCF/MAF, or both');
-  if (genomic && !provenanceText) throw Error('A VCF/MAF needs its provenance JSON');
-  const form = new FormData();
-  if (image) {
-    form.append('mammogram', image);
-    form.append('input_kind', extra.synthetic ? 'synthetic_fixture' : 'research_image');
+drawChart();
+showView(location.hash.slice(1));
+const samplesReady = loadSamples();
+samplesReady.then(() => {
+  const first = (state.samples.mammograms || []).includes("malignant_mass.jpg") ? "malignant_mass.jpg" : (state.samples.mammograms || [])[0];
+  if (first) {
+    openCase("sample:" + first);
+    fillCases();
   }
-  if (genomic) {
-    form.append('file', genomic);
-    form.append('provenance', provenanceText);
-    form.append('file_format', extra.format || 'VCF');
-    form.append('allow_unfiltered', Boolean(extra.unfiltered));
-  }
-  status(image ? 'Running the imaging models (first run about a minute)…' : 'Processing genomic evidence…');
-  const value = await (await request('/api/analyze', {method: 'POST', body: form})).json();
-  state.segmentation = null;
-  state.imaging = value.request.imaging;
-  state.provenance = value.request.imaging_provenance;
-  state.genomic = value.request.genomics;
-  state.report = value.report;
-  state.preview = value.preview;
-  render();
-  status(value.warning);
-}
-
-$('simultaneous-form').addEventListener('submit', event => {
-  event.preventDefault();
-  task(async () => {
-    const p = $('joint-provenance').files[0];
-    if (p && p.size > 100000) throw Error('Provenance JSON exceeds 100 KB');
-    await analyze($('joint-image').files[0], $('joint-genomic').files[0], p ? await p.text() : null, {
-      synthetic: $('joint-synthetic').checked, format: $('joint-format').value, unfiltered: $('joint-unfiltered').checked});
-  });
 });
-
-async function sampleFile(kind, name) {
-  const blob = await (await request('/api/samples/' + kind + '/' + encodeURIComponent(name))).blob();
-  return new File([blob], name, {type: blob.type});
-}
-
-$('sample-form').addEventListener('submit', event => {
-  event.preventDefault();
-  task(async () => {
-    const imageName = $('sample-image').value, vcfName = $('sample-vcf').value;
-    const image = imageName ? await sampleFile('mammograms', imageName) : null;
-    let vcf = null, provenance = null;
-    if (vcfName) {
-      vcf = await sampleFile('vcf', vcfName);
-      provenance = await (await sampleFile('vcf', vcfName.replace(/\.vcf$/, '.provenance.json'))).text();
-    }
-    await analyze(image, vcf, provenance);
-  });
-});
-
-(async () => {
+startup();
+// ---------- "What a VCF looks like": the chosen sample file (or a built-in example) as a table ----------
+async function fillVcfPeek() {
+  const choice = $("vcf-choice").value;
+  const samples = (state.samples.vcf || []).filter((n) => n.endsWith(".vcf"));
+  const name = choice.startsWith("sample:") ? choice.slice(7) : samples[0];
+  const url = name ? "/api/samples/vcf/" + encodeURIComponent(name) : "/static/example.vcf";
+  let text = "";
   try {
-    const list = await (await fetch('/api/samples')).json();
-    for (const name of list.mammograms || []) $('sample-image').add(new Option(name, name));
-    for (const name of (list.vcf || []).filter(n => n.endsWith('.vcf'))) $('sample-vcf').add(new Option(name, name));
-    if ((list.mammograms || []).length) $('sample-image').value = list.mammograms[0];
-  } catch (error) { /* samples are optional */ }
-})();
-$('simultaneous-form').addEventListener('change', () => {
-  Object.assign(state, {segmentation: null, imaging: null, provenance: null, genomic: null, report: null, preview: null});
-  render();
-  status('Inputs changed. Analyze before exporting.');
+    text = await (await request(url)).text();
+  } catch {
+    return;
+  }
+  const rows = text
+    .split("\n")
+    .filter((line) => line && !line.startsWith("#"))
+    .slice(0, 5)
+    .map((line) => line.split("\t"));
+  for (const peek of document.querySelectorAll("[data-vcf-peek]")) {
+    const body = peek.querySelector("tbody");
+    body.replaceChildren();
+    for (const f of rows) {
+      const tr = el("tr");
+      // CHROM POS ID REF ALT FILTER, then the genotype from the first sample column.
+      for (const value of [f[0], f[1], f[2], f[3], f[4], f[6], (f[9] || "").split(":")[0]]) tr.append(el("td", value ?? ""));
+      body.append(tr);
+    }
+    peek.querySelector(".vcf-file").textContent = t(name ? "vcf_file_sample" : "vcf_file_example", { name: name || "example.vcf" });
+    const link = peek.querySelector(".vcf-download");
+    link.href = name ? url + "?download=1" : "/api/example-vcf";
+    link.setAttribute("download", name || "example.vcf");
+  }
+}
+$("open-vcf").addEventListener("click", () => {
+  fillVcfPeek();
+  $("vcf-sheet").showModal();
 });
+$("close-vcf").addEventListener("click", () => $("vcf-sheet").close());
+$("vcf-sheet").addEventListener("click", (e) => {
+  if (e.target === $("vcf-sheet")) $("vcf-sheet").close();
+});
+samplesReady.then(fillVcfPeek);
+$("vcf-choice").addEventListener("change", fillVcfPeek);

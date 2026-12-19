@@ -1,337 +1,356 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta
-      name="description"
-      content="Independent imaging and genomic evidence for university research."
-    />
-    <title>ANKH · Research workspace</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="ANKH: research viewer that reads a mammogram and a genetic file together." />
+    <title>ANKH breast screening research viewer</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/i18n.js" defer></script>
     <script src="/static/app.js" defer></script>
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="ANKH research workspace"
-        ><span class="mark">A</span>ANKH<span class="brand-sub"
-          >RESEARCH WORKSPACE</span
-        ></a
-      >
-      <div class="top-right">
-        <span class="local"><i></i> Local research prototype</span
-        ><button id="reset" class="quiet" type="button">Clear workspace</button>
+    <!-- Icon set: simple 24 px stroke icons drawn for this app, one weight, used by <use>. -->
+    <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-logo" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.2" /><path d="M12 11.2V22M6.5 14.5h11" /></symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" /></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4M12 17h.01" /></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5h.01" /></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" /></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 17c1.5-4 3-6 4-6s2.5 2 4 6" /></symbol>
+      <symbol id="i-dna" viewBox="0 0 24 24"><path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M8.5 7h7M8.5 17h7" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17h.01" /></symbol>
+      <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4M12 17h.01" /></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14" /></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></symbol>
+    </svg>
+
+    <header class="toolbar">
+      <a class="brand" href="#analyze">
+        <svg class="icon logo" aria-hidden="true"><use href="#i-logo" /></svg>
+        <span class="brand-name">ANKH</span>
+        <span class="brand-sub" data-i18n="brand_sub">Breast screening research viewer</span>
+      </a>
+      <div class="toolbar-end">
+        <span class="state" id="models-pill"><i></i><span id="models-text">…</span></span>
+        <span class="state" id="catalog-pill"><i></i><span id="catalog-text">…</span></span>
+        <button id="lang" class="text-button" type="button" lang="ar">العربية</button>
       </div>
     </header>
-    <main>
-      <section class="intro">
-        <div>
-          <p class="eyebrow">INDEPENDENT EVIDENCE · M4 FOUNDATION</p>
-          <h1>One view. Two evidence streams.</h1>
-          <p class="subtitle">
-            Review mammogram model outputs alongside independently sourced
-            genomic findings.
-          </p>
+
+    <nav class="sidebar" aria-label="Sections">
+      <a class="nav-item" href="#analyze" data-view="analyze"><svg class="icon" aria-hidden="true"><use href="#i-scan" /></svg><span data-i18n="nav_analyze">Analyze</span></a>
+      <a class="nav-item" href="#how" data-view="how"><svg class="icon" aria-hidden="true"><use href="#i-help" /></svg><span data-i18n="nav_how">How to Use</span></a>
+      <a class="nav-item" href="#about" data-view="about"><svg class="icon" aria-hidden="true"><use href="#i-info" /></svg><span data-i18n="nav_about">About</span></a>
+      <a class="nav-item" id="open-performance" href="#performance" data-view="performance"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg><span data-i18n="nav_perf_short">Performance</span></a>
+    </nav>
+
+    <main class="content">
+      <!-- ================= Analyze ================= -->
+      <section id="view-analyze" class="view" aria-labelledby="analyze-title">
+        <div class="analyze">
+          <div class="pane form-pane">
+            <h1 id="analyze-title" class="large-title" tabindex="-1" data-i18n="hero_title">Analyze a Case</h1>
+            <p class="lede" data-i18n="hero_sub">Add a mammogram and a genetic file. The AI marks suspicious spots and reads the genes. A doctor decides.</p>
+
+            <h2 class="group-title" id="cases-title"><svg class="icon" aria-hidden="true"><use href="#i-image" /></svg><span data-i18n="cases_title">Mammogram</span></h2>
+            <div class="group">
+              <div id="case-list" class="case-list" role="radiogroup" aria-labelledby="cases-title"></div>
+              <label class="row case-item upload-item">
+                <input type="radio" name="case" value="__upload__" />
+                <span class="row-main"><span class="case-name" data-i18n="upload_own">Your own mammogram</span><span class="case-meta" id="image-hint" data-i18n="image_hint">PNG or JPEG</span></span>
+                <svg class="icon chevron" aria-hidden="true"><use href="#i-upload" /></svg>
+              </label>
+            </div>
+            <p class="footnote" data-i18n="samples_note">Examples chosen to show how results look. See Performance for overall accuracy.</p>
+            <input id="image-upload" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden />
+
+            <h2 class="group-title" id="genetics-label"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><span data-i18n="genetics_title">Genetic File (VCF)</span></h2>
+            <div class="group">
+              <label class="row select-row">
+                <span class="sr-only" data-i18n="vcf_label">Genetic test file (VCF)</span>
+                <select id="vcf-choice" aria-labelledby="genetics-label"></select>
+              </label>
+              <input id="vcf-upload" type="file" accept=".vcf,.gz,.vcf.gz" hidden />
+              <label class="row check"><input id="keep-unfiltered" type="checkbox" /><span data-i18n="opt_filter">Include records without a PASS filter</span></label>
+            </div>
+            <button id="open-vcf" class="text-button vcf-link" type="button"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><span data-i18n="vcf_see">See What a VCF Looks Like</span></button>
+            <p class="footnote" data-i18n="vcf_limit">The online demo uses sample genetic files: it accepts uploads up to about 4.4 MB. Full-size VCFs work when ANKH runs on your own computer.</p>
+
+            <button id="analyze" class="prominent" type="button" data-i18n="analyze">Analyze Case</button>
+            <label class="row check plain"><input id="live-samples" type="checkbox" /><span data-i18n="opt_live">Run the AI live on samples (about 15 s)</span></label>
+            <div id="error" class="error" role="alert" hidden></div>
+            <p id="status" class="footnote status" role="status" aria-live="polite"></p>
+          </div>
+
+          <section class="viewer" aria-label="Mammogram viewer">
+            <div class="viewer-bar">
+              <span id="viewer-title" class="viewer-title" data-i18n="no_case">No case open</span>
+              <div class="layers" id="layers" hidden>
+                <label><input type="checkbox" id="show-ai" checked /><i class="key ai"></i><span data-i18n="layer_ai">AI findings</span></label>
+                <label id="truth-layer" hidden><input type="checkbox" id="show-truth" checked /><i class="key-truth"></i><span data-i18n="layer_truth">Real lesion (biopsy)</span></label>
+                <label id="outline-layer" hidden><input type="checkbox" id="show-outline" /><span data-i18n="layer_outline">Show outline</span></label>
+              </div>
+            </div>
+            <div class="stage" id="image-stage">
+              <div class="empty" id="image-empty"><p data-i18n="img_empty">Choose a mammogram to see it here.</p></div>
+              <svg id="image-view" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mammogram with AI findings" hidden></svg>
+              <div id="progress" class="progress" hidden role="status" aria-live="polite">
+                <strong id="progress-title">…</strong>
+                <div class="bar" aria-hidden="true"><i id="progress-fill"></i></div>
+                <ol class="progress-steps">
+                  <li id="ps-1" data-i18n="ps1">Find spots</li>
+                  <li id="ps-2" data-i18n="ps2">Judge each spot</li>
+                  <li id="ps-3" data-i18n="ps3">Read the genes</li>
+                </ol>
+                <span id="progress-detail"></span>
+                <span id="progress-time" class="progress-time">0 s</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="pane report" aria-label="Results">
+            <div class="segmented" role="tablist" aria-label="Result sections">
+              <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="true" data-i18n="tab_report">Report</button>
+              <button role="tab" id="tab-mammogram" aria-controls="panel-mammogram" aria-selected="false" tabindex="-1" data-i18n="tab_mammogram">Mammogram</button>
+              <button role="tab" id="tab-genetics" aria-controls="panel-genetics" aria-selected="false" tabindex="-1"><span data-i18n="tab_genetics">Genetics</span> <span id="genetics-dot" class="tab-dot" hidden></span></button>
+            </div>
+
+            <div id="panel-report" role="tabpanel" aria-labelledby="tab-report" class="tab-panel">
+              <div id="report-empty" class="placeholder">
+                <svg class="icon big" aria-hidden="true"><use href="#i-scan" /></svg>
+                <p data-i18n="report_case_empty">Choose a mammogram and a genetic file, then press Analyze Case. The report appears here.</p>
+              </div>
+              <div id="report-result" hidden>
+                <div id="summary" class="group summary">
+                  <button type="button" id="sum-image" class="row sum-tile"><svg class="icon" aria-hidden="true"><use href="#i-image" /></svg><span class="row-main"><span class="sum-k" data-i18n="tab_mammogram">Mammogram</span><strong id="sum-image-word"></strong></span><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+                  <button type="button" id="sum-gen" class="row sum-tile"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><span class="row-main"><span class="sum-k" data-i18n="tab_genetics">Genetics</span><strong id="sum-gen-word"></strong></span><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+                </div>
+                <div class="card conclusion">
+                  <h3 class="caption-title" data-i18n="conclusion_title">What This Means Together</h3>
+                  <p id="conclusion-text"></p>
+                  <p id="conclusion-extra" class="footnote"></p>
+                </div>
+                <h3 class="section-title" data-i18n="flags_title">What Was Flagged</h3>
+                <ul id="flag-list" class="group flag-list"></ul>
+                <h3 class="section-title" data-i18n="ai_title">About This Result</h3>
+                <ul class="group disclosure">
+                  <li class="row" data-i18n="ai_saw">The AI saw only this image. It did not see the patient, her history or earlier mammograms.</li>
+                  <li class="row" data-i18n="ai_sure">On 676 test mammograms it found about 3 in 4 cancers, and about 4 in 10 benign cases were also flagged.</li>
+                  <li class="row" data-i18n="ai_cant">It cannot diagnose. Genes show inherited risk, not a current cancer, and the sample files come from different people.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div id="panel-mammogram" role="tabpanel" aria-labelledby="tab-mammogram" class="tab-panel" hidden>
+              <div id="image-placeholder" class="placeholder"><p data-i18n="report_empty">The mammogram result appears here after analysis.</p></div>
+              <div id="image-result" hidden>
+                <div id="image-verdict" class="verdict">
+                  <svg class="icon verdict-icon" aria-hidden="true"><use id="verdict-use" href="#i-minus" /></svg>
+                  <div>
+                    <span class="verdict-word" id="assessment-word"></span>
+                    <p id="assessment-text"></p>
+                    <p class="not-dx" data-i18n="not_dx">Not a diagnosis.</p>
+                  </div>
+                </div>
+                <div id="truth-box" class="truth" hidden>
+                  <span class="truth-label" data-i18n="known_title">Real diagnosis</span>
+                  <span id="truth-text"></span>
+                  <span id="truth-outcome" class="outcome"></span>
+                </div>
+                <div class="spots-head">
+                  <h3 class="section-title" data-i18n="findings">Spots the AI Checked</h3>
+                  <span class="legend" aria-hidden="true"><i class="c-cancer"></i><span data-i18n="k_cancer">Cancer</span><i class="c-benign"></i><span data-i18n="k_benign">Benign</span><i class="c-normal"></i><span data-i18n="k_normal">Normal tissue</span></span>
+                </div>
+                <ol id="finding-list" class="group findings"></ol>
+                <p id="image-kind" class="footnote source-line"></p>
+                <details class="more">
+                  <summary data-i18n="model_details">Model details</summary>
+                  <p id="image-warning" class="footnote"></p>
+                  <dl id="image-source" class="kv"></dl>
+                </details>
+              </div>
+            </div>
+
+            <div id="panel-genetics" role="tabpanel" aria-labelledby="tab-genetics" class="tab-panel" hidden>
+              <div id="genome-empty" class="placeholder"><p data-i18n="gen_empty">No genetic file analyzed yet.</p></div>
+              <div id="genome-result" hidden>
+                <div id="genome-verdict" class="verdict"><svg class="icon verdict-icon" aria-hidden="true"><use href="#i-dna" /></svg><div><span class="verdict-word" id="genome-word"></span><p id="genome-text"></p></div></div>
+                <dl class="figures">
+                  <div class="risk"><dt data-i18n="g_risk">Raise cancer risk</dt><dd id="pathogenic-count">—</dd></div>
+                  <div class="safe"><dt data-i18n="g_safe">Harmless</dt><dd id="benign-count">—</dd></div>
+                  <div><dt data-i18n="g_unknown">No conclusion</dt><dd id="uncertain-count">—</dd></div>
+                </dl>
+                <div id="variant-scroll" class="table-scroll">
+                  <table>
+                    <thead><tr><th data-i18n="th_gene">Gene</th><th data-i18n="th_means">Meaning</th><th data-i18n="th_source">ClinVar record</th></tr></thead>
+                    <tbody id="variant-rows"></tbody>
+                  </table>
+                </div>
+                <p id="genome-kind" class="footnote source-line"></p>
+                <p class="footnote" data-i18n="unpaired">This genetic file is not from the same person as the mammogram. The two results are shown side by side and never merged into one score.</p>
+                <details class="more">
+                  <summary data-i18n="how_read">How to read this</summary>
+                  <p class="footnote" data-i18n="how_read_p">Genes such as BRCA1 and BRCA2 normally help repair DNA.</p>
+                  <p id="genomic-footnote" class="footnote"></p>
+                  <dl id="genome-source" class="kv"></dl>
+                </details>
+              </div>
+            </div>
+
+            <div class="report-foot">
+              <button id="download-html" class="bordered" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="download">Download Report</span></button>
+            </div>
+          </section>
         </div>
-        <span class="version">RESEARCH ONLY<br /><b>v0.1</b></span>
       </section>
-      <aside class="notice">
-        <span class="notice-icon" aria-hidden="true">!</span>
-        <div>
-          <strong>Unpaired research evidence — not a clinical diagnosis</strong>
-          <p>
-            No shared patient identity is established. A pathogenic variant does
-            not prove current cancer. The five benign and five pathogenic/likely
-            pathogenic examples classify <b>variants, not patients.</b>
-          </p>
+
+      <!-- ================= How to Use ================= -->
+      <section id="view-how" class="view page" aria-labelledby="how-title" hidden>
+        <h1 id="how-title" class="large-title" tabindex="-1" data-i18n="nav_how">How to Use</h1>
+        <p class="lede" data-i18n="how_lede">Three steps, about a minute.</p>
+        <ol class="steps">
+          <li class="card step">
+            <svg class="illus" viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="8" width="44" height="64" rx="6" class="ill-dark" /><path d="M22 60c4-14 9-22 13-22s9 8 13 22" class="ill-line" /><rect x="66" y="16" width="44" height="12" rx="4" class="ill-soft" /><rect x="66" y="36" width="44" height="12" rx="4" class="ill-soft" /><rect x="66" y="56" width="30" height="12" rx="6" class="ill-accent" /></svg>
+            <h2 data-i18n="how1">Choose the files</h2>
+            <p data-i18n="how1_p">Pick a sample case or your own mammogram, and a genetic file (VCF).</p>
+          </li>
+          <li class="card step">
+            <svg class="illus" viewBox="0 0 120 80" aria-hidden="true"><rect x="30" y="6" width="60" height="68" rx="8" class="ill-dark" /><path d="M36 30h48" class="ill-scan" /><rect x="50" y="40" width="16" height="16" rx="2" class="ill-flag" /><rect x="64" y="20" width="12" height="12" rx="2" class="ill-ok" /></svg>
+            <h2 data-i18n="how2">Press Analyze Case</h2>
+            <p data-i18n="how2_p">The AI looks for spots, judges each one, and checks the genes against ClinVar. About 15 seconds.</p>
+          </li>
+          <li class="card step">
+            <svg class="illus" viewBox="0 0 120 80" aria-hidden="true"><rect x="20" y="8" width="80" height="22" rx="6" class="ill-flag-soft" /><circle cx="33" cy="19" r="5" class="ill-flag" /><rect x="44" y="15" width="44" height="8" rx="4" class="ill-flag" /><rect x="20" y="38" width="80" height="12" rx="4" class="ill-soft" /><rect x="20" y="56" width="58" height="12" rx="4" class="ill-soft" /></svg>
+            <h2 data-i18n="how3">Read the report</h2>
+            <p data-i18n="how3_p">Start with the verdict, then open Mammogram or Genetics for the reasons. A doctor makes the decision.</p>
+          </li>
+        </ol>
+        <div class="card">
+          <h2 class="title-2" data-i18n="vcf_title">What a VCF Looks Like</h2>
+          <p class="lede" data-i18n="vcf_lede">A VCF is a plain text file from a DNA test.</p>
+          <div class="vcf-peek" data-vcf-peek>
+              <div class="table-scroll"><table class="vcf-table"><thead><tr><th>CHROM</th><th>POS</th><th>ID</th><th>REF</th><th>ALT</th><th>FILTER</th><th>GT</th></tr></thead><tbody></tbody></table></div>
+              <p class="footnote vcf-file"></p>
+              <dl class="vcf-cols">
+                <div><dt>CHROM</dt><dd data-i18n="vcf_chrom">Which chromosome.</dd></div>
+                <div><dt>POS</dt><dd data-i18n="vcf_pos">The address of the letter on that chromosome.</dd></div>
+                <div><dt>ID</dt><dd data-i18n="vcf_id">ClinVar record number, if known.</dd></div>
+                <div><dt>REF / ALT</dt><dd data-i18n="vcf_refalt">The usual DNA letter, and the letter this person has.</dd></div>
+                <div><dt>FILTER</dt><dd data-i18n="vcf_filter">PASS means the lab trusts this reading.</dd></div>
+                <div><dt>GT</dt><dd data-i18n="vcf_gt">0/1: one of the two copies changed. 1/1: both copies.</dd></div>
+              </dl>
+              <p class="footnote" data-i18n="vcf_gene">The gene name is not in the file. ANKH finds it by matching the position in ClinVar.</p>
+              <a class="bordered vcf-download" href="/api/example-vcf" download><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="vcf_download">Download This File</span></a>
+            </div>
         </div>
-      </aside>
-      <section class="toolbar" aria-label="Demonstration controls">
-        <div>
-          <label for="demo-source">VERIFIED PUBLIC EXAMPLES</label
-          ><select id="demo-source">
-            <option value="clinvar">
-              ClinVar GRCh38 · 10 variant interpretations
-            </option>
-            <option value="archived-clinvar">Archived development mammogram + ClinVar · unpaired</option>
-            <option value="maf-1">TCGA-BRCA · 1 somatic mutation record</option>
-            <option value="maf-2">
-              TCGA-BRCA · 2 somatic mutation records
-            </option>
-          </select>
+        <div class="card states">
+          <h2 class="title-2" data-i18n="states_title">The three results</h2>
+          <ul class="group">
+            <li class="row state-row likely"><svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg><span class="row-main"><strong data-i18n="w_likely">Likely cancer</strong><span data-i18n="states_likely">Cancer is the AI's top guess for at least one spot. Review first.</span></span></li>
+            <li class="row state-row unsure"><svg class="icon" aria-hidden="true"><use href="#i-question" /></svg><span class="row-main"><strong data-i18n="w_unsure">Unsure: doctor must check</strong><span data-i18n="states_unsure">A spot passed the alert line, but the AI thinks benign or normal is more likely.</span></span></li>
+            <li class="row state-row clear"><svg class="icon" aria-hidden="true"><use href="#i-minus" /></svg><span class="row-main"><strong data-i18n="w_clear">No suspicious area found</strong><span data-i18n="states_clear">No spot passed the alert line. Not an all-clear: the AI misses about 1 in 4 cancers.</span></span></li>
+          </ul>
         </div>
-        <button id="load-demo" class="primary" type="button">
-          Load demonstration <span aria-hidden="true">↗</span>
-        </button>
-        <p>
-          Synthetic imaging fixture<br /><span
-            >+ genuine public genomic records</span
-          >
-        </p>
-        <div class="exports">
-          <button id="download-html" type="button" disabled>
-            Download HTML</button
-          ><button id="download-json" type="button" disabled>JSON ↓</button>
+        <button id="replay" class="bordered" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg><span data-i18n="replay">Watch a Guided Demo</span></button>
+      </section>
+
+      <!-- ================= About ================= -->
+      <section id="view-about" class="view page" aria-labelledby="about-title" hidden>
+        <h1 id="about-title" class="large-title" tabindex="-1" data-i18n="nav_about">About</h1>
+        <p class="lede" data-i18n="about_lede">ANKH reads a mammogram and a genetic file side by side, to help a doctor decide what to look at first.</p>
+        <div class="card">
+          <h2 class="title-2" data-i18n="about_what">What it does</h2>
+          <p data-i18n="about_what_p">Two detectors find possible masses and calcifications. A classifier scores each spot as cancer, benign or normal tissue. Any spot at or above the alert line goes to the doctor. The genetic file is matched against ClinVar for changes in genes such as BRCA1 and BRCA2.</p>
+        </div>
+        <div class="card">
+          <h2 class="title-2" data-i18n="about_data">Data</h2>
+          <ul class="group">
+            <li class="row" data-i18n="about_data1">Mammograms: CBIS-DDSM, a public set of scanned film mammograms (The Cancer Imaging Archive, CC BY 3.0). Patients are kept apart across training, validation and test.</li>
+            <li class="row" data-i18n="about_data2">Genes: ClinVar, the public NCBI database of known DNA changes. The sample VCFs are simulated from it.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2 class="title-2" data-i18n="about_team">Team</h2>
+          <ul class="group">
+            <li class="row" data-i18n="about_team1">Omar Elhamy and Mohamed Rabie, UPEI Cairo</li>
+            <li class="row" data-i18n="about_team2">Supervisor: Dr. Hisham Hussein</li>
+            <li class="row" data-i18n="about_team4">Teaching assistant: Yasmine Mohamed</li>
+            <li class="row" data-i18n="about_team3">Client: Ankh Bio, represented by Eng. Paula Kamel</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2 class="title-2" data-i18n="about_limits">Limits</h2>
+          <ul class="group">
+            <li class="row" data-i18n="about_l1">Research prototype, not a medical device. A doctor reviews every result.</li>
+            <li class="row" data-i18n="about_l2">CBIS-DDSM has no healthy mammograms, so ANKH never says "healthy".</li>
+            <li class="row" data-i18n="about_l3">The mammograms and genetic files come from different people, so the two results are never merged into one score.</li>
+            <li class="row" data-i18n="about_l4">The online demo accepts uploads up to about 4.4 MB; full-size VCFs work when ANKH runs locally.</li>
+          </ul>
         </div>
       </section>
-      <p class="hint quick-start">
-        <b>How to use:</b> to analyze a mammogram or a VCF, go to
-        <a href="#analyze">Analyze your own files</a> below. To see a ready-made
-        genomics example, press <b>Load demonstration</b>.
-      </p>
-      <div id="status" class="status" role="status" aria-live="polite">
-        Checking local reference catalog…
-      </div>
-      <div id="error" class="error" role="alert" hidden></div>
-      <section class="evidence-grid" aria-label="Independent evidence panels">
-        <article class="panel imaging-panel">
-          <div class="panel-head">
-            <div>
-              <p class="eyebrow">STREAM 01</p>
-              <h2>Imaging evidence</h2>
-            </div>
-            <span id="image-kind" class="chip">No input</span>
+
+      <!-- ================= Model Performance ================= -->
+      <section id="view-performance" class="view page" aria-labelledby="performance-title" hidden>
+        <div id="performance">
+          <h1 id="performance-title" class="large-title" tabindex="-1" data-i18n="performance">Model Performance</h1>
+          <p class="lede" data-i18n="perf_intro">Measured once on 676 mammograms from the CBIS-DDSM test set that the AI never saw during training.</p>
+          <div class="card">
+            <h2 class="title-2" data-i18n="perf_chart">Test results</h2>
+            <svg id="perf-chart" class="chart" role="img" aria-labelledby="perf-chart-desc"><desc id="perf-chart-desc" data-i18n="perf_chart_desc">Bar chart: cancers found 73%, false alarms 43%, F1 0.629, AUC 0.730.</desc></svg>
+            <p class="footnote" data-i18n="perf_chart_note">Higher is better, except for false alarms. Thin marks show 95% confidence intervals.</p>
           </div>
-          <div class="image-stage" id="image-stage">
-            <div class="empty" id="image-empty">
-              <span class="empty-symbol" aria-hidden="true">◫</span>
-              <h3>No imaging output loaded</h3>
-              <p>
-                Import an existing prediction JSON and an optional PNG/JPEG
-                preview, or load the synthetic demonstration.
-              </p>
-            </div>
-            <svg
-              id="image-view"
-              xmlns="http://www.w3.org/2000/svg"
-              role="img"
-              aria-label="Imaging preview with model lesion boxes"
-              hidden
-            ></svg>
-          </div>
-          <div class="imaging-metrics">
-            <div>
-              <span>MODEL OUTPUT</span><strong id="probability">—</strong
-              ><small id="probability-label"
-                >Maximum detected-lesion probability</small
-              >
-            </div>
-            <div>
-              <span>LESION BOXES</span><strong id="lesion-count">—</strong
-              ><small id="detection-label">No inference runs in this app</small>
-            </div>
-          </div>
-          <p id="image-warning" class="panel-note">
-            Imaging and genomics remain independently interpretable.
-          </p>
-          <details id="imaging-provenance">
-            <summary>Imaging model & provenance</summary>
-            <dl id="image-source"></dl>
-          </details>
-        </article>
-        <article class="panel genomic-panel">
-          <div class="panel-head">
-            <div>
-              <p class="eyebrow">STREAM 02</p>
-              <h2>Genomic evidence</h2>
-            </div>
-            <span id="genome-kind" class="chip">No input</span>
-          </div>
-          <div class="genome-metrics">
-            <div>
-              <strong id="benign-count">—</strong
-              ><span>Benign / likely benign</span>
-            </div>
-            <div>
-              <strong id="pathogenic-count">—</strong
-              ><span>Pathogenic / likely pathogenic</span>
-            </div>
-            <div>
-              <strong id="uncertain-count">—</strong><span>Unresolved</span>
-            </div>
-          </div>
-          <div id="genome-empty" class="empty">
-            <span class="empty-symbol" aria-hidden="true">⌁</span>
-            <h3>No genomic evidence loaded</h3>
-            <p>
-              Upload VCF/MAF with its provenance, or use the verified public
-              examples.
-            </p>
-          </div>
-          <div id="variant-scroll" class="table-scroll" hidden>
-            <table id="variants">
-              <thead>
-                <tr>
-                  <th>Variant / gene</th>
-                  <th>Classification</th>
-                  <th>Clinical evidence</th>
-                </tr>
-              </thead>
-              <tbody id="variant-rows"></tbody>
+          <details class="card more">
+            <summary data-i18n="perf_numbers">Exact numbers</summary>
+            <table>
+              <thead><tr><th data-i18n="t_measure">Measure</th><th data-i18n="t_result">Result</th><th data-i18n="t_plain">Meaning</th></tr></thead>
+              <tbody>
+                <tr><td data-i18n="t_recall">Recall (sensitivity)</td><td class="num">0.734</td><td data-i18n="t_recall_p">Share of cancers found.</td></tr>
+                <tr><td data-i18n="t_prec">Precision</td><td class="num">0.551</td><td data-i18n="t_prec_p">Share of alerts that are cancer (first version 0.505).</td></tr>
+                <tr><td data-i18n="t_spec">Specificity</td><td class="num">0.571</td><td data-i18n="t_spec_p">Share of benign mammograms correctly left alone.</td></tr>
+                <tr><td>F1</td><td class="num">0.629 <small>(0.585–0.669)</small></td><td data-i18n="t_f1_p">Balance of finding cancers and avoiding false alarms; 1.0 is perfect.</td></tr>
+                <tr><td>ROC AUC</td><td class="num">0.730 <small>(0.690–0.769)</small></td><td data-i18n="t_auc_p">How well the score separates cancer from non-cancer; 0.5 is chance (first version 0.697).</td></tr>
+              </tbody>
             </table>
-          </div>
-          <div id="genomic-footnote" class="panel-note">
-            Unavailable, uncertain and conflicting evidence remains unresolved.
-          </div>
-          <details id="genomic-provenance">
-            <summary>Source, assembly & verification</summary>
-            <dl id="genome-source"></dl>
+            <p class="footnote" data-i18n="tech_note">Brackets show 95% confidence intervals. The goal of F1 0.70 was reached on the validation set (0.729) but not on the test set.</p>
+            <p class="footnote" data-i18n="tech_system">System: YOLOv8s mass detector (1536 px), YOLOv8s calcification detector on 1024 px tiles, EfficientNet-B4 classifier, alert line 0.1976.</p>
           </details>
-        </article>
-      </section>
-      <section class="panel"><h2>Research synthesis</h2><p id="report-narrative">Load evidence to generate a report.</p><small id="report-mode"></small><p id="segmentation-status">Segmentation unavailable.</p></section>
-      <section class="panel imports" id="analyze">
-        <div class="panel-head">
-          <div>
-            <p class="eyebrow">YOUR RESEARCH OUTPUTS</p>
-            <h2>Import evidence</h2>
-          </div>
-          <span class="muted"
-            >Uploads are processed temporarily · No database</span
-          >
-        </div>
-        <details open>
-          <summary>Analyze your own files: mammogram, VCF, or both</summary>
-          <form id="sample-form">
-            <h3>Quick test with sample files</h3>
-            <p class="hint">Pick a sample mammogram, a sample VCF, or both, then press the button. No file browsing needed.</p>
-            <div class="two-fields">
-              <label>Sample mammogram<select id="sample-image"><option value="">none</option></select></label>
-              <label>Sample VCF<select id="sample-vcf"><option value="">none</option></select></label>
-            </div>
-            <button type="submit" class="primary">Analyze selected samples</button>
-          </form>
-          <hr />
-          <h3>Or upload your own files</h3>
-          <ol class="hint">
-            <li>Mammogram: choose a PNG/JPEG, for example <code>docs/demo/malignant_mass.jpg</code>. The trained models run on it (first run about a minute).</li>
-            <li>VCF (optional): choose a variant file and its provenance JSON, for example <code>local/demo-models/samples/vcf/pathogenic_profile_01.vcf</code> and its <code>pathogenic_profile_01.provenance.json</code>.</li>
-            <li>Press <b>Analyze</b>. Results appear in the Imaging and Genomic panels above.</li>
-          </ol>
-          <form id="simultaneous-form">
-            <label>Mammogram (PNG/JPEG) <span class="optional">optional if a VCF is given</span><input id="joint-image" type="file" accept="image/png,image/jpeg"></label>
-            <label>VCF/MAF (gzip accepted) <span class="optional">optional</span><input id="joint-genomic" type="file" accept=".vcf,.vcf.gz,.maf,.maf.gz"></label>
-            <label>Genomic provenance JSON <span class="optional">needed with a VCF/MAF</span><input id="joint-provenance" type="file" accept=".json"></label>
-            <label>Format<select id="joint-format"><option>VCF</option><option>MAF</option></select></label>
-            <label><input id="joint-unfiltered" type="checkbox">Retain records without FILTER (explicit research policy)</label>
-            <p>Files do not establish patient pairing. Live imaging requires configured model checkpoints.</p>
-            <label><input id="joint-synthetic" type="checkbox">This is a synthetic test image</label>
-            <button type="submit" class="primary">Analyze</button>
-          </form>
-        </details>
-        <div class="import-grid">
-          <form id="imaging-form">
-            <h3>Existing imaging prediction</h3>
-            <p>
-              Accepts frozen imaging JSON 1.0. This app does not run or retrain
-              a model.
-            </p>
-            <label
-              >Prediction JSON<input
-                id="imaging-json"
-                type="file"
-                accept=".json"
-                required /></label
-            ><label
-              >Image preview <span class="optional">optional · PNG/JPEG</span
-              ><input id="image-file" type="file" accept="image/png,image/jpeg"
-            /></label>
-            <label>Segmentation polygons JSON <span class="optional">optional</span><input id="segmentation-json" type="file" accept=".json"></label>
-            <div class="two-fields">
-              <label
-                >Model name<input
-                  id="model-name"
-                  placeholder="YOLOv8s + EfficientNet-B4"
-                  maxlength="200"
-                  required /></label
-              ><label
-                >Model version<input
-                  id="model-version"
-                  placeholder="Version used for this output"
-                  maxlength="200"
-                  required
-              /></label>
-            </div>
-            <label
-              >Output source / accession<input
-                id="imaging-accession"
-                placeholder="Your experiment or output reference"
-                maxlength="200"
-                required
-            /></label>
-            <div class="two-fields">
-              <label
-                >Data kind<select id="data-kind">
-                  <option value="research_output">Research output</option>
-                  <option value="synthetic_fixture">Synthetic fixture</option>
-                </select></label
-              ><label
-                >Checkpoint SHA256 <span class="optional">optional</span
-                ><input
-                  id="checkpoint-hash"
-                  pattern="[0-9a-f]{64}"
-                  maxlength="64"
-                  placeholder="64 lowercase hex characters"
-              /></label>
-            </div>
-            <button type="submit">Load imaging evidence</button>
-          </form>
-          <form id="genomic-form">
-            <h3>Genomic variants</h3>
-            <p>
-              Clinical assertions use the reviewed local ClinVar catalog.
-              Unknown alleles remain unresolved.
-            </p>
-            <div class="two-fields">
-              <label
-                >Format<select id="genomic-format">
-                  <option>VCF</option>
-                  <option>MAF</option>
-                </select></label
-              ><label
-                >Variant file<input
-                  id="genomic-file"
-                  type="file"
-                  accept=".vcf,.vcf.gz,.maf,.maf.gz"
-                  required
-              /></label>
-            </div>
-            <label
-              >Provenance JSON<input
-                id="genomic-provenance-file"
-                type="file"
-                accept=".json"
-                required /></label
-            ><label class="check"
-              ><input id="allow-unfiltered" type="checkbox" />Retain records
-              with missing / unapplied FILTER</label
-            >
-            <p class="hint">
-              Explicit opt-in for reference catalogs and masked MAF files;
-              failed filters stay excluded. Maximum 20 MB
-              compressed/decompressed and 1,000 displayed variants.
-            </p>
-            <button type="submit">Parse genomic evidence</button>
-            <hr />
-            <label
-              >Or import an existing genomic report<input
-                id="genomic-json"
-                type="file"
-                accept=".json" /></label
-            ><button id="import-genomic-json" type="button">
-              Validate genomic JSON
-            </button>
-          </form>
         </div>
       </section>
-      <footer>
-        <span>ANKH · UPEI Cairo research prototype</span
-        ><span id="linkage"
-          >linkage_status: unpaired_demo · patient_specific_confirmation:
-          false</span
-        >
-      </footer>
+
+      <footer class="footer footnote" data-i18n="disclaimer">Research prototype from a UPEI Cairo graduation project with Ankh Bio. Not a medical device: a doctor must review every result.</footer>
     </main>
+    <dialog id="vcf-sheet" class="sheet" aria-labelledby="vcf-sheet-title">
+      <div class="sheet-head"><h2 id="vcf-sheet-title" class="title-2" data-i18n="vcf_title">What a VCF Looks Like</h2><button class="text-button" type="button" id="close-vcf" data-i18n="close">Close</button></div>
+      <p class="lede" data-i18n="vcf_lede">A VCF is a plain text file from a DNA test. Each line is one place where the person's DNA differs from the standard human reference.</p>
+      <div class="vcf-peek" data-vcf-peek>
+              <div class="table-scroll"><table class="vcf-table"><thead><tr><th>CHROM</th><th>POS</th><th>ID</th><th>REF</th><th>ALT</th><th>FILTER</th><th>GT</th></tr></thead><tbody></tbody></table></div>
+              <p class="footnote vcf-file"></p>
+              <dl class="vcf-cols">
+                <div><dt>CHROM</dt><dd data-i18n="vcf_chrom">Which chromosome.</dd></div>
+                <div><dt>POS</dt><dd data-i18n="vcf_pos">The address of the letter on that chromosome.</dd></div>
+                <div><dt>ID</dt><dd data-i18n="vcf_id">ClinVar record number, if known.</dd></div>
+                <div><dt>REF / ALT</dt><dd data-i18n="vcf_refalt">The usual DNA letter, and the letter this person has.</dd></div>
+                <div><dt>FILTER</dt><dd data-i18n="vcf_filter">PASS means the lab trusts this reading.</dd></div>
+                <div><dt>GT</dt><dd data-i18n="vcf_gt">0/1: one of the two copies changed. 1/1: both copies.</dd></div>
+              </dl>
+              <p class="footnote" data-i18n="vcf_gene">The gene name is not in the file. ANKH finds it by matching the position in ClinVar.</p>
+              <a class="bordered vcf-download" href="/api/example-vcf" download><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="vcf_download">Download This File</span></a>
+            </div>
+    </dialog>
+
+
+    <nav class="tabbar" aria-label="Sections">
+      <a class="tab-item" href="#analyze" data-view="analyze"><svg class="icon" aria-hidden="true"><use href="#i-scan" /></svg><span data-i18n="nav_analyze">Analyze</span></a>
+      <a class="tab-item" href="#how" data-view="how"><svg class="icon" aria-hidden="true"><use href="#i-help" /></svg><span data-i18n="nav_how">How to Use</span></a>
+      <a class="tab-item" href="#about" data-view="about"><svg class="icon" aria-hidden="true"><use href="#i-info" /></svg><span data-i18n="nav_about">About</span></a>
+      <a class="tab-item" href="#performance" data-view="performance"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg><span data-i18n="nav_perf_short">Performance</span></a>
+    </nav>
   </body>
 </html>
-
