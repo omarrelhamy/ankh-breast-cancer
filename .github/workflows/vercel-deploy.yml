@@ -1,0 +1,53 @@
+name: Deploy public demo to Vercel
+
+# Runs by hand (Actions tab > "Deploy public demo to Vercel" > Run workflow, once this file
+# is on the default branch) or on a push to the demo-deploy branch.
+# Needs one repository secret, VERCEL_TOKEN (vercel.com > Account Settings > Tokens).
+# The bundle (code, public sample images, public ClinVar demo subset) is built here and
+# uploaded straight to Vercel; nothing is committed. Model weights are not uploaded:
+# the deployed app downloads them from the imaging-v1.0 release and checks SHA-256.
+on:
+  workflow_dispatch:
+  push:
+    branches: [demo-deploy]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r src/dashboard/requirements-test.txt
+      - name: Acquire pinned public ClinVar demo (hash-checked)
+        env:
+          PYTHONPATH: src
+        run: python -m genomics.acquire_public_demo --out-dir data/genomics-public
+      - name: Build bundle
+        env:
+          PYTHONPATH: src
+        run: python scripts/build_vercel_bundle.py --out build/ankh-demo --genomics-data data/genomics-public
+      - name: Deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        working-directory: build/ankh-demo
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then echo "Add the VERCEL_TOKEN repository secret first."; exit 1; fi
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" \
+            --build-env VERCEL_SUPPORT_LARGE_FUNCTIONS=1 --env VERCEL_SUPPORT_LARGE_FUNCTIONS=1 \
+            | tee ../deploy-url.txt
+          echo "### Demo URL: https://ankh-demo.vercel.app" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the live site (page, health, one live mammogram)
+        run: |
+          # Per-deployment URLs are behind Vercel login; the production alias is public.
+          URL=https://ankh-demo.vercel.app
+          curl -fsS -o /dev/null --max-redirs 0 -w "page %{http_code}\n" "$URL/"
+          curl -fsS "$URL/health"; echo
+          curl -fsS -m 300 -w "\nlive analysis took %{time_total} s\n" \
+            -F "mammogram=@docs/demo/not-shown/malignant_calc_P_00127.jpg;type=image/jpeg" "$URL/api/analyze" \
+            | python -c "import sys,json; t=sys.stdin.read(); d,_,rest=t.rpartition('}'); r=json.loads(d+'}'); l=r['request']['imaging']['lesions']; print('lesions',len(l),[x['malignancy_probability'] for x in l]); print(rest.strip())"

@@ -84,7 +84,9 @@ class MergedSystem:
                 res.boxes.cls.cpu().numpy().astype(int))
 
     @torch.no_grad()
-    def predict(self, image_path):
+    def predict(self, image_path, details=None):
+        """details: optional list; receives one entry per lesion (type, size, class split)
+        for the dashboard's explanations. The schema 1.0 result is unchanged."""
         s = self.settings
         gray = load_gray(image_path)
         H, W = gray.shape
@@ -99,8 +101,8 @@ class MergedSystem:
             x1, y1, x2, y2 = pad_box(xyxy[j], W, H, pad=s["crop_pad"])
             crop = Image.fromarray(enh[y1:y2, x1:x2]).convert("RGB")
             logits = self.classifier(self.tf(crop).unsqueeze(0).to(self.device))
-            prob = (torch.sigmoid(logits).item() if self.outputs == 1
-                    else torch.softmax(logits, dim=1)[0, 1].item())
+            soft = (None if self.outputs == 1 else torch.softmax(logits, dim=1)[0].tolist())
+            prob = torch.sigmoid(logits).item() if soft is None else soft[1]
             lesions.append({
                 "id": len(lesions) + 1,
                 "bbox_xyxy": [round(float(v), 1) for v in xyxy[j]],
@@ -108,6 +110,14 @@ class MergedSystem:
                 "malignancy_probability": round(prob, 4),
                 "label": "malignant" if prob >= self.threshold else "benign",
             })
+            if details is not None:
+                bx1, by1, bx2, by2 = (float(v) for v in xyxy[j])
+                details.append({
+                    "type": "mass" if cls[j] == MASS else "calcification",
+                    "size_px": [round(bx2 - bx1), round(by2 - by1)],
+                    "probabilities": None if soft is None else
+                        {name: round(float(p), 4) for name, p in zip(CLASS_NAMES_3, soft)},
+                })
         max_p = max((v["malignancy_probability"] for v in lesions), default=0.0)
         overall = ("no_lesion_detected" if not lesions else
                    "malignant_suspected" if any(v["label"] == "malignant" for v in lesions) else "benign")

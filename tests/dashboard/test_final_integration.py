@@ -30,7 +30,7 @@ class FinalTests(unittest.TestCase):
         self.addCleanup(self.client.close)
 
     def test_samples_empty_without_demo_folder_and_unknown_names_refused(self):
-        self.assertEqual(self.client.get('/api/samples').json(), {'mammograms': [], 'vcf': []})
+        self.assertEqual(self.client.get('/api/samples').json(), {'mammograms': [], 'vcf': [], 'results': []})
         self.assertEqual(self.client.get('/api/samples/vcf/profiles.json').status_code, 404)
         self.assertEqual(self.client.get('/api/samples/other/x.jpg').status_code, 404)
 
@@ -111,6 +111,21 @@ class FinalTests(unittest.TestCase):
             out = client.post('/api/report/download?format=' + fmt, json=value['request'])
             self.assertEqual(out.status_code, 200, out.text)
             self.assertIn('Inherited susceptibility', out.text)
+
+    def test_spot_explanations_travel_beside_the_report(self):
+        value, source = imaging_fixture()
+        explain = [{'type': 'mass', 'size_px': [10, 12],
+                    'probabilities': {'benign': 0.5, 'malignant': 0.3, 'normal': 0.2}} for _ in value['lesions']]
+        client = TestClient(create_app(imaging_runner=lambda path: (value, dict(source, explain=explain))))
+        self.addCleanup(client.close)
+        data = BytesIO()
+        Image.new('L', (value['image']['width'], value['image']['height'])).save(data, format='PNG')
+        r = client.post('/api/analyze', files={'mammogram': ('scan.png', data.getvalue(), 'image/png')})
+        self.assertEqual(r.status_code, 200, r.text)
+        out = r.json()
+        self.assertEqual(out['explain'], explain)
+        self.assertNotIn('explain', out['request']['imaging_provenance'])
+        self.assertNotIn('explain', out['report']['imaging']['provenance'])
 
     def test_joint_failure_removes_temporary_image(self):
         seen = []

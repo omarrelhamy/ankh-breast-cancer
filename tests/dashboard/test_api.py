@@ -66,10 +66,17 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertFalse(r.json()["catalog_ready"])
         r = self.client.get("/")
-        self.assertIn("One view. Two evidence streams.", r.text)
+        self.assertIn("Breast screening research viewer", r.text)
         self.assertEqual(r.headers["cache-control"], "no-store")
         self.assertIn("script-src 'self'", r.headers["content-security-policy"])
         self.assertEqual(self.client.get("/api/demo").status_code, 503)
+
+    def test_example_vcf_downloads_as_attachment(self):
+        # Safari shows text files instead of saving them unless the server says attachment.
+        r = self.client.get('/api/example-vcf')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('attachment', r.headers['content-disposition'])
+        self.assertTrue(r.text.startswith('##fileformat=VCF'))
 
     def test_parse_and_independent_combined_report(self):
         r = self.upload()

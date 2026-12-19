@@ -7,8 +7,11 @@
 #   3. installs the dashboard packages (FastAPI, uvicorn)
 #   4. downloads the 3 imaging-v1.0 weights into local\models (SHA-256 checked)
 #   5. downloads the public ClinVar/TCGA genomics examples into local\genomics-public
-#   6. prepares local\demo-models (redone from scratch if an earlier run stopped half way)
-#   7. starts the dashboard on http://127.0.0.1:8000 and opens the browser
+#      (if this fails, e.g. no internet, the dashboard still starts with imaging only)
+#   6. prepares local\demo-models (redone from scratch if an earlier run stopped half way,
+#      or when the genomics examples were missing last time and are present now)
+#   7. starts the dashboard on http://127.0.0.1:8000, loads the AI models in the
+#      background, and opens the browser once the server answers
 # Stop the server with Ctrl+C. Run the script again any time: finished steps are skipped.
 # Options: -Port 8001   use another port
 #          -Fresh       delete local\demo-models and prepare it again
@@ -53,16 +56,25 @@ try {
 
     Step '5/7 public genomics examples'
     $genomics = 'local\genomics-public'
-    if (Test-Path "$genomics\*") {
+    if (Test-Path "$genomics\clinvar_demo.vcf") {
         Write-Host "already in $genomics"
     } else {
         uv run --no-sync python -m genomics.acquire_public_demo --out-dir $genomics
-        Check 'uv run --no-sync python -m genomics.acquire_public_demo --out-dir $genomics'
+        if ($LASTEXITCODE -ne 0) {
+            # Not fatal: the mammogram part works without it. Run the script again later to retry.
+            Write-Host 'WARNING: could not download the ClinVar examples (internet or NCBI problem).' -ForegroundColor Yellow
+            Write-Host 'The dashboard will start without genomics. Run this script again later to retry.' -ForegroundColor Yellow
+        }
     }
 
     Step '6/7 prepare the demo folder'
     $demo = 'local\demo-models'
-    if ($Fresh -or -not (Test-Path "$demo\setup.json")) {
+    $redo = $Fresh -or -not (Test-Path "$demo\setup.json")
+    if (-not $redo -and (Test-Path "$genomics\clinvar_demo.vcf")) {
+        # Prepared earlier without genomics, and the examples are here now: prepare again.
+        $redo = -not (Get-Content "$demo\setup.json" -Raw | ConvertFrom-Json).genomics_ready
+    }
+    if ($redo) {
         if (Test-Path $demo) { Remove-Item -Recurse -Force $demo }
         uv run --no-sync python -m dashboard.supervisor_demo prepare --genomics-dir $genomics --models-dir local/models --out $demo
         Check 'uv run --no-sync python -m dashboard.supervisor_demo prepare --genomics-dir $genomics --models-dir local/models --out $demo'
@@ -71,9 +83,19 @@ try {
     }
 
     Step "7/7 dashboard on http://127.0.0.1:$Port"
-    Write-Host 'Upload the sample mammograms in docs\demo\. The first upload loads the models and can take about a minute.'
-    Write-Host 'Press Ctrl+C here to stop the server.'
-    Start-Job -ScriptBlock { param($p) Start-Sleep 8; Start-Process "http://127.0.0.1:$p" } -ArgumentList $Port | Out-Null
+    $busy = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+    if ($busy) { throw "Port $Port is already in use (is the dashboard already running in another window?). Close it, or run again with -Port 8001" }
+    Write-Host 'The browser opens by itself. Pick a sample mammogram and VCF, then press Analyze case.'
+    Write-Host 'The AI models load in the background (about a minute); the top bar shows when they are ready.'
+    Write-Host 'Keep this window open. Press Ctrl+C here to stop the server.'
+    # Open the browser only once the server answers (up to 2 minutes).
+    Start-Job -ScriptBlock {
+        param($p)
+        for ($i = 0; $i -lt 120; $i++) {
+            try { Invoke-WebRequest "http://127.0.0.1:$p/health" -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep 1 }
+        }
+        Start-Process "http://127.0.0.1:$p"
+    } -ArgumentList $Port | Out-Null
     uv run --no-sync python -m dashboard.supervisor_demo serve --out $demo --port $Port
 }
 catch {

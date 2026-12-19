@@ -1,0 +1,141 @@
+{
+ "note": "Saved output of the frozen imaging-v1.0 system for this sample (CPU run, 15 Dec 2026). Shown instantly in the demo; uploads are analyzed live.",
+ "computed_on": "2026-12-15",
+ "imaging": {
+  "schema_version": "1.0",
+  "image": {
+   "path": "temporary-upload",
+   "width": 2568,
+   "height": 4648
+  },
+  "lesions": [
+   {
+    "id": 1,
+    "bbox_xyxy": [
+     1842.5,
+     2142.2,
+     2233.8,
+     2599.8
+    ],
+    "detection_confidence": 0.6693,
+    "malignancy_probability": 0.8829,
+    "label": "malignant"
+   },
+   {
+    "id": 2,
+    "bbox_xyxy": [
+     1377.8,
+     2080.9,
+     1574.9,
+     2238.6
+    ],
+    "detection_confidence": 0.3199,
+    "malignancy_probability": 0.1124,
+    "label": "benign"
+   },
+   {
+    "id": 3,
+    "bbox_xyxy": [
+     1367.9,
+     3471.1,
+     1550.2,
+     3619.4
+    ],
+    "detection_confidence": 0.2992,
+    "malignancy_probability": 0.0425,
+    "label": "benign"
+   },
+   {
+    "id": 4,
+    "bbox_xyxy": [
+     937.9,
+     1880.6,
+     1094.8,
+     2059.1
+    ],
+    "detection_confidence": 0.2194,
+    "malignancy_probability": 0.0549,
+    "label": "benign"
+   }
+  ],
+  "summary": {
+   "num_lesions": 4,
+   "max_malignancy_probability": 0.8829,
+   "overall_label": "malignant_suspected",
+   "classifier_threshold": 0.1976
+  }
+ },
+ "imaging_provenance": {
+  "model": "YOLOv8s 1536 + YOLOv8s tiles + EfficientNet-B4 (3-class)",
+  "model_version": "imaging-v1.0-merged-frozen-2026-12-10",
+  "source_accession": "temporary-upload-inference",
+  "data_kind": "research_output",
+  "checkpoint_sha256": "ecda3db682bd4d1939ddd82bf4e8d8f4d53de498aa3a8fcea59ffd1d872d972d",
+  "detector_sha256": "c449ad29a772ebb6625522e49a773625ba408c2e1c61478e816851a733e88c5f",
+  "pipeline_config_sha256": "def3d00906c6b172c2f3859861b3a93dea00064ffb249e966a3c0b7baaf8b6d6",
+  "input_kind": "research_image"
+ },
+ "case": {
+  "source": "CBIS-DDSM test split",
+  "patient": "P_01294",
+  "pathology": "malignant",
+  "abnormality": "mass",
+  "lesion_box_xyxy": [
+   1817,
+   2117,
+   2236,
+   2601
+  ],
+  "note": "Known diagnosis and lesion outline from CBIS-DDSM (pathology-verified); see docs/demo/README.md."
+ },
+ "explain": [
+  {
+   "type": "mass",
+   "size_px": [
+    391,
+    458
+   ],
+   "probabilities": {
+    "benign": 0.0569,
+    "malignant": 0.8829,
+    "normal": 0.0602
+   }
+  },
+  {
+   "type": "mass",
+   "size_px": [
+    197,
+    158
+   ],
+   "probabilities": {
+    "benign": 0.5013,
+    "malignant": 0.1124,
+    "normal": 0.3864
+   }
+  },
+  {
+   "type": "mass",
+   "size_px": [
+    182,
+    148
+   ],
+   "probabilities": {
+    "benign": 0.6278,
+    "malignant": 0.0425,
+    "normal": 0.3297
+   }
+  },
+  {
+   "type": "mass",
+   "size_px": [
+    157,
+    179
+   ],
+   "probabilities": {
+    "benign": 0.6003,
+    "malignant": 0.0549,
+    "normal": 0.3447
+   }
+  }
+ ]
+}
