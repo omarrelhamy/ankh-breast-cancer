@@ -39,6 +39,7 @@ from genomics.pipeline import ClinVarCatalog, process_variants
 from .inference import LocalInference
 from .demo import IMAGE_SVG, imaging_fixture
 from .integration import ROOT, adapt_imaging, combined_report, html_report
+from .branded import clean_view
 
 MAX_FILE = 20_000_000
 MAX_JSON = 4_000_000
@@ -640,13 +641,21 @@ def create_app(data_dir=None, *, imaging_runner=None):
     async def download_report(
         request: Request, format: Literal["json", "html"] = "html"
     ):
-        result = await compute(combined_report, await report_input(request), catalog)
+        payload = await report_input(request)
+        # Optional: the dashboard's own plain-language page (+ scan picture) for the HTML file.
+        view = payload.pop("view", None) if isinstance(payload, dict) else None
+        if view is not None:
+            try:
+                view = clean_view(view)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+        result = await compute(combined_report, payload, catalog)
         headers = {
             "Content-Disposition": f'attachment; filename="ankh-independent-report.{format}"'
         }
         if format == "json":
             return JSONResponse(result, headers=headers)
-        return HTMLResponse(html_report(result), headers=headers)
+        return HTMLResponse(html_report(result, view), headers=headers)
 
     @app.get("/api/demo/imaging")
     def synthetic_imaging():

@@ -337,14 +337,25 @@ def safe_url(value):
         return False
 
 
-def html_report(report):
-    """Self-contained, script-free HTML; all user/source text escaped."""
+def html_report(report, view=None):
+    """Self-contained, script-free HTML; all user/source text escaped.
+
+    With ``view`` (checked by branded.clean_view) the file opens with the dashboard's
+    plain-language page in the visitor's language; the technical evidence follows.
+    """
+    from .branded import ANKH, CSS, fonts, front
+
     e = lambda x: escape(str(x), quote=True)
     image, genome = report["imaging"], report["genomics"]
+    lang = view["lang"] if view else "en"
     parts = [
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ANKH research report</title>',
-        "<style>body{font:16px/1.6 system-ui;max-width:1100px;margin:40px auto;padding:0 24px;color:#142a30}h1,h2{line-height:1.2}aside{background:#fff2d9;padding:20px;border-left:4px solid #a66c00}table{border-collapse:collapse;width:100%}td,th{padding:10px;text-align:left;border-bottom:1px solid #ddd;vertical-align:top;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#52666d}@media print{body{margin:0}a{color:inherit}}</style>",
-        "<h1>ANKH · Independent research evidence</h1><aside><strong>Unpaired demonstration · Not a clinical diagnosis</strong><br>"
+        '<!doctype html><html lang="' + lang + '" dir="' + ("rtl" if lang == "ar" else "ltr") + '"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>ANKH research report</title>',
+        "<style>" + fonts(lang) + CSS + "</style><body>",
+        front(view) if view else '<header class="hd">' + ANKH + '<span class="word">ANKH</span><span class="chip">Not a diagnosis</span></header>',
+        '<section class="tech" lang="en" dir="ltr"><h2>' + e(view["labels"]["tech"] if view else "Technical details") + "</h2>"
+        + ('<p class="note">' + e(view["labels"]["tech_note"]) + "</p>" if view and view["labels"]["tech_note"] else "")
+        + "<h3 class=\"tech-title\">Independent research evidence</h3><aside><strong>Unpaired demonstration · Not a clinical diagnosis</strong><br>"
         + e(DISCLAIMER)
         + "<br>patient_specific_confirmation: false</aside>",
         "<p>Research reference: "
@@ -449,7 +460,7 @@ def html_report(report):
     parts += [
         "<h2>Research synthesis</h2><p>" + e(report.get("narrative", {}).get("text", "")) + "</p><h2>Segmentation</h2><pre>" + e(json.dumps(report.get("integration", {}).get("segmentation"))) + "</pre><h2>Conclusion</h2><p>"
         + e(report["conclusion"]["disclaimer"])
-        + "</p><small>Schema: ankh.research.v0.1 · linkage_status: unpaired_demo</small></html>"
+        + '</p><small class="schema">Schema: ankh.research.v0.1 · linkage_status: unpaired_demo</small></section></body></html>'
     ]
     return "".join(parts)
 
