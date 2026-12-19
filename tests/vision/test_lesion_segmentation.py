@@ -1,6 +1,7 @@
 """Lesion outline U-Net: shapes, box geometry, polygon mapping and a tiny CPU train/eval."""
 import json
 import random
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -97,3 +98,18 @@ def test_build_from_fake_cbis(tmp_path):
     assert abs(xs.min() - r.bx1) <= 1 and abs(xs.max() + 1 - r.bx2) <= 1
     assert abs(ys.min() - r.by1) <= 1 and abs(ys.max() + 1 - r.by2) <= 1
     assert crop_box((10, 10, 20, 20), (0, 0, 100, 100), (50, 50)) == (5, 5, 10, 10)
+
+
+def test_outline_path_imports_without_pandas():
+    # The hosted demo bundle (deploy/vercel/pyproject.toml) has no pandas; only
+    # build/train/evaluate may need it.
+    import subprocess
+    import sys
+    code = (
+        "import sys; sys.modules['pandas'] = None\n"
+        "from vision.lesion_segmentation import LesionSegmenter, UNet\n"
+    )
+    src = str(Path(__file__).resolve().parents[2] / "src")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                       env={**__import__("os").environ, "PYTHONPATH": src})
+    assert r.returncode == 0, r.stderr
