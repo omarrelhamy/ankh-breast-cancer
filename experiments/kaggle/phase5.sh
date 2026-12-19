@@ -1,28 +1,26 @@
 #!/usr/bin/env bash
-# Phase 5 on Kaggle (GPU T4): the single test-set run of the frozen imaging system.
+# Phase 5 (GPU T4): the single test-set run of the frozen imaging system.
 #   bash experiments/kaggle/phase5.sh
-# Inputs: ankh-phase1-data, CBIS-DDSM, ankh-phase2-yolo1536, ankh-phase2b-tiles,
-# ankh-phase3-classifier (b4_3class/best.pt) and ankh-phase4-rule (frozen_rule_split.json).
+# Inputs (under INPUT or WORK; paths are set in common.sh): Phase 1 output, CBIS-DDSM,
+# Phase 2 (1536 detector), Phase 2b (tile detector), Phase 3 (b4_3class/best.pt) and
+# Phase 4 (frozen_rule_split.json). Each can be given directly: DATA RAW NEW TILES CLS RULE.
+# The test set was opened once on 10 Dec 2026 (F1 0.629); a re-run reproduces that result
+# and must never be used for tuning.
 # System: masses from the 1536 detector + calcifications from the tile detector (merged),
 # three-class B4, frozen max_prob rule and threshold. Run once; do not tune on the result.
 set -euo pipefail
-WORK=/kaggle/working
-TEMP=/kaggle/temp
-mkdir -p "$WORK/phase5" "$TEMP"
+source "$(dirname "$0")/common.sh"
+mkdir -p "$WORK/phase5"
 exec > >(tee -a "$WORK/phase5/phase5.log") 2>&1
 echo "commit $(git rev-parse HEAD)"
 nvidia-smi --query-gpu=name --format=csv
-python -m pip install -q uv==0.13.9
-uv python install 3.11
-uv sync --locked --no-default-groups --group dev --group gpu
-export PYTHONPATH=src MPLBACKEND=Agg PYTHONUNBUFFERED=1
-f() { find /kaggle/input -maxdepth 12 -path "$1" 2>/dev/null | head -1; }
-DATA="$(f '*detector/dataset.yaml' | xargs -r dirname | xargs -r dirname)"
-RAW="$(f '*/mass_case_description_train_set.csv' | xargs -r dirname | xargs -r dirname)"
-NEW="$(f '*runs/detector/yolov8s_2class_1536/weights/best.pt')"
-TILES="$(f '*runs/calc/yolov8s_tiles_both_1024/weights/best.pt')"
-CLS="$(f '*phase3/b4_3class/best.pt')"
-RULE="$(f '*phase4/frozen_rule_split.json')"
+setup_env gpu
+DATA="${DATA:-$(find_phase1_data)}"
+RAW="${RAW:-$(find_raw)}"
+NEW="${NEW:-$(find_one '*runs/detector/yolov8s_2class_1536/weights/best.pt')}"
+TILES="${TILES:-$(find_one '*runs/calc/yolov8s_tiles_both_1024/weights/best.pt')}"
+CLS="${CLS:-$(find_one '*phase3/b4_3class/best.pt')}"
+RULE="${RULE:-$(find_one '*phase4/frozen_rule_split.json')}"
 for v in DATA RAW NEW TILES CLS RULE; do [ -n "${!v}" ] || { echo "missing input: $v"; exit 1; }; echo "$v=${!v}"; done
 OUT="$WORK/phase5/test_eval"
 uv run --no-sync python -m vision.detector_eval --split test --frozen-rule "$RULE" \
