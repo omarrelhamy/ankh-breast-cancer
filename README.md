@@ -229,3 +229,9 @@ validation only, change one thing per run, and open the test set once at the end
   ClinVar records.
 - Built by Omar Elhamy and Mohamed Rabie (UPEI Cairo), supervised by Dr. Hisham Hussein,
   for Ankh Bio.
+
+## License
+
+Code: [MIT](LICENSE). The license covers the code in this repository only. CBIS-DDSM images
+(including the samples in `docs/demo/`) stay under CC BY 3.0, ClinVar data under NCBI's
+terms, and the bundled fonts under the SIL Open Font License.
