@@ -531,7 +531,9 @@ function renderGenomics() {
       v.evidence_source ? safeLink(v.evidence_source, v.evidence_accession || "ClinVar") : el("span", t("no_match"), "sub"),
       el("span", `chr${v.chromosome}:${v.position} ${v.ref}>${v.alt}`, "sub allele"),
     );
-    if (v.condition && v.condition !== "unavailable") c.append(el("span", readable(v.condition), "sub"));
+    // ClinVar lists conditions as "a|b|not provided": show them as a plain list.
+    const conditions = String(v.condition || "").split("|").map((x) => readable(x).trim()).filter((x) => x && !/^(not provided|not specified|unavailable)$/i.test(x));
+    if (conditions.length) c.append(el("span", conditions.join("; "), "sub"));
     tr.append(a, b, c);
     rows.append(tr);
   }
