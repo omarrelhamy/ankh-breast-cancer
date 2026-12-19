@@ -30,7 +30,6 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import pandas as pd
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -119,6 +118,7 @@ def sample(image, mask, box, size=SIZE):
 
 def build(raw: Path, manifest: Path, out: Path, limit: int = 0):
     """Write a context crop and its ROI mask for every lesion in the manifest split."""
+    import pandas as pd  # training/eval only; the hosted dashboard has no pandas
     from .common import apply_clahe, load_gray, mask_to_bbox, pad_box
     from .prepare_data import find_mask, list_images, load_cases, series_uid, splits_from_manifest
 
@@ -238,6 +238,7 @@ def score(model, out: Path, rows: pd.DataFrame, device, jitter: bool, seed: int 
 
     The ground-truth mask is cut with the same box, so a jittered box that misses part of
     the lesion is scored only on what it contains (the detector's miss is not counted twice)."""
+    import pandas as pd  # training/eval only; the hosted dashboard has no pandas
     model.eval()
     res = []
     for i, r in enumerate(rows.itertuples()):
@@ -270,6 +271,7 @@ def summarize(df: pd.DataFrame):
 
 
 def train(out: Path, epochs=40, batch=32, lr=1e-3, width=32, workers=2, device=None, seed=42):
+    import pandas as pd  # training/eval only; the hosted dashboard has no pandas
     torch.manual_seed(seed)
     random.seed(seed)
     np.random.seed(seed)
@@ -315,6 +317,7 @@ def load_model(path, device=None):
 
 
 def evaluate(out: Path, split: str, device=None):
+    import pandas as pd  # training/eval only; the hosted dashboard has no pandas
     dev = _device(device)
     model, ckpt = load_model(out / "unet_best.pt", dev)
     rows = pd.read_csv(out / "crops.csv")
