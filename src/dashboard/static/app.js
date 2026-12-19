@@ -568,7 +568,8 @@ function renderSummary() {
   const flags = $("flag-list");
   flags.replaceChildren();
   const spots = image ? lesionList(image).filter((l) => l.label === "malignant").length : 0;
-  if (image) flags.append(el("li", t("f_spots", { n: spots }), "row " + (spots ? "bad" : "clear")));
+  // The mammogram line takes the verdict's shape: triangle (likely), diamond (unsure), ring (clear).
+  if (image) flags.append(el("li", t("f_spots", { n: spots }), "row " + (spots ? (imageTone === "warn" ? "warn" : "bad") : "clear")));
   for (const v of risky) flags.append(el("li", geneName(v) + " · " + t("mean_" + v.clinical_significance), "row bad"));
   if (g && !risky.length) flags.append(el("li", t("f_no_gene"), "row clear"));
   $("conclusion-extra").textContent = [unclear > 0 ? t("c_unclear", { n: unclear }) : "", risky.length ? t("c_subtype") : ""].filter(Boolean).join(" ");
