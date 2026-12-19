@@ -836,6 +836,7 @@ function helixFlag() {
   const choice = $("vcf-choice").value;
   const info = choice.startsWith("sample:") ? state.profiles[choice.slice(7)] : null;
   $("helix-flag").hidden = !info;
+  $("helix-lead").toggleAttribute("hidden", !info); // SVG elements have no .hidden property
   if (!info) return;
   const risk = info.group === "pathogenic";
   $("helix-flag").className = "fl helix-flag " + (risk ? "likely" : "clear");

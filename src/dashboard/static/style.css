@@ -469,7 +469,12 @@ button, select, input { font: inherit; color: inherit; }
   background: var(--stage);
 }
 .hx img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.helix-flag { right: 12px; top: calc(71% + 17px); background: #f7f3ea; border-color: rgba(11, 15, 26, 0.16); color: #0b0f1a; }
+/* Leader line from the glowing change to its label, as in the design; it uses the photo's own
+   pixel grid and the same "cover" crop as the photo, so it stays on the glow at any card shape. */
+.helix-lead { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.helix-lead path { fill: none; stroke: #0b0f1a; stroke-opacity: 0.6; stroke-width: 1.2; }
+.helix-lead circle { fill: #0b0f1a; fill-opacity: 0.75; }
+.helix-flag { right: 12px; top: 70%; background: #f7f3ea; border-color: rgba(11, 15, 26, 0.16); color: #0b0f1a; }
 .helix-flag.likely .icon { color: #c01a34; }
 .strip { display: flex; justify-content: space-between; gap: 24px; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); }
 .strip div { display: flex; align-items: baseline; gap: 12px; font-size: 16px; font-weight: 500; }
@@ -910,11 +915,11 @@ body.busy { cursor: progress; }
   .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 12px; }
   .stage-pair { flex-direction: column; align-items: stretch; gap: 16px; }
   .mam { flex: none; width: 100%; }
-  /* Phones and tablets: the scan fits the screen; the helix is a short strip, not a second poster. */
+  /* Phones and tablets: the scan fits the screen; the helix is a square card under it, as in the design. */
   .mam { align-self: center; width: min(100%, calc(72vh * 0.8)); width: min(100%, calc(72dvh * 0.8)); }
-  .hx { flex: none; margin-top: 0; aspect-ratio: auto; height: 132px; border-radius: var(--r26); }
-  .hx img { object-position: 50% 74%; }
-  .helix-flag { top: auto; bottom: 12px; right: 12px; }
+  .hx { flex: none; align-self: center; margin-top: 0; aspect-ratio: 1 / 1; width: min(100%, calc(72vh * 0.8)); width: min(100%, calc(72dvh * 0.8)); }
+  /* Square crop of the 4:5 photo: the line's end (70% of the photo) lands at 75% of the card. */
+  .helix-flag { top: 75%; }
   .plus { display: none; }
   .strip { flex-direction: column; gap: 12px; }
   .vrow,
