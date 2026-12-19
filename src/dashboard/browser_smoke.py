@@ -22,10 +22,39 @@ from playwright.sync_api import expect, sync_playwright
 
 
 
+def to_analyze(page):
+    """Return to the opening view, where the files are chosen."""
+    page.locator('.nav-item[data-view="analyze"]').click()
+    expect(page.locator("#view-analyze")).to_be_visible()
+
+
 def analyze(page):
     """Press Analyze and wait until the run (and any error) has finished."""
+    if not page.locator("#view-analyze").is_visible():
+        to_analyze(page)
     page.locator("#analyze").click()
     expect(page.locator("body")).not_to_have_class("busy", timeout=120_000)
+
+
+def gallery(page, url, folder):
+    """Each screen in light and dark, English and Arabic, at 1440 and 390 px (real ClinVar)."""
+    for width, height in ((1440, 980), (390, 844)):
+        page.set_viewport_size({"width": width, "height": height})
+        for theme in ("light", "dark"):
+            for lang in ("en", "ar"):
+                query = f"?theme={theme}" + ("&lang=ar" if lang == "ar" else "")
+                page.goto(url + "/" + query)
+                expect(page.locator(".case-item").first).to_be_visible()
+                page.wait_for_timeout(800)
+                tag = f"{theme}-{lang}-{width}"
+                page.screenshot(path=str(folder / f"{tag}-analyze.png"), full_page=True)
+                analyze(page)
+                page.wait_for_timeout(600)
+                page.screenshot(path=str(folder / f"{tag}-report.png"), full_page=True)
+                for view in ("how", "performance", "about", "vcf"):
+                    page.goto(url + "/" + query + "#" + view)
+                    page.wait_for_timeout(500)
+                    page.screenshot(path=str(folder / f"{tag}-{view}.png"), full_page=True)
 
 
 def run(url, data_dir, screenshots=None):
@@ -45,17 +74,20 @@ def run(url, data_dir, screenshots=None):
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.goto(url)
-            expect(page.locator(".brand-sub")).to_have_text("Breast screening research viewer")
+            expect(page.locator(".hd .chip")).to_have_text("Not a diagnosis")
             expect(page.locator("#download-html")).to_be_disabled()
             expect(page.locator("#catalog-text")).to_have_text("Genetics ready")
             expect(page.locator(".case-item", has_text="P_00016")).to_be_visible()
 
-            # 1. Sample case + the default sample VCF: the combined report opens first.
+            # The opening view marks the saved sample result with leader-line labels.
             page.locator(".case-item", has_text="P_00016").click()
+            expect(page.locator("#image-stage .fl").first).to_be_visible()
+            page.locator(".options summary").click()
+
+            # 1. Sample case + the default sample VCF: the report screen opens.
             analyze(page)
-            expect(page.locator("#tab-report")).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#view-report")).to_be_visible()
             expect(page.locator("#conclusion-text")).to_contain_text("Suspicious area on the mammogram")
-            page.locator("#tab-mammogram").click()
             expect(page.locator("#assessment-word")).to_have_text("Likely cancer")
             expect(page.locator("#finding-list li")).to_have_count(4)
             expect(page.locator("#truth-outcome")).to_have_text("AI was right")
@@ -63,10 +95,24 @@ def run(url, data_dir, screenshots=None):
             expect(page.locator("#image-kind")).to_contain_text("Saved AI result")
             # Cancer cases open with a pathogenic sample VCF; the second mass case is also caught.
             expect(page.locator("#vcf-choice")).to_have_value(re.compile(r"sample:pathogenic_"))
+            # Browser Back/Forward move between screens and return to the same scroll spot.
+            page.go_back()
+            expect(page.locator("#view-analyze")).to_be_visible()
+            page.go_forward()
+            expect(page.locator("#view-report")).to_be_visible()
+            page.evaluate("scrollTo(0, 400)")
+            page.locator('.nav-item[data-view="how"]').dispatch_event("click")
+            expect(page.locator("#view-how")).to_be_visible()
+            page.go_back()
+            expect(page.locator("#view-report")).to_be_visible()
+            page.wait_for_timeout(300)
+            assert abs(page.evaluate("scrollY") - 400) < 2, page.evaluate("scrollY")
+            to_analyze(page)
             page.locator(".case-item", has_text="P_01294").click()
             analyze(page)
             expect(page.locator("#assessment-word")).to_have_text("Likely cancer")
             expect(page.locator("#truth-outcome")).to_have_text("AI was right")
+            to_analyze(page)
             page.locator(".case-item", has_text="P_00032").click()
             analyze(page)
             expect(page.locator("#assessment-word")).to_have_text("Unsure: doctor must check")
@@ -76,34 +122,35 @@ def run(url, data_dir, screenshots=None):
                 page.screenshot(path=str(Path(screenshots) / "sample-case.png"))
 
             # 2. Sample VCF (one real ClinVar pathogenic variant) together with the case.
+            to_analyze(page)
             page.locator("#vcf-choice").select_option("sample:pathogenic_profile_01.vcf")
             analyze(page)
-            page.locator("#tab-genetics").click()
             expect(page.locator("#variant-rows tr")).to_have_count(1)
             expect(page.locator("#pathogenic-count")).to_have_text("1")
             expect(page.locator("#genome-word")).to_have_text("Higher inherited risk")
             expect(page.locator("#genome-text")).to_contain_text("raise breast cancer risk")
 
             # 3. The user's own VCF without any provenance JSON (real ClinVar subset).
+            to_analyze(page)
             with page.expect_file_chooser() as chooser:
                 page.locator("#vcf-choice").select_option("__upload__")
             chooser.value.set_files(str(root / "clinvar_demo.vcf"))
             page.locator("#keep-unfiltered").check()
             analyze(page)
-            page.locator("#tab-genetics").click()
             expect(page.locator("#variant-rows tr")).to_have_count(10)
             expect(page.locator("#pathogenic-count")).to_have_text("5")
             expect(page.locator("#benign-count")).to_have_text("5")
             expect(page.locator("#genome-kind")).to_have_text("Your VCF file")
+            to_analyze(page)
             page.locator("#keep-unfiltered").uncheck()
             analyze(page)
-            page.locator("#tab-genetics").click()
             page.locator("#panel-genetics details.more summary").click()
             expect(page.locator("#genomic-footnote")).to_contain_text("0 of 10 records kept")
             if screenshots:
                 page.screenshot(path=str(Path(screenshots) / "genetics.png"))
 
             # 4. Report download carries the unpaired, non-diagnostic conclusion.
+            to_analyze(page)
             page.locator("#keep-unfiltered").check()
             analyze(page)
             expect(page.locator("#download-html")).to_be_enabled()
@@ -114,6 +161,7 @@ def run(url, data_dir, screenshots=None):
             assert "unpaired_demo" in path.read_text()
 
             # 5. A live run without configured models gives a plain message.
+            to_analyze(page)
             page.locator(".case-item", has_text="P_00016").click()
             page.locator("#live-samples").check()
             analyze(page)
@@ -140,17 +188,21 @@ def run(url, data_dir, screenshots=None):
             page.keyboard.press("Escape")
             expect(page.locator("#view-analyze")).to_be_visible()
             page.locator("#open-vcf").click()
-            expect(page.locator("#vcf-sheet .vcf-table tbody tr").first).to_be_visible()
-            expect(page.locator("#vcf-sheet .vcf-download")).to_have_attribute("href", re.compile(r"/api/samples/vcf/.+\.vcf\?download=1$"))
+            expect(page.locator("#view-vcf .vcf-table tbody tr").first).to_be_visible()
+            expect(page.locator("#view-vcf .vcf-download")).to_have_attribute("href", re.compile(r"/api/samples/vcf/.+\.vcf\?download=1$"))
             page.keyboard.press("Escape")
-            expect(page.locator("#vcf-sheet")).not_to_be_visible()
+            expect(page.locator("#view-vcf")).not_to_be_visible()
             page.locator("#lang").click()
             expect(page.locator("html")).to_have_attribute("dir", "rtl")
             page.locator("#lang").click()
+            before = page.locator("html").get_attribute("data-theme")
+            page.locator("#theme").click()
+            expect(page.locator("html")).not_to_have_attribute("data-theme", before)
             page.set_viewport_size({"width": 390, "height": 844})
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
             if screenshots:
                 page.screenshot(path=str(Path(screenshots) / "mobile.png"), full_page=True)
+                gallery(page, url, Path(screenshots))
             assert not errors, errors
             assert page.evaluate("localStorage.length + sessionStorage.length") == 0
             return {
