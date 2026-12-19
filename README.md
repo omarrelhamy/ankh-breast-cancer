@@ -4,7 +4,13 @@
 UPEI Cairo graduation project · Omar Elhamy and Mohamed Rabie
 Supervisor: Dr. Hisham Hussein · Client: Eng. Paula Kamel, Ankh Bio
 
+[![Checks](https://github.com/omarrelhamy/ankh-breast-cancer/actions/workflows/checks.yml/badge.svg)](https://github.com/omarrelhamy/ankh-breast-cancer/actions/workflows/checks.yml)
+· **Live demo:** https://ankh-demo.vercel.app
+· **Weights:** release [`imaging-v1.0`](https://github.com/omarrelhamy/ankh-breast-cancer/releases/tag/imaging-v1.0)
+
 > Research prototype. Not clinically validated. Do not use for diagnosis.
+
+![ANKH dashboard: a mammogram reported as Likely cancer, with the spots the AI checked](docs/demo/screenshots/02-likely-cancer.png)
 
 ## What it does
 
@@ -21,8 +27,6 @@ Supervisor: Dr. Hisham Hussein · Client: Eng. Paula Kamel, Ankh Bio
    mass box. They never change a box, a score or the decision.
 6. **Dashboard** (FastAPI) accepts both uploads and exports an HTML/JSON report.
 
-Imaging is the only active workstream. The genomics module is frozen until the
-imaging work is finished.
 
 ## Current results
 
@@ -136,6 +140,17 @@ Sample mammograms to upload are in [docs/demo/](docs/demo/). To run the final sy
 --threshold 0.1976 --out results/`. The original two-model baseline is still described in
 [configs/imaging-release.example.json](configs/imaging-release.example.json).
 
+**Check that your copy reproduces the published outputs** (after `vision.download_weights`):
+
+```bash
+uv run --no-sync python scripts/verify_demo_results.py   # 4/4 samples must match
+```
+
+It runs the frozen system on the four sample mammograms in `docs/demo/` and compares every
+box and probability with the saved results. A fresh clone matched all four exactly
+(19 Dec 2026). The test-set numbers themselves come from the Phase 5 run on Kaggle; to
+redo them, see *Training* below.
+
 **Container:** `docker compose up --build` serves the API on port 8000.
 
 **Tests:**
@@ -203,3 +218,20 @@ validation only, change one thing per run, and open the test set once at the end
 - [Research](docs/research/README.md) · [Methodology](docs/methodology/README.md) · [Evidence files](docs/evidence/)
 - Older handoff and status documents were removed during cleanup; they remain in
   Git history at commit `5ef832b`.
+
+## Data and credits
+
+- Mammograms: CBIS-DDSM. Sawyer-Lee R, Gimenez F, Hoogi A, Rubin D. *Curated Breast
+  Imaging Subset of Digital Database for Screening Mammography (CBIS-DDSM)* [Data set].
+  The Cancer Imaging Archive, 2016. https://doi.org/10.7937/K9/TCIA.2016.7O02S9CY (CC BY 3.0).
+  The sample images in `docs/demo/` are copies of CBIS-DDSM test images.
+- Variant classes: ClinVar (NCBI). Sample VCFs are simulated profiles built from public
+  ClinVar records.
+- Built by Omar Elhamy and Mohamed Rabie (UPEI Cairo), supervised by Dr. Hisham Hussein,
+  for Ankh Bio.
+
+## License
+
+Code: [MIT](LICENSE). The license covers the code in this repository only. CBIS-DDSM images
+(including the samples in `docs/demo/`) stay under CC BY 3.0, ClinVar data under NCBI's
+terms, and the bundled fonts under the SIL Open Font License.
