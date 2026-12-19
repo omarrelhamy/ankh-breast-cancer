@@ -30,3 +30,18 @@ class BinaryFocalLoss(nn.Module):
         if self.reduction == "sum":
             return loss.sum()
         return loss
+
+
+class FocalLoss(nn.Module):
+    """Multi-class focal loss from logits (softmax); gamma as in the binary version."""
+
+    def __init__(self, gamma: float = 2.0, weight: torch.Tensor | None = None):
+        super().__init__()
+        self.gamma = gamma
+        self.register_buffer("weight", weight if weight is not None else None)
+
+    def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        log_p = F.log_softmax(logits, dim=1)
+        ce = F.nll_loss(log_p, targets, weight=self.weight, reduction="none")
+        p_t = log_p.gather(1, targets.view(-1, 1)).exp().view(-1)
+        return ((1 - p_t) ** self.gamma * ce).mean()

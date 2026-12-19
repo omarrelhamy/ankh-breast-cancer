@@ -8,9 +8,12 @@ Supervisor: Dr. Hisham Hussein · Client: Eng. Paula Kamel, Ankh Bio
 
 ## What it does
 
-1. **Detector (YOLOv8s)** finds suspicious regions on a mammogram and draws boxes.
-2. **Classifier (EfficientNet-B4)** scores each box as benign or malignant.
-3. **Decision rule** turns the box scores into one answer per mammogram.
+1. **Two detectors (YOLOv8s)** find suspicious regions and draw boxes: one at
+   1536 px for masses, one on full-resolution 1024 px tiles for calcifications.
+   Their boxes are merged (NMS) and the top 10 are kept.
+2. **Classifier (EfficientNet-B4)** scores each box as benign, malignant or normal tissue.
+3. **Decision rule** (frozen on validation): a mammogram is flagged when any box's
+   malignant probability reaches 0.1976.
 4. **Genomics panel** reads a VCF/MAF file and flags known breast-cancer variants
    using ClinVar. It is a **simulation**: no public dataset pairs a patient's
    mammogram with that patient's genome, so image and genome are never matched.
@@ -21,19 +24,28 @@ imaging work is finished.
 
 ## Current results
 
-Baseline: the frozen original pipeline, run **once** on the test set (14 Nov 2026).
+Final imaging system (release [`imaging-v1.0`](https://github.com/omarrelhamy/ankh-breast-cancer/releases/tag/imaging-v1.0)),
+frozen on validation and run **once** on the test set (10 Dec 2026). 95% bootstrap
+intervals in brackets.
 
-| Level | Test set | F1 | Recall | Precision | ROC AUC |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Detector, per lesion | 787 lesions | 0.212 | 0.488 | 0.135 | – |
-| Classifier, per GT crop | 787 crops | 0.681 | – | – | 0.806 |
-| **Whole system, per mammogram** | 709 mammograms | **0.628** | 0.831 | 0.505 | 0.697 |
+| Whole system, per mammogram | Mammograms | F1 | Recall | Precision | Specificity | ROC AUC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Final system, test** | 676 (282 malignant) | **0.629** [0.585–0.669] | 0.734 | 0.551 | 0.571 | **0.730** [0.690–0.769] |
+| Final system, validation (tuned here) | 348 | 0.729 [0.677–0.779] | 0.806 | 0.665 | – | 0.801 [0.753–0.849] |
+| Original baseline, test (14 Nov) | 709 | 0.628 | 0.831 | 0.505 | – | 0.697 |
 
-On the 348 validation mammograms the whole system scores F1 0.646, recall 0.844.
-The detector finds 42 of 197 calcifications (21%) and 123 of 208 masses (59%).
+- On test the final system finds 204 of 405 masses and 90 of 382 calcifications
+  (the 1536 detector alone finds 54 calcifications). With the same classifier and
+  rule, the 1536 detector alone scores F1 0.601 and the tile detector alone 0.611,
+  so merging the two helps.
+- The validation numbers are optimistic: the rule and threshold were picked on those
+  348 mammograms. The test number is the honest one, and the test set must not be
+  used for any further tuning.
+- **Goal:** whole-mammogram F1 ≥ 0.70 with recall ≥ 0.80. Reached on validation, **not
+  on test** (0.629). Versus the original baseline, test AUC rose from 0.697 to 0.730
+  and precision from 0.505 to 0.551, while F1 stayed level and recall fell.
 
-**Goal:** whole-mammogram F1 ≥ 0.70 with recall ≥ 0.80. Every experiment, kept or
-rejected, is one row in [experiments/runs.csv](experiments/runs.csv).
+Every experiment, kept or rejected, is one row in [experiments/runs.csv](experiments/runs.csv).
 
 ## Repository layout
 
@@ -47,8 +59,9 @@ rejected, is one row in [experiments/runs.csv](experiments/runs.csv).
 | `configs/` | Inference settings and the selected model release (paths + hashes) |
 | `docs/` | Academic deliverables, research, methodology and evidence files |
 
-Data, crops, model weights and credentials are never committed. Checkpoints live on
-Google Drive and their location is logged in `runs.csv`.
+Data, crops, model weights and credentials are never committed. The final weights are
+attached to the GitHub release `imaging-v1.0`; older checkpoints are on Kaggle or
+Google Drive, as logged in `runs.csv`.
 
 ## How to run
 
@@ -73,13 +86,22 @@ uv run --no-sync python -m dashboard.supervisor_demo serve --out local/demo --po
 Open <http://127.0.0.1:8000>. Without model weights the genomics panel works and image
 upload returns a clear "model not configured" error.
 
-**Add the trained models:** download the two selected checkpoints from Drive,
-save them as `local/models/yolo.pt` and `local/models/b4.pt`, then prepare again
-with `--models-dir local/models --out local/demo-models` and serve that folder.
-Their SHA-256 hashes are checked against
+**Add the trained models:** download the three checkpoints of the final system from
+the [`imaging-v1.0` release](https://github.com/omarrelhamy/ankh-breast-cancer/releases/tag/imaging-v1.0)
+into `local/models/`:
+
+```bash
+gh release download imaging-v1.0 --pattern "*.pt" --dir local/models
+uv run --no-sync python -m dashboard.supervisor_demo prepare --genomics-dir local/genomics-public --models-dir local/models --out local/demo-models
+uv run --no-sync python -m dashboard.supervisor_demo serve --out local/demo-models --port 8000
+```
+
+Their SHA-256 hashes are checked against [configs/imaging-release.json](configs/imaging-release.json)
+before anything loads. To run the final system without the dashboard:
+`python -m vision.system --image scan.jpg --mass-detector local/models/yolov8s_mass_1536.pt
+--calc-detector local/models/yolov8s_calc_tiles_1024.pt --classifier local/models/b4_3class.pt
+--threshold 0.1976 --out results/`. The original two-model baseline is still described in
 [configs/imaging-release.example.json](configs/imaging-release.example.json).
-Checkpoints: [YOLOv8s](https://drive.google.com/file/d/1er7jkR90NgNCNb4Iwg5E6JnPQRiJJZVs/view) ·
-[EfficientNet-B4](https://drive.google.com/file/d/1qBZO6rjuqfDOYh_r6zF47qlXQ1P6NP4S/view).
 
 **Container:** `docker compose up --build` serves the API on port 8000.
 
@@ -96,15 +118,31 @@ Some genomics and dashboard tests skip unless public data is downloaded
 
 ## Training (GPU)
 
-Training runs on a free cloud GPU (Kaggle or Colab), never in this repository.
-Each run saves a checkpoint to Drive every epoch so a disconnected session can
-resume. Rules: keep the existing patient split, tune on validation only, change one
-thing per run, and open the test set once at the end.
+Everything is plain Python modules in `src/` driven by one shell script per phase in
+[experiments/kaggle/](experiments/kaggle/); there are no notebooks in the pipeline. On
+Kaggle, a notebook cell only clones this repository and runs the script (Kaggle needs a
+notebook to get a GPU). On any Linux machine with a GPU and the inputs in place, run the
+same scripts from the repository root:
+
+| Phase | Script | What it does | GPU |
+| --- | --- | --- | --- |
+| 1 | `bash experiments/kaggle/phase1.sh` | Full-resolution two-class data on the fixed patient split | no |
+| 2 | `IMGSZ=1536 BATCH=4 bash experiments/kaggle/phase2.sh` | YOLOv8s at 1536 px (masses) | yes |
+| 2b | `bash experiments/kaggle/phase2b_calc_tiles.sh` | YOLOv8s on 1024 px tiles (calcifications) | yes |
+| 2c | `bash experiments/kaggle/phase2c_merge_eval.sh` | Validation of both detectors and their merge | yes |
+| 3 | `DET_IMGSZ=1536 bash experiments/kaggle/phase3.sh` | Three-class EfficientNet-B4 on merged-system crops | yes |
+| 4 | `bash experiments/kaggle/phase4.sh` | Pick and freeze the decision rule on validation | no |
+| 5 | `bash experiments/kaggle/phase5.sh` | The single test-set run of the frozen system | yes |
+
+Each script's header lists the inputs it expects. Scripts write resumable checkpoints
+and stop before the session limit. Rules: keep the existing patient split, tune on
+validation only, change one thing per run, and open the test set once at the end.
 
 ## Known limits
 
 - Trained and evaluated on **CBIS-DDSM only**: one public dataset of scanned film.
 - CBIS-DDSM has **no healthy mammograms**; every image contains a lesion.
+- Validation (348) is small, so the validation-tuned threshold did not carry fully to test (F1 0.729 → 0.629).
 - **Not clinically validated.** Scores are research metrics on public data.
 - The **VCF part is simulated**: images and genomes come from different people,
   pairing is always unverified, subtype is never confirmed, and no combined
