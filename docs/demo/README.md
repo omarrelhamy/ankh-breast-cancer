@@ -49,49 +49,51 @@ kind), not by model output.
 
 ## How to use the dashboard demo
 
-1. Start it: `powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1` (Windows) or the
-   steps in the main README. The browser opens at http://127.0.0.1:8000.
-2. Scroll to **Analyze your own files**. Under **Quick test with sample files**, pick a
-   **Sample mammogram** (these three files), a **Sample VCF** (10 simulated profiles: 5 with a
-   ClinVar benign variant, 5 with a pathogenic one), or both. Press **Analyze selected samples**.
-3. Read the results in the two panels at the top:
-   - **Imaging evidence**: the mammogram with the model's boxes and the highest malignancy
-     score. Above 0.1976 the mammogram is called "malignant suspected".
-   - **Genomic evidence**: each variant with its ClinVar class (benign, pathogenic, unresolved).
-4. **Download HTML** or **JSON** saves the combined research report.
+1. Start it: `powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1` (Windows), the
+   steps in the main README, or open the public demo at https://ankh-demo.vercel.app.
+2. On **Analyze**, choose a mammogram and a VCF file, then press **Analyze Case**. With no
+   files, pick one of the sample cases under **Try a sample case**.
+3. **Report** shows the mammogram verdict (Likely cancer / Unsure: doctor must check /
+   No suspicious area found), every spot the AI checked with its cancer chance, the
+   mass outlines, the genes panel, and the next step. **Download Report** saves it.
 
-The image and the VCF are always **unpaired**: the profiles are simulated, not patients, and a
-pathogenic germline variant means inherited risk, not a current cancer. To use other files,
-use the upload form under the samples; a VCF needs a provenance JSON (each sample VCF has one
-next to it in `local/demo-models/samples/vcf/`). **Load demonstration** at the top shows the
-verified public ClinVar/TCGA examples with a synthetic image.
+The image and the VCF are always **unpaired**: the sample VCFs are simulated profiles, not
+patients, and a pathogenic germline variant means inherited risk, not a current cancer.
 
-## What the final system says (imaging-v1.0, threshold 0.1976, CPU, 13 Dec 2026)
+## What the final system says on these files (imaging-v1.0, threshold 0.1976, CPU)
 
-| File | Highest score | Mammogram call | Correct? | Box on the true lesion? |
+| File | Highest score | Dashboard verdict | Biopsy | Box on the true lesion? |
 | --- | --- | --- | --- | --- |
-| `malignant_mass.jpg` | 0.751 | malignant suspected | yes | yes |
-| `malignant_calc.jpg` | 0.128 | benign | no (missed) | yes, scored below threshold |
-| `benign_mass.jpg` | 0.279 | malignant suspected | no (false alarm) | yes, scored above threshold |
+| `malignant_mass.jpg` (P_00016) | 0.751 | Likely cancer | malignant | yes |
+| `malignant_mass_2.jpg` (P_01294) | 0.883 | Likely cancer | malignant | yes (IoU 0.89) |
+| `malignant_calc.jpg` (P_01534) | 0.650 | Likely cancer | malignant | yes (IoU 0.63) |
+| `benign_mass.jpg` (P_00032) | 0.279 | Unsure: doctor must check | benign (false alarm) | yes |
+| `not-shown/malignant_calc_P_00127.jpg` | 0.128 | No suspicious area found | malignant (missed) | yes, scored below threshold |
 
-All three lesions are found; the classifier gets one of three right. This matches the
-test-set picture (recall 0.73, precision 0.55, specificity 0.57) and is useful for showing
-both kinds of error honestly. Three images say nothing about accuracy.
-
-## Dashboard screenshots (14 Dec 2026, final design)
-
-`screenshots/` shows the final viewer with the imaging-v1.0 weights on CPU: a case opened
-before analysis (01), P_00016 flagged as suspicious with the known lesion outline (02),
-P_01294, a second cancer the AI caught (03), the genetics tab (04), the phone layout (05), Arabic (06)
-and the model performance window (07). The ClinVar catalog could not be downloaded in that
-environment, so the genetics tab shows "Not in ClinVar"; CI job genomics-public checks the
-genetics flow with the real ClinVar subset.
+Four or five images say nothing about accuracy; the test-set numbers are in the main README.
 
 ## Saved sample results
 
-`results/*.json` are the real outputs of the frozen imaging-v1.0 system for the three
-sample images, computed on 14 December 2026. The dashboard shows them instantly for the
-samples (benign_mass is a false alarm at 27.9%, malignant_calc is missed at 12.8%,
-malignant_mass is flagged at 75.1%). Uploads always run the models live. Each file also
-holds a `case` block with the CBIS-DDSM pathology and lesion box from the table above,
-which the viewer shows as "Known diagnosis" and a dashed outline.
+`results/*.json` are the real outputs of the frozen imaging-v1.0 system for the four
+samples (computed 14 and 16 Dec 2026 on CPU; mass outlines added 16 Dec by the U-Net
+without changing any box or score). The dashboard shows them instantly; uploads always
+run the models live. Each file also holds a `case` block with the CBIS-DDSM pathology and
+lesion box, shown as "Real diagnosis" and a dashed circle.
+
+Check that your checkout reproduces them (needs the weights from
+`python -m vision.download_weights`):
+
+```bash
+PYTHONPATH=src python scripts/verify_demo_results.py
+```
+
+On 19 Dec 2026 a fresh clone gave identical boxes and probabilities for all four samples.
+
+## Dashboard screenshots (16 Dec 2026, V2 design)
+
+`screenshots/` shows the final dashboard with the imaging-v1.0 weights on CPU: the Analyze
+screen (01), P_00016 reported as Likely cancer (02), the calcification case P_01534 (03),
+P_00032 as Unsure in Arabic with the dark theme (04), the Performance screen (05) and the
+phone layout (06). They were taken before mass outlines were added. The ClinVar catalog
+could not be downloaded in that environment, so the genes panel shows "Not in ClinVar"; the
+CI job genomics-public checks the genetics flow with the real ClinVar subset.
