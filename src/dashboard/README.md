@@ -1,4 +1,33 @@
-# Current supervisor integration — 28 November 2026
+# ANKH dashboard
+
+> **Current state (13 Dec 2026).** The dashboard runs real inference with the final
+> imaging system (release `imaging-v1.0`: 1536 px mass detector + calcification tile
+> detector + three-class EfficientNet-B4, threshold 0.1976). Weights are not in the
+> repository; get them with `python -m vision.download_weights` (hashes checked).
+> The sections below are the November history and still describe the API and limits,
+> but their notes about "no real model inference" or missing weights are out of date.
+
+## Run with the final weights
+
+From the repository root, after the setup in the [root README](../../README.md):
+
+```bash
+export PYTHONPATH=src                                   # PowerShell: $env:PYTHONPATH='src'
+uv run --no-sync python -m vision.download_weights      # local/models/, ~115 MB
+uv run --no-sync python -m genomics.acquire_public_demo --out-dir local/genomics-public
+uv run --no-sync python -m dashboard.supervisor_demo prepare --genomics-dir local/genomics-public --models-dir local/models --out local/demo-models
+uv run --no-sync python -m dashboard.supervisor_demo serve --out local/demo-models --port 8000
+```
+
+Open <http://127.0.0.1:8000> and upload one of the CBIS-DDSM samples in
+[docs/demo/](../../docs/demo/). Imaging only (no genomics download):
+set `ANKH_IMAGING_CONFIG` to a copy of `configs/imaging-release.json` whose three
+`path` values point to the downloaded files, then run
+`uv run --no-sync python -m uvicorn dashboard.app:app --host 127.0.0.1 --port 8000`.
+On a 4-core CPU one full-field mammogram takes about 8 to 22 s (the first upload also
+loads the models and can take about a minute).
+
+## History: supervisor integration — 28 November 2026
 
 > Run commands from the repository root with `src` on the import path: `export PYTHONPATH=src` (Windows PowerShell: `$env:PYTHONPATH='src'`). See the [root README](../../README.md).
 
@@ -57,7 +86,7 @@ Genomic JSON is checked against the existing schema and report builder. Counts/a
 - Count actual streamed bytes before parsing, including requests without Content-Length. Maximum request: 21 MB variants; 25 MB imaging+preview; 4 MB report JSON.
 - Maximum file: 20 MB; provenance field 100 KB; genomic engine 20 MB decompressed/1 MB line/10,000 parsed records. Dashboard caps retained variants at 1,000. At most two expensive processing calls run concurrently; busy processing returns 429.
 - MIME and suffix allowlists, safe filenames; UTF-8 strict JSON, duplicate/nonfinite JSON rejection. VCF sample/GT, multiallelic and structural calls remain explicitly unsupported by the existing engine.
-- PNG/JPEG preview up to 16 MP, matching JSON dimensions; metadata stripped by decoding/re-encoding. No SVG or arbitrary remote image uploads. Demo SVG is application-owned synthetic artwork. Uploaded image and JSON alone do not establish patient identity.
+- PNG/JPEG preview up to 40 MP (full-field CBIS-DDSM scans reach about 25-35 MP), matching JSON dimensions; metadata stripped by decoding/re-encoding. No SVG or arbitrary remote image uploads. Demo SVG is application-owned synthetic artwork. Uploaded image and JSON alone do not establish patient identity.
 - Temporary genomic files are deleted on success and failure; uploads/previews/reports are not retained server-side. No localStorage/sessionStorage, database, raw upload logging or outbound lookup. Returned reports live in browser memory until cleared or explicitly downloaded.
 - No external dashboard assets or permissive CORS. Same-origin POSTs, local allowed hosts, no-store and browser security headers. Run on loopback for the research MVP; authentication and multi-user hosting are out of scope.
 

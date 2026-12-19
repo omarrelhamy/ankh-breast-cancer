@@ -200,6 +200,11 @@ async def upload_bytes(file, *, max_bytes, types, suffixes):
     return data
 
 
+# Full-field CBIS-DDSM scans reach about 25-35 MP; Pillow's decompression-bomb
+# check (about 89 MP) still applies on top of this limit.
+MAX_IMAGE_PIXELS = 40_000_000
+
+
 def preview_image(data, expected):
     try:
         with warnings.catch_warnings():
@@ -207,9 +212,9 @@ def preview_image(data, expected):
             with Image.open(BytesIO(data)) as image:
                 if (
                     image.format not in ("PNG", "JPEG")
-                    or image.width * image.height > 16_000_000
+                    or image.width * image.height > MAX_IMAGE_PIXELS
                 ):
-                    raise ValueError("Preview supports PNG/JPEG up to 16 megapixels")
+                    raise ValueError("Preview supports PNG/JPEG up to 40 megapixels")
                 if image.size != (expected["width"], expected["height"]):
                     raise ValueError("Image dimensions do not match imaging JSON")
                 if getattr(image, "n_frames", 1) != 1:
@@ -321,6 +326,26 @@ def create_app(data_dir=None, *, imaging_runner=None):
             "linkage_status": "unpaired_demo",
             "patient_specific_confirmation": False,
         }
+
+    sample_types = {'mammograms': ('.jpg', '.png'), 'vcf': ('.vcf', '.json')}
+
+    def sample_files(kind):
+        folder = directory / 'samples' / kind if directory else None
+        if not folder or not folder.is_dir():
+            return []
+        return sorted(p.name for p in folder.iterdir() if p.is_file() and p.suffix.lower() in sample_types[kind])
+
+    @app.get('/api/samples')
+    def samples():
+        """Sample mammograms and VCF profiles prepared for the demo (empty lists if none)."""
+        return {kind: sample_files(kind) for kind in sample_types}
+
+    @app.get('/api/samples/{kind}/{name}')
+    def sample(kind: str, name: str):
+        # Only names that the listing returns are served: no path is built from user text.
+        if kind not in sample_types or name not in sample_files(kind):
+            raise HTTPException(404, 'Unknown sample')
+        return FileResponse(directory / 'samples' / kind / name)
 
     @app.get("/")
     def index():

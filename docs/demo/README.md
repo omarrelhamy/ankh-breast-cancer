@@ -1,0 +1,50 @@
+# Demo mammograms
+
+Three full-field mammograms from the **CBIS-DDSM test split** (the frozen split in
+[configs/splits/](../../configs/splits/)), one lesion each, for live dashboard demos.
+They are public data: CBIS-DDSM, The Cancer Imaging Archive, CC BY 3.0. Copies taken
+from the Kaggle JPEG version `awsaf49/cbis-ddsm-breast-cancer-image-dataset`.
+
+> Sawyer-Lee R, Gimenez F, Hoogi A, Rubin D. *Curated Breast Imaging Subset of Digital
+> Database for Screening Mammography (CBIS-DDSM)* [Data set]. The Cancer Imaging Archive,
+> 2016. https://doi.org/10.7937/K9/TCIA.2016.7O02S9CY
+
+| File | Patient | Series UID (`jpeg/` folder) | Truth | Size (px) | Lesion box (x1, y1, x2, y2) |
+| --- | --- | --- | --- | --- | --- |
+| `malignant_mass.jpg` | P_00016 | 1.3.6.1.4.1.9590.100.1.2.85952214611170506017891429690540035518 | malignant mass | 2011 × 5491 | 1624, 3659, 1912, 3988 |
+| `malignant_calc.jpg` | P_00127 | 1.3.6.1.4.1.9590.100.1.2.61347581410432668240174563181885281950 | malignant calcification | 3796 × 6706 | 1500, 4263, 1757, 4536 |
+| `benign_mass.jpg` | P_00032 | 1.3.6.1.4.1.9590.100.1.2.215081818713600536113960661873725083371 | benign mass | 2641 × 5116 | 1868, 1786, 2204, 2151 |
+
+The images were chosen by rule (first test patient with a single lesion of each kind),
+not by model output.
+
+## How to use the dashboard demo
+
+1. Start it: `powershell -ExecutionPolicy Bypass -File scripts\run_demo.ps1` (Windows) or the
+   steps in the main README. The browser opens at http://127.0.0.1:8000.
+2. Scroll to **Analyze your own files**. Under **Quick test with sample files**, pick a
+   **Sample mammogram** (these three files), a **Sample VCF** (10 simulated profiles: 5 with a
+   ClinVar benign variant, 5 with a pathogenic one), or both. Press **Analyze selected samples**.
+3. Read the results in the two panels at the top:
+   - **Imaging evidence**: the mammogram with the model's boxes and the highest malignancy
+     score. Above 0.1976 the mammogram is called "malignant suspected".
+   - **Genomic evidence**: each variant with its ClinVar class (benign, pathogenic, unresolved).
+4. **Download HTML** or **JSON** saves the combined research report.
+
+The image and the VCF are always **unpaired**: the profiles are simulated, not patients, and a
+pathogenic germline variant means inherited risk, not a current cancer. To use other files,
+use the upload form under the samples; a VCF needs a provenance JSON (each sample VCF has one
+next to it in `local/demo-models/samples/vcf/`). **Load demonstration** at the top shows the
+verified public ClinVar/TCGA examples with a synthetic image.
+
+## What the final system says (imaging-v1.0, threshold 0.1976, CPU, 13 Dec 2026)
+
+| File | Highest score | Mammogram call | Correct? | Box on the true lesion? |
+| --- | --- | --- | --- | --- |
+| `malignant_mass.jpg` | 0.751 | malignant suspected | yes | yes |
+| `malignant_calc.jpg` | 0.128 | benign | no (missed) | yes, scored below threshold |
+| `benign_mass.jpg` | 0.279 | malignant suspected | no (false alarm) | yes, scored above threshold |
+
+All three lesions are found; the classifier gets one of three right. This matches the
+test-set picture (recall 0.73, precision 0.55, specificity 0.57) and is useful for showing
+both kinds of error honestly. Three images say nothing about accuracy.

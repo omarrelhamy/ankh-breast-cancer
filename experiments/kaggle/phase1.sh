@@ -1,54 +1,39 @@
 #!/usr/bin/env bash
-# Phase 1 on Kaggle: full-resolution, two-class data with the existing patient split.
-# CPU only; no GPU needed. Run from the repository root inside a Kaggle notebook:
+# Phase 1: full-resolution, two-class data with the frozen patient split.
+# CPU only; no GPU needed. Run from the repository root (Kaggle notebook or any Linux
+# shell; paths are set in common.sh):
 #   bash experiments/kaggle/phase1.sh
-# Needs: Kaggle internet ON, the CBIS-DDSM dataset added as input (or it is downloaded),
-# and the existing manifest.csv attached as a dataset (or SPLIT_MANIFEST_ID = its Drive
-# file ID, shared by link).
+# Needs: CBIS-DDSM under INPUT (or internet, then it is downloaded with kagglehub).
+# The patient split is the committed configs/splits/cbis_ddsm_split_manifest.csv
+# (sha256 c394cf92...); SPLIT_MANIFEST overrides it. The run stops if the hash differs.
 set -euo pipefail
+source "$(dirname "$0")/common.sh"
 
-SPLIT_MANIFEST_ID="${SPLIT_MANIFEST_ID:-1JfOX8atIgInKbiMp5jbiXMctacvGnvy2}"
-OUT="${OUT:-/kaggle/working/phase1}"
+SPLIT_MANIFEST="${SPLIT_MANIFEST:-configs/splits/cbis_ddsm_split_manifest.csv}"
+OUT="${OUT:-$WORK/phase1}"
 mkdir -p "$OUT"
 LOG="$OUT/phase1.log"
 exec > >(tee -a "$LOG") 2>&1
 
 echo "== 1/6 environment (uv, locked) =="
-python -m pip install -q uv==0.13.9
-uv python install 3.11
-uv sync --locked
-export PYTHONPATH=src
+setup_env cpu
 
 echo "== 2/6 find CBIS-DDSM =="
-ROOT="$(find /kaggle/input -maxdepth 6 -type f -name 'mass_case_description_train_set.csv' 2>/dev/null | head -1 | xargs -r dirname | xargs -r dirname)"
+ROOT="${RAW:-$(find_raw)}"
 if [ -z "$ROOT" ]; then
   echo "Dataset not attached; downloading awsaf49/cbis-ddsm-breast-cancer-image-dataset with kagglehub"
   ROOT="$(uv run --no-sync --with kagglehub python -c "import kagglehub;print(kagglehub.dataset_download('awsaf49/cbis-ddsm-breast-cancer-image-dataset'))" | tail -1)"
 fi
 echo "dataset root: $ROOT"; ls "$ROOT"
 
-echo "== 3/6 existing split manifest =="
-ATTACHED="$(find /kaggle/input -maxdepth 6 -type f -name 'manifest.csv' 2>/dev/null | head -1)"
-if [ -n "$ATTACHED" ]; then
-  echo "using attached $ATTACHED"; cp "$ATTACHED" "$OUT/old_manifest.csv"
-else
-uv run --no-sync python - "$SPLIT_MANIFEST_ID" "$OUT/old_manifest.csv" <<'PY'
-import sys, urllib.request
-file_id, dest = sys.argv[1], sys.argv[2]
-url = f"https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t"
-data = urllib.request.urlopen(url, timeout=120).read()
-if not data.startswith(b"split,") and b"patient_id" not in data[:300]:
-    raise SystemExit("Could not download manifest.csv: is the Drive file shared as 'Anyone with the link'?")
-open(dest, "wb").write(data)
-print("saved", dest, len(data), "bytes")
-PY
-fi
-sha256sum "$OUT/old_manifest.csv"
+echo "== 3/6 frozen split manifest =="
+[ -f "$SPLIT_MANIFEST" ] || { echo "Split manifest not found: $SPLIT_MANIFEST"; exit 1; }
+cp "$SPLIT_MANIFEST" "$OUT/old_manifest.csv"
 EXPECTED=c394cf9218ca48e3e964c2fc9cdee0f19244e513e3ed3aa3f390b6f27fa55925
 if [ "$(sha256sum "$OUT/old_manifest.csv" | cut -d' ' -f1)" = "$EXPECTED" ]; then
   echo "manifest matches the frozen baseline hash"
 else
-  echo "WARNING: manifest hash differs from the frozen baseline ($EXPECTED)"
+  echo "STOP: $SPLIT_MANIFEST is not the frozen split (expected sha256 $EXPECTED)"; exit 1
 fi
 
 echo "== 4/6 prepare full-resolution two-class data =="
