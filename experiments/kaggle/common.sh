@@ -29,9 +29,15 @@ find_phase1_data() {
   find_one '*phase1/data/detector/dataset.yaml' | xargs -r dirname | xargs -r dirname
 }
 
-# uv environment. Installs uv only when it is missing; GROUPS=gpu for the CUDA build.
+# uv environment. Installs the pinned uv when it is missing or another version; GROUPS=gpu for the CUDA build.
 setup_env() {
-  command -v uv >/dev/null 2>&1 || python -m pip install -q uv==0.13.9
+  # Kaggle images ship their own uv; install the pinned one when it differs (pyproject needs 0.13.5+).
+  if [ "$(uv --version 2>/dev/null | cut -d' ' -f2)" != 0.13.9 ]; then
+    python -m pip install -q uv==0.13.9
+    export PATH="$(python -c 'import sysconfig; print(sysconfig.get_path("scripts"))'):$PATH"
+    hash -r
+  fi
+  uv --version
   uv python install 3.11
   if [ "${1:-cpu}" = gpu ]; then
     uv sync --locked --no-default-groups --group dev --group gpu

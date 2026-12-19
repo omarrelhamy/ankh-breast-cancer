@@ -12,6 +12,7 @@ One shell script per phase of the final imaging system. The same scripts run on 
 | 3 three-class B4 classifier | `phase3.sh` | GPU | ankh-phase3-classifier | 4, 5 |
 | 4 frozen decision rule | `phase4.sh` | CPU | ankh-phase4-rule | 5 |
 | 5 single test run | `phase5.sh` | GPU | ankh-phase5-test | final numbers |
+| 6 lesion outlines (optional add-on) | `phase6_segmentation.sh` | GPU | ankh-phase6-segmentation | dashboard outline layer |
 
 `run_all.sh` runs phases 1 to 4 in order in one folder (`RUN_TEST=1` adds Phase 5).
 `common.sh` holds the shared paths. Expected GPU time is about 20 hours on a T4.

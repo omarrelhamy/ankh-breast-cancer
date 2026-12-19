@@ -1,6 +1,6 @@
 """Vercel entrypoint for the ANKH dashboard (real CPU inference, nothing stored).
 
-The three imaging-v1.0 weights are downloaded from the GitHub release into /tmp on the
+The imaging-v1.0 weights (three models + the outline U-Net) are downloaded from the GitHub release into /tmp on the
 first analysis of each cold instance and checked against their SHA-256 hashes. Public
 ClinVar demo files and sample cases are bundled in demo-data/ by the build script.
 """
@@ -47,8 +47,9 @@ class HostedInference(LocalInference):
                     release = HERE / "configs" / "imaging-release.json"
                     fetch(MODELS, release)
                     config = json.loads(release.read_text())
-                    for key in ("mass_detector", "calc_detector", "classifier"):
-                        config[key]["path"] = str(MODELS / Path(config[key]["path"]).name)
+                    for key in ("mass_detector", "calc_detector", "classifier", "segmenter"):
+                        if key in config:
+                            config[key]["path"] = str(MODELS / Path(config[key]["path"]).name)
                     CONFIG.write_text(json.dumps(config))
         super()._load()
 

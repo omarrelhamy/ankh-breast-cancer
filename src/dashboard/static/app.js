@@ -82,7 +82,7 @@ async function request(url, options = {}) {
 function body() {
   return {
     case_id: "unpaired-research-workspace",
-    segmentation: null,
+    segmentation: state.segmentation || null,
     imaging: state.imaging,
     imaging_provenance: state.provenance,
     genomics: state.genomic,
@@ -189,6 +189,8 @@ function drawViewer() {
   // Outline layer: reserved for segmentation masks. Usable only when a finding carries one.
   const outlines = (state.explain || []).some((x) => Array.isArray(x?.outline) && x.outline.length > 2);
   $("show-outline").disabled = !(image && outlines);
+  // The "Reserved" badge stays only while no outline model answered.
+  $("outline-layer").querySelector("small").hidden = Boolean(image && outlines);
   if (!size) return;
   svg.setAttribute("viewBox", `0 0 ${size.width} ${size.height}`);
   if (href) svg.append(svgNode("image", { href, width: size.width, height: size.height, preserveAspectRatio: "none" }));
@@ -205,6 +207,7 @@ function drawViewer() {
     boxLayer.append(svgNode("rect", { x: b.x1, y: b.y1, width: b.x2 - b.x1, height: b.y2 - b.y1, rx: stroke * 2, "stroke-width": stroke, class: "box" }));
     g.append(boxLayer);
     if (Array.isArray(x?.outline) && x.outline.length > 2) {
+      g.classList.add("has-outline");
       const d = x.outline.map(([px, py], k) => (k ? "L" : "M") + px + " " + py).join(" ") + " Z";
       const outlineLayer = svgNode("g", { class: "layer-outline" });
       outlineLayer.append(svgNode("path", { d, "stroke-width": stroke, class: "outline" }));
@@ -889,7 +892,7 @@ function showPreview(href) {
   img.src = href;
 }
 function clearResult() {
-  Object.assign(state, { imaging: null, provenance: null, genomic: null, report: null, sampleResult: null, explain: null });
+  Object.assign(state, { imaging: null, provenance: null, genomic: null, report: null, sampleResult: null, explain: null, segmentation: null });
   error(null);
 }
 function openCase(value) {
@@ -1016,6 +1019,7 @@ async function analyze() {
     await wait(1600 - (Date.now() - started));
     state.imaging = saved.imaging;
     state.provenance = saved.imaging_provenance;
+    state.segmentation = saved.segmentation || null; // outlines saved with the sample
     state.genomic = value?.request?.genomics || null;
     state.report = await (
       await request("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body()) })
@@ -1026,6 +1030,7 @@ async function analyze() {
   } else {
     state.imaging = value.request.imaging;
     state.provenance = value.request.imaging_provenance;
+    state.segmentation = value.request.segmentation || null;
     state.genomic = value.request.genomics;
     state.report = value.report;
     state.explain = value.explain || null;
