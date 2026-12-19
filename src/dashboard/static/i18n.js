@@ -117,10 +117,13 @@ const I18N = {
     g_w_risk: "Higher inherited risk",
     g_w_ok: "No known risk change",
     g_w_unknown: "No conclusion",
-    g_v_bad: "{n} DNA change(s) known to raise breast cancer risk ({genes}). This is not a cancer diagnosis; a genetic counsellor would usually discuss it.",
-    g_v_ok: "All {n} DNA change(s) are known to be harmless.",
-    g_v_unknown: "{n} change(s) are not in ClinVar or have no clear answer yet.",
-    g_v_none_kept: 'No DNA changes kept: {n} record(s) read, none passed the FILTER rule. Tick "Include records without a PASS filter".',
+    g_v_bad: "{n} DNA changes known to raise breast cancer risk ({genes}). This is not a cancer diagnosis; a genetic counsellor would usually discuss it.",
+    g_v_bad_one: "1 DNA change known to raise breast cancer risk ({genes}). This is not a cancer diagnosis; a genetic counsellor would usually discuss it.",
+    g_v_ok: "All {n} DNA changes are known to be harmless.",
+    g_v_ok_one: "The 1 DNA change is known to be harmless.",
+    g_v_unknown: "{n} changes are not in ClinVar or have no clear answer yet.",
+    g_v_unknown_one: "1 change is not in ClinVar or has no clear answer yet.",
+    g_v_none_kept: 'No DNA changes kept: {n} records read, none passed the FILTER rule. Tick "Include records without a PASS filter".',
     g_v_empty: "The file contains no DNA changes.",
     mean_pathogenic: "Raises cancer risk",
     mean_likely_pathogenic: "Probably raises cancer risk",
@@ -164,7 +167,8 @@ const I18N = {
     w_clear: "No suspicious area found",
     w_none: "No suspicious area found",
     v_likely: "At least one spot looks most like cancer. A radiologist should review this mammogram first.",
-    v_flagged: "{n} spot(s) reached the alert line. A radiologist should review this mammogram.",
+    v_flagged: "{n} spots reached the alert line. A radiologist should review this mammogram.",
+    v_flagged_one: "1 spot reached the alert line. A radiologist should review this mammogram.",
     v_unsure: "The AI flagged a spot, but thinks it is more likely benign or normal. It cannot decide, so a doctor must.",
     v_clear: "No spot reached the alert line. This is not an all-clear: the AI misses about 1 in 4 cancers, so a doctor still reads the mammogram.",
     v_none: "The AI found no spots. This is not an all-clear: it misses about 1 in 4 cancers, so a doctor still reads the mammogram.",
@@ -216,12 +220,14 @@ const I18N = {
     c_clear_norisk: "No suspicious area on the mammogram and no known risk change. Not an all-clear: a doctor still reads the mammogram.",
     c_no_image: "Only the genetic file was analyzed.",
     c_no_vcf: "Only the mammogram was analyzed.",
-    c_unclear: "{n} DNA change(s) have no clear answer yet.",
+    c_unclear: "{n} DNA changes have no clear answer yet.",
+    c_unclear_one: "1 DNA change has no clear answer yet.",
     c_subtype: "A risk gene raises inherited risk. It does not confirm a cancer type on its own.",
     c_unsure_risk: "The AI is unsure about a spot on the mammogram, and there is a known risk change ({genes}). A doctor should check this case soon.",
     c_unsure_norisk: "The AI is unsure about a spot on the mammogram. No known risk change in the genes. A doctor must check the spot.",
     flags_title: "What Was Flagged",
-    f_spots: "Mammogram: {n} spot(s) sent to the doctor",
+    f_spots: "Mammogram: {n} spots sent to the doctor",
+    f_spots_one: "Mammogram: 1 spot sent to the doctor",
     f_no_gene: "Genes: no known risk change",
     nav_analyze: "Analyze",
     nav_how: "How to Use",
@@ -727,8 +733,11 @@ const I18N = {
 };
 let LANG = new URLSearchParams(location.search).get("lang") === "ar" ? "ar" : "en";
 function t(key, vars = {}) {
+  // English singular: a "<key>_one" string is used when n is 1 (Arabic phrasing needs none).
+  if (Number(vars.n) === 1 && I18N[LANG][key + "_one"]) key += "_one";
   let text = I18N[LANG][key] ?? I18N.en[key] ?? key;
-  for (const [k, v] of Object.entries(vars)) text = text.replaceAll("{" + k + "}", v);
+  // A date stays left-to-right inside Arabic text (2026-12-16, not 16-12-2026).
+  for (const [k, v] of Object.entries(vars)) text = text.replaceAll("{" + k + "}", k === "date" && LANG === "ar" ? "\u2066" + v + "\u2069" : v);
   return text;
 }
 function applyLanguage() {
