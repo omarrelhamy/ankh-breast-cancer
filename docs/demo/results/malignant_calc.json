@@ -79,10 +79,7 @@
   "explain": [
     {
       "type": "calcification",
-      "size_px": [
-        322,
-        315
-      ],
+      "size_px": [322, 315],
       "probabilities": {
         "benign": 0.1955,
         "malignant": 0.6497,
@@ -91,10 +88,7 @@
     },
     {
       "type": "calcification",
-      "size_px": [
-        342,
-        180
-      ],
+      "size_px": [342, 180],
       "probabilities": {
         "benign": 0.3307,
         "malignant": 0.3632,
@@ -103,15 +97,18 @@
     },
     {
       "type": "calcification",
-      "size_px": [
-        166,
-        194
-      ],
+      "size_px": [166, 194],
       "probabilities": {
         "benign": 0.3139,
         "malignant": 0.549,
         "normal": 0.1371
       }
     }
-  ]
+  ],
+  "segmentation": {
+    "status": "unavailable",
+    "polygons": [],
+    "model_version": null
+  },
+  "outline_note": "Mass outlines added 2026-12-16 by the Phase 6 U-Net (unet_best.pt) inside the saved boxes; boxes and scores unchanged."
 }

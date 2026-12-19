@@ -98,3 +98,42 @@ class MergedReleaseTests(unittest.TestCase):
         self.assertEqual(calls[0][0][3], .1976)
         self.assertEqual(result['summary']['overall_label'],'malignant_suspected')
         self.assertEqual(source['detector_sha256'], self.config['mass_detector']['sha256'])
+
+
+class SegmenterReleaseTests(MergedReleaseTests):
+    """Optional outline model: hash-checked, and its polygons travel beside the report."""
+
+    def setUp(self):
+        super().setUp()
+        (self.root/'unet.pt').write_bytes(b'unet')
+        self.config['segmenter'] = {'path':'unet.pt','sha256':hashlib.sha256(b'unet').hexdigest(),
+                                    'model_version':'synthetic-unet'}
+        self.path.write_text(json.dumps(self.config))
+
+    def test_segmenter_hash_and_version_checked(self):
+        release_config(self.path)
+        bad = dict(self.config, segmenter=dict(self.config['segmenter'], model_version=''))
+        self.path.write_text(json.dumps(bad))
+        with self.assertRaisesRegex(ValueError,'model_version'):release_config(self.path)
+        self.path.write_text(json.dumps(self.config))
+        (self.root/'unet.pt').write_bytes(b'altered')
+        with self.assertRaisesRegex(ValueError,'hash mismatch'):release_config(self.path)
+
+    def test_outlines_become_segmentation_block(self):
+        calls = []
+        class FakeSystem:
+            calc = object()
+            def __init__(self,*args,**kwargs):calls.append(kwargs)
+            def predict(self,path,details):
+                details.append({'type':'mass','size_px':[5,5],'probabilities':None,
+                                'outline':[[1,1],[5,1],[3,5]]})
+                return {'schema_version':'1.0','image':{'path':'x','width':100,'height':100},
+                    'lesions':[{'id':1,'detection_confidence':.5,'malignancy_probability':.3,'label':'malignant'}],
+                    'summary':{}}, None
+        module = types.ModuleType('vision.system');module.MergedSystem=FakeSystem
+        with patch.dict(os.environ,{'ANKH_IMAGING_CONFIG':str(self.path)}), patch.dict('sys.modules',{'vision.system':module}):
+            runner = LocalInference()
+            result, source = runner(self.root/'synthetic.png')
+        self.assertTrue(calls[0]['segmenter'].endswith('unet.pt'))
+        self.assertEqual(source['segmentation'], {'status':'available','polygons':[[[1,1],[5,1],[3,5]]],
+                                                  'model_version':'synthetic-unet'})

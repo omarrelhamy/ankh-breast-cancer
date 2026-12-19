@@ -58,7 +58,8 @@ def merge_split(mass, calc, iou_threshold=0.5):
 
 
 class MergedSystem:
-    def __init__(self, mass_detector, calc_detector, classifier_ckpt, threshold, device=None, **settings):
+    def __init__(self, mass_detector, calc_detector, classifier_ckpt, threshold, device=None, segmenter=None,
+                 **settings):
         from ultralytics import YOLO
         from .tiling import TiledDetector
 
@@ -76,6 +77,12 @@ class MergedSystem:
         self.classifier.to(self.device).eval()
         self.tf = eval_transform(ckpt.get("img_size", 380))
         self.threshold = float(threshold)
+        # Optional lesion outlines (vision.lesion_segmentation). Drawn inside the boxes only;
+        # boxes, probabilities and the decision are the frozen system's, unchanged.
+        self.segmenter = None
+        if segmenter is not None:
+            from .lesion_segmentation import LesionSegmenter
+            self.segmenter = LesionSegmenter(segmenter, device=self.device)
 
     def _detect(self, model, image, imgsz):
         res = model.predict(image, imgsz=imgsz, conf=self.settings["proposal_conf"], device=self.det_device,
@@ -118,6 +125,12 @@ class MergedSystem:
                     "probabilities": None if soft is None else
                         {name: round(float(p), 4) for name, p in zip(CLASS_NAMES_3, soft)},
                 })
+                # Masses only: on calcification boxes the U-Net was no better than an ellipse
+                # filling the box (Phase 6, runs.csv phase6_unet_outlines).
+                if self.segmenter is not None and cls[j] == MASS:
+                    outline = self.segmenter.outline(enh, xyxy[j])
+                    if outline:
+                        details[-1]["outline"] = outline
         max_p = max((v["malignancy_probability"] for v in lesions), default=0.0)
         overall = ("no_lesion_detected" if not lesions else
                    "malignant_suspected" if any(v["label"] == "malignant" for v in lesions) else "benign")
@@ -141,10 +154,12 @@ def main():
     ap.add_argument("--classifier", type=Path, required=True)
     ap.add_argument("--threshold", type=float, required=True, help="frozen Phase 4 threshold")
     ap.add_argument("--out", type=Path, default=Path("results"))
+    ap.add_argument("--segmenter", type=Path, default=None, help="optional U-Net outline checkpoint")
     ap.add_argument("--device", default=None)
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
-    system = MergedSystem(a.mass_detector, a.calc_detector, a.classifier, a.threshold, device=a.device)
+    system = MergedSystem(a.mass_detector, a.calc_detector, a.classifier, a.threshold, device=a.device,
+                          segmenter=a.segmenter)
     paths = sorted(a.image.glob("*.jp*g")) + sorted(a.image.glob("*.png")) if a.image.is_dir() else [a.image]
     for p in paths:
         result, enh = system.predict(p)
