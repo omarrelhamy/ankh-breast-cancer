@@ -321,6 +321,38 @@ class ApiTests(unittest.TestCase):
             r = self.client.post("/api/report/download?format=html", json=dict(self.imaging_payload(), view=bad))
             self.assertEqual(r.status_code, 422, r.text)
 
+    def test_download_pdf_in_both_languages(self):
+        import base64, io
+        from PIL import Image
+        buf = io.BytesIO()
+        Image.new("RGB", (40, 90), "black").save(buf, format="PNG")
+        figure = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        for lang, word in (("en", "Likely cancer"), ("ar", "سرطان مرجّح")):
+            view = {
+                "lang": lang,
+                "labels": {"notdx": "Not a diagnosis", "findings": "Spots", "made": "Made on {date}", "disclaimer": "Not a medical device."},
+                "case": "Case P_00016",
+                "truth": "Malignant mass, confirmed by biopsy.",
+                "verdict": {"look": "likely", "word": word, "text": "A radiologist should review this first."},
+                "findings": [{"n": "1", "look": "likely", "label": word, "meta": "Mass", "score": "75", "why": "Above the 20% alert line."}],
+                "genes": {"word": "Higher inherited risk", "text": "BRCA2", "risk": "1", "unknown": "0", "ok": "0"},
+                "next": {"head": "Show a doctor soon.", "text": "Highest priority."},
+                "figure": figure,
+            }
+            r = self.client.post("/api/report/download?format=pdf", json=dict(self.imaging_payload(), view=view))
+            self.assertEqual(r.status_code, 200, r.text)
+            self.assertEqual(r.headers["content-type"], "application/pdf")
+            self.assertIn('filename="ankh-independent-report.pdf"', r.headers["content-disposition"])
+            self.assertTrue(r.content.startswith(b"%PDF-"))
+            self.assertIn(b"/FontFile2", r.content)  # fonts are embedded
+            self.assertGreater(len(r.content), 10_000)
+        # The same checks as the HTML file: a bad view is refused, and no view still works.
+        r = self.client.post("/api/report/download?format=pdf", json=dict(self.imaging_payload(), view=dict(view, lang="fr")))
+        self.assertEqual(r.status_code, 422, r.text)
+        r = self.client.post("/api/report/download?format=pdf", json=self.imaging_payload())
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertTrue(r.content.startswith(b"%PDF-"))
+
     def test_download_escaped_html_and_json(self):
         p = self.imaging_payload()
         p["case_id"] = "<script>alert(1)</script>"

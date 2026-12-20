@@ -76,6 +76,7 @@ def run(url, data_dir, screenshots=None):
             page.goto(url)
             expect(page.locator(".hd .chip")).to_have_text("Not a diagnosis")
             expect(page.locator("#download-html")).to_be_disabled()
+            expect(page.locator("#download-pdf")).to_be_disabled()
             expect(page.locator("#catalog-text")).to_have_text("Genetics ready")
             expect(page.locator(".case-item", has_text="P_00016")).to_be_visible()
 
@@ -159,6 +160,13 @@ def run(url, data_dir, screenshots=None):
             path = Path(tmp) / captured.value.suggested_filename
             captured.value.save_as(path)
             assert "unpaired_demo" in path.read_text()
+            # The main button gives a real PDF file.
+            with page.expect_download() as captured:
+                page.locator("#download-pdf").click()
+            assert captured.value.suggested_filename == "ankh-report.pdf"
+            path = Path(tmp) / "ankh-report.pdf"
+            captured.value.save_as(path)
+            assert path.read_bytes().startswith(b"%PDF-")
 
             # 5. A live run without configured models gives a plain message.
             to_analyze(page)
