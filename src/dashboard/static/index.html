@@ -127,9 +127,14 @@
               </div>
             </section>
             <span class="plus" aria-hidden="true"><svg class="icon"><use href="#i-plus" /></svg></span>
-            <div class="hx">
-              <img src="/static/helix.jpg" width="960" height="1200" alt="" data-i18n-alt="helix_alt" id="helix-img" />
-              <span class="fl helix-flag" id="helix-flag" hidden><svg class="icon" aria-hidden="true"><use id="helix-use" href="#i-tri" /></svg><span id="helix-text"></span></span>
+            <div class="hx" id="helix-card" data-state="none">
+              <svg class="helix-art" id="helix-art" viewBox="0 0 160 220" preserveAspectRatio="xMidYMid meet" role="img" aria-label="DNA drawing" data-i18n-label="hx_alt"></svg>
+              <div class="hx-cap" aria-live="polite">
+                <span class="hx-k" data-i18n="tile_v">Genetic file</span>
+                <strong class="hx-gene" id="hx-gene"></strong>
+                <span class="hx-verdict" id="hx-verdict" hidden><svg class="icon" aria-hidden="true"><use id="helix-use" href="#i-tri" /></svg><span id="helix-text"></span></span>
+                <span class="hx-src" id="hx-src"></span>
+              </div>
             </div>
           </div>
         </div>

@@ -844,16 +844,58 @@ function fillCases() {
   }
   for (const r of document.querySelectorAll('input[name="case"]')) r.checked = r.value === state.selected;
 }
-// The genetic-file side of the opening view: the helix carries one label for the chosen sample.
+// The genetic-file side of the opening view: a drawn helix whose marked rung shows the
+// chosen file's DNA change, with a caption built only from that file's real ClinVar data.
+const HELIX = (() => {
+  const cx = 80, amp = 34, top = 16, bottom = 204, turns = 1.5, rungs = 12, steps = 180;
+  const at = (k) => {
+    const u = k / steps, t = u * turns * 2 * Math.PI, y = top + u * (bottom - top);
+    return { y, s: Math.sin(t), c: Math.cos(t) };
+  };
+  const front = { a: "", b: "" }, back = { a: "", b: "" };
+  for (let k = 0; k < steps; k++) {
+    const p = at(k), q = at(k + 1), aFront = (p.c + q.c) / 2 >= 0;
+    const seg = (sign) => `M${(cx + sign * amp * p.s).toFixed(2)} ${p.y.toFixed(2)}L${(cx + sign * amp * q.s).toFixed(2)} ${q.y.toFixed(2)}`;
+    (aFront ? front : back).a += seg(1);
+    (aFront ? back : front).b += seg(-1);
+  }
+  const bars = [];
+  for (let i = 0; i < rungs; i++) {
+    const p = at(Math.round(((i + 0.5) / rungs) * steps));
+    bars.push({ x1: cx + amp * p.s, x2: cx - amp * p.s, y: p.y });
+  }
+  return { back: back.a + back.b, front: front.a + front.b, bars, mark: 8 };
+})();
+function drawHelix(state) {
+  const svg = $("helix-art");
+  const line = (r, cls) => `<line class="${cls}" x1="${r.x1.toFixed(2)}" y1="${r.y.toFixed(2)}" x2="${r.x2.toFixed(2)}" y2="${r.y.toFixed(2)}" />`;
+  const m = HELIX.bars[HELIX.mark];
+  const marked = state === "risk" || state === "ok";
+  svg.innerHTML =
+    `<defs><filter id="hx-glow" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3.2" /></filter></defs>` +
+    `<path class="hx-back" d="${HELIX.back}" />` +
+    HELIX.bars.map((r, i) => (marked && i === HELIX.mark ? "" : line(r, "hx-rung"))).join("") +
+    `<path class="hx-front" d="${HELIX.front}" />` +
+    (marked
+      ? `<g class="hx-mark">${state === "risk" ? line(m, "hx-halo") : ""}${line(m, "hx-hit")}` +
+        `<circle cx="${m.x1.toFixed(2)}" cy="${m.y.toFixed(2)}" r="3.2" /><circle cx="${m.x2.toFixed(2)}" cy="${m.y.toFixed(2)}" r="3.2" /></g>`
+      : "");
+}
 function helixFlag() {
   const choice = $("vcf-choice").value;
   const info = choice.startsWith("sample:") ? state.profiles[choice.slice(7)] : null;
-  $("helix-flag").hidden = !info;
-  if (!info) return;
-  const risk = info.group === "pathogenic";
-  $("helix-flag").className = "fl helix-flag " + (risk ? "likely" : "clear");
+  const upload = choice === UPLOAD ? $("vcf-upload").files[0] : null;
+  const risk = info && info.group === "pathogenic";
+  const mode = info ? (risk ? "risk" : "ok") : upload ? "upload" : "none";
+  $("helix-card").dataset.state = mode;
+  drawHelix(mode);
+  $("hx-gene").textContent = info ? info.gene : upload ? upload.name : t("hx_none");
+  $("hx-verdict").hidden = !info;
   $("helix-use").setAttribute("href", risk ? "#i-tri" : "#i-ring");
-  $("helix-text").textContent = t(risk ? "helix_risk" : "helix_ok");
+  $("helix-text").textContent = info ? t(risk ? "helix_risk" : "helix_ok") : "";
+  $("hx-src").textContent = info
+    ? t("hx_src", { id: info.clinvar_variation_id, sig: String(info.clinvar_significance || "").replace(/_/g, " ") })
+    : t(upload ? "hx_upload_sub" : "hx_none_sub");
 }
 function fillVcf() {
   const choice = $("vcf-choice");
@@ -952,6 +994,7 @@ $("vcf-upload").addEventListener("change", () => {
   const f = $("vcf-upload").files[0];
   const opt = [...$("vcf-choice").options].find((o) => o.value === UPLOAD);
   if (opt) opt.textContent = f ? f.name : t("upload_vcf");
+  helixFlag();
 });
 $("live-samples").addEventListener("change", drawHero);
 $("sample-go").addEventListener("click", () => {
