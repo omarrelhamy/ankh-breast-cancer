@@ -799,6 +799,7 @@ details.more summary { display: inline-flex; align-items: center; min-height: 44
 .flag-list li::before,
 .plain-list li::before { content: ""; position: absolute; inset-inline-start: 2px; top: 0.55em; width: 9px; height: 9px; border: 1.5px solid var(--ink3); border-radius: 50%; }
 .flag-list li.bad::before { border: 0; border-radius: 0; width: 11px; height: 10px; background: var(--likely); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.flag-list li.warn::before { border: 0; border-radius: 0; width: 10px; height: 10px; background: var(--unsure); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .dxbar {
   display: flex;
   flex-wrap: wrap;
@@ -874,7 +875,8 @@ details.more summary { display: inline-flex; align-items: center; min-height: 44
 .cards2 p { margin-top: 0; }
 
 /* ---------- VCF ---------- */
-.vcf-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+.vcf-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.vcf-grid > * { min-width: 0; } /* lets the wide VCF table scroll inside its card on phones */
 .vmeta { margin: 0 0 10px; font-family: var(--font-mono); font-size: 12.5px; color: var(--ink3); direction: ltr; text-align: start; }
 .vcf-table td { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
 .vcf-table { direction: ltr; }
