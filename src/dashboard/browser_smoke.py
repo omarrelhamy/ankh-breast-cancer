@@ -200,6 +200,12 @@ def run(url, data_dir, screenshots=None):
             expect(page.locator("html")).not_to_have_attribute("data-theme", before)
             page.set_viewport_size({"width": 390, "height": 844})
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            # The wide VCF example table scrolls inside its card instead of widening the page.
+            page.evaluate("location.hash = 'vcf'")
+            expect(page.locator("#view-vcf")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            page.evaluate("location.hash = 'analyze'")
+            expect(page.locator("#view-analyze")).to_be_visible()
             if screenshots:
                 page.screenshot(path=str(Path(screenshots) / "mobile.png"), full_page=True)
                 gallery(page, url, Path(screenshots))
