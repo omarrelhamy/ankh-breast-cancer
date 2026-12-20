@@ -101,13 +101,16 @@ def run(url, data_dir, screenshots=None):
             expect(page.locator("#view-analyze")).to_be_visible()
             page.go_forward()
             expect(page.locator("#view-report")).to_be_visible()
-            page.evaluate("scrollTo(0, 400)")
+            # The desktop Report screen fits one window, so scroll as far as it goes (at most 400 px).
+            spot = page.evaluate("Math.min(400, document.documentElement.scrollHeight - innerHeight)")
+            assert spot > 50, spot
+            page.evaluate(f"scrollTo(0, {spot})")
             page.locator('.nav-item[data-view="how"]').dispatch_event("click")
             expect(page.locator("#view-how")).to_be_visible()
             page.go_back()
             expect(page.locator("#view-report")).to_be_visible()
             page.wait_for_timeout(300)
-            assert abs(page.evaluate("scrollY") - 400) < 2, page.evaluate("scrollY")
+            assert abs(page.evaluate("scrollY") - spot) < 2, (page.evaluate("scrollY"), spot)
             to_analyze(page)
             page.locator(".case-item", has_text="P_01294").click()
             analyze(page)
