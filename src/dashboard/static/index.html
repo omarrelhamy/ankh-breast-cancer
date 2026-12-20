@@ -154,7 +154,9 @@
           <a class="btn primary" href="#analyze" data-view="analyze"><svg class="icon" aria-hidden="true"><use href="#i-scan" /></svg><span data-i18n="go_analyze">Go to Analyze</span></a>
         </div>
         <div id="report-result" hidden>
-          <section class="vrow">
+          <!-- One grid for the whole result, so the headline, the counts, the scan and the cards
+               share the same column edges (see .rgrid in style.css). -->
+          <div class="rgrid">
             <div id="image-verdict" class="vhead">
               <div class="eyebrow" data-i18n="report_kick">Mammogram result</div>
               <div class="vt">
@@ -172,9 +174,7 @@
               <button type="button" id="sum-image" class="stat"><svg class="icon" aria-hidden="true"><use href="#i-image" /></svg><b id="stat-spots">0</b><span data-i18n="stat_spots">areas sent to the doctor</span></button>
               <button type="button" id="sum-gen" class="stat"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><b id="stat-risk">0</b><span data-i18n="stat_risk">gene changes raise risk</span></button>
             </div>
-          </section>
 
-          <section class="main2">
             <div class="scan-col" id="panel-mammogram">
               <div class="viewer" id="report-stage">
                 <svg id="image-view" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mammogram with AI findings"></svg>
@@ -188,18 +188,18 @@
               </div>
             </div>
 
-            <div class="col">
-              <section class="card" aria-labelledby="findings-h">
-                <div class="ph"><svg class="icon" aria-hidden="true"><use href="#i-scan" /></svg><span id="findings-h" data-i18n="findings">Spots the AI Checked</span></div>
-                <ol id="finding-list" class="findings"></ol>
-                <p class="legend" aria-hidden="true"><i class="c-cancer"></i><span data-i18n="k_cancer">Cancer</span><i class="c-benign"></i><span data-i18n="k_benign">Benign</span><i class="c-normal"></i><span data-i18n="k_normal">Normal tissue</span><b class="line-key"></b><span data-i18n="line_key">Alert line</span></p>
-                <details class="more">
-                  <summary data-i18n="model_details">Model details</summary>
-                  <p id="image-warning" class="note"></p>
-                  <dl id="image-source" class="kv"></dl>
-                </details>
-              </section>
+            <section class="card spots" aria-labelledby="findings-h">
+              <div class="ph"><svg class="icon" aria-hidden="true"><use href="#i-scan" /></svg><span id="findings-h" data-i18n="findings">Spots the AI Checked</span></div>
+              <ol id="finding-list" class="findings"></ol>
+              <p class="legend" aria-hidden="true"><i class="c-cancer"></i><span data-i18n="k_cancer">Cancer</span><i class="c-benign"></i><span data-i18n="k_benign">Benign</span><i class="c-normal"></i><span data-i18n="k_normal">Normal tissue</span><b class="line-key"></b><span data-i18n="line_key">Alert line</span></p>
+              <details class="more">
+                <summary data-i18n="model_details">Model details</summary>
+                <p id="image-warning" class="note"></p>
+                <dl id="image-source" class="kv"></dl>
+              </details>
+            </section>
 
+            <div class="col side">
               <section class="card" id="panel-genetics" aria-labelledby="genes-h">
                 <div class="ph"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><span id="genes-h" data-i18n="genes_w">Genes</span><span class="tag" id="genome-kind"></span></div>
                 <div id="genome-empty" class="note" data-i18n="gen_empty">No genetic file analyzed yet.</div>
@@ -228,15 +228,17 @@
               </section>
 
               <section class="next-card" aria-labelledby="next-h">
-                <div class="next-top">
-                  <div><div class="k" data-i18n="next_k">Next step</div><h2 id="next-h"></h2></div>
-                  <button id="download-html" class="dl" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="download">Download Report</span></button>
-                </div>
+                <div class="k" data-i18n="next_k">Next step</div>
+                <h2 id="next-h"></h2>
                 <p id="conclusion-text"></p>
                 <p id="conclusion-extra"></p>
+                <div class="dl-row">
+                  <button id="download-pdf" class="dl" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="download">Download PDF</span></button>
+                  <button id="download-html" class="dl ghost" type="button" disabled><span data-i18n="download_html">HTML file</span></button>
+                </div>
               </section>
             </div>
-          </section>
+          </div>
 
           <section class="card about-result" aria-labelledby="flags-h">
             <div class="two">
