@@ -169,11 +169,12 @@
                 <span id="truth-text"></span>
                 <span id="truth-outcome" class="outcome"></span>
               </div>
+              <div class="stats">
+                <button type="button" id="sum-image" class="stat"><svg class="icon" aria-hidden="true"><use href="#i-image" /></svg><b id="stat-spots">0</b><span data-i18n="stat_spots">areas sent to the doctor</span></button>
+                <button type="button" id="sum-gen" class="stat"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><b id="stat-risk">0</b><span data-i18n="stat_risk">gene changes raise risk</span></button>
+              </div>
             </div>
-            <div class="stats">
-              <button type="button" id="sum-image" class="stat"><svg class="icon" aria-hidden="true"><use href="#i-image" /></svg><b id="stat-spots">0</b><span data-i18n="stat_spots">areas sent to the doctor</span></button>
-              <button type="button" id="sum-gen" class="stat"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><b id="stat-risk">0</b><span data-i18n="stat_risk">gene changes raise risk</span></button>
-            </div>
+
 
             <div class="scan-col" id="panel-mammogram">
               <div class="viewer" id="report-stage">
@@ -192,52 +193,60 @@
               <div class="ph"><svg class="icon" aria-hidden="true"><use href="#i-scan" /></svg><span id="findings-h" data-i18n="findings">Spots the AI Checked</span></div>
               <ol id="finding-list" class="findings"></ol>
               <p class="legend" aria-hidden="true"><i class="c-cancer"></i><span data-i18n="k_cancer">Cancer</span><i class="c-benign"></i><span data-i18n="k_benign">Benign</span><i class="c-normal"></i><span data-i18n="k_normal">Normal tissue</span><b class="line-key"></b><span data-i18n="line_key">Alert line</span></p>
+              <div class="folds">
+              <details class="more about-fold">
+                <summary data-i18n="ai_title">About This Result</summary>
+                <ul class="plain-list">
+                  <li data-i18n="ai_saw">The AI saw only this image.</li>
+                  <li data-i18n="ai_sure">On 676 test mammograms it found about 3 in 4 cancers.</li>
+                  <li data-i18n="ai_cant">It cannot diagnose.</li>
+                </ul>
+              </details>
               <details class="more">
                 <summary data-i18n="model_details">Model details</summary>
                 <p id="image-warning" class="note"></p>
                 <dl id="image-source" class="kv"></dl>
               </details>
+              </div>
             </section>
 
-            <div class="col side">
-              <section class="card" id="panel-genetics" aria-labelledby="genes-h">
-                <div class="ph"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><span id="genes-h" data-i18n="genes_w">Genes</span><span class="tag" id="genome-kind"></span></div>
-                <div id="genome-empty" class="note" data-i18n="gen_empty">No genetic file analyzed yet.</div>
-                <div id="genome-result" hidden>
-                  <div id="genome-verdict" class="gverdict"><span id="genome-word" class="gword"></span><p id="genome-text"></p></div>
-                  <div class="gbar" aria-hidden="true"><i class="g-risk" id="gbar-risk"></i><i class="g-unk" id="gbar-unk"></i><i class="g-ok" id="gbar-ok"></i></div>
-                  <dl class="figures">
-                    <div class="risk"><dt><svg class="icon" aria-hidden="true"><use href="#i-tri" /></svg><span data-i18n="g_risk">Raise cancer risk</span></dt><dd id="pathogenic-count">—</dd></div>
-                    <div class="unk"><dt><svg class="icon" aria-hidden="true"><use href="#i-dia" /></svg><span data-i18n="g_unknown">No conclusion</span></dt><dd id="uncertain-count">—</dd></div>
-                    <div class="safe"><dt><svg class="icon" aria-hidden="true"><use href="#i-ring" /></svg><span data-i18n="g_safe">Harmless</span></dt><dd id="benign-count">—</dd></div>
-                  </dl>
-                  <div id="variant-scroll" class="table-scroll">
-                    <table>
-                      <thead><tr><th data-i18n="th_gene">Gene</th><th data-i18n="th_means">Meaning</th><th data-i18n="th_source">ClinVar record</th></tr></thead>
-                      <tbody id="variant-rows"></tbody>
-                    </table>
-                  </div>
-                  <p class="note" data-i18n="unpaired">This genetic file is not from the same person as the mammogram.</p>
-                  <details class="more">
-                    <summary data-i18n="how_read">How to read this</summary>
-                    <p class="note" data-i18n="how_read_p">Genes such as BRCA1 and BRCA2 normally help repair DNA.</p>
-                    <p id="genomic-footnote" class="note"></p>
-                    <dl id="genome-source" class="kv"></dl>
-                  </details>
+            <section class="card" id="panel-genetics" aria-labelledby="genes-h">
+              <div class="ph"><svg class="icon" aria-hidden="true"><use href="#i-dna" /></svg><span id="genes-h" data-i18n="genes_w">Genes</span><span class="tag" id="genome-kind"></span></div>
+              <div id="genome-empty" class="note" data-i18n="gen_empty">No genetic file analyzed yet.</div>
+              <div id="genome-result" hidden>
+                <div id="genome-verdict" class="gverdict"><span id="genome-word" class="gword"></span><p id="genome-text"></p></div>
+                <div class="gbar" aria-hidden="true"><i class="g-risk" id="gbar-risk"></i><i class="g-unk" id="gbar-unk"></i><i class="g-ok" id="gbar-ok"></i></div>
+                <dl class="figures">
+                  <div class="risk"><dt><svg class="icon" aria-hidden="true"><use href="#i-tri" /></svg><span data-i18n="g_risk">Raise cancer risk</span></dt><dd id="pathogenic-count">—</dd></div>
+                  <div class="unk"><dt><svg class="icon" aria-hidden="true"><use href="#i-dia" /></svg><span data-i18n="g_unknown">No conclusion</span></dt><dd id="uncertain-count">—</dd></div>
+                  <div class="safe"><dt><svg class="icon" aria-hidden="true"><use href="#i-ring" /></svg><span data-i18n="g_safe">Harmless</span></dt><dd id="benign-count">—</dd></div>
+                </dl>
+                <div id="variant-scroll" class="table-scroll">
+                  <table>
+                    <thead><tr><th data-i18n="th_gene">Gene</th><th data-i18n="th_means">Meaning</th><th data-i18n="th_source">ClinVar record</th></tr></thead>
+                    <tbody id="variant-rows"></tbody>
+                  </table>
                 </div>
-              </section>
+                <p class="note" data-i18n="unpaired">This genetic file is not from the same person as the mammogram.</p>
+                <details class="more">
+                  <summary data-i18n="how_read">How to read this</summary>
+                  <p class="note" data-i18n="how_read_p">Genes such as BRCA1 and BRCA2 normally help repair DNA.</p>
+                  <p id="genomic-footnote" class="note"></p>
+                  <dl id="genome-source" class="kv"></dl>
+                </details>
+              </div>
+            </section>
 
-              <section class="next-card" aria-labelledby="next-h">
-                <div class="k" data-i18n="next_k">Next step</div>
-                <h2 id="next-h"></h2>
-                <p id="conclusion-text"></p>
-                <p id="conclusion-extra"></p>
-                <div class="dl-row">
-                  <button id="download-pdf" class="dl" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="download">Download PDF</span></button>
-                  <button id="download-html" class="dl ghost" type="button" disabled><span data-i18n="download_html">HTML file</span></button>
-                </div>
-              </section>
-            </div>
+            <section class="next-card" aria-labelledby="next-h">
+              <div class="k" data-i18n="next_k">Next step</div>
+              <h2 id="next-h"></h2>
+              <p id="conclusion-text"></p>
+              <p id="conclusion-extra"></p>
+              <div class="dl-row">
+                <button id="download-pdf" class="dl" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="download">Download PDF</span></button>
+                <button id="download-html" class="dl ghost" type="button" disabled><span data-i18n="download_html">HTML file</span></button>
+              </div>
+            </section>
           </div>
 
           <section class="card about-result" aria-labelledby="flags-h">
