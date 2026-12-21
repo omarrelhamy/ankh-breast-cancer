@@ -42,7 +42,8 @@ const I18N = {
     how_read: "How to read this",
     how_read_p:
       'Genes such as BRCA1 and BRCA2 normally help repair DNA. Some changes in them raise the lifetime risk of breast cancer. A risky change means higher inherited risk, not that the person has cancer now. "No conclusion" means science has no clear answer yet for that change.',
-    download: "Download Report",
+    download: "Download PDF",
+    download_html: "HTML file",
     disclaimer:
       "Research prototype from a UPEI Cairo graduation project with Ankh Bio. Not a medical device: a doctor must review every result.",
     perf_intro: "Measured once on 676 mammograms from the CBIS-DDSM test set that the AI never saw during training.",
@@ -414,7 +415,8 @@ const I18N = {
     how_read: "كيف تقرأ هذا",
     how_read_p:
       "جينات مثل BRCA1 وBRCA2 تساعد عادةً في إصلاح الحمض النووي. بعض التغيرات فيها ترفع خطر الإصابة بسرطان الثدي مدى الحياة. التغيير الخطِر يعني خطراً وراثياً أعلى، لا أن الشخص مصاب بالسرطان الآن. «دون استنتاج» يعني أن العلم لم يحسم أمر هذا التغيير بعد.",
-    download: "تنزيل التقرير",
+    download: "تنزيل PDF",
+    download_html: "ملف HTML",
     disclaimer: "نموذج بحثي من مشروع تخرج في جامعة UPEI القاهرة بالتعاون مع Ankh Bio. ليس جهازاً طبياً: يجب أن يراجع الطبيب كل نتيجة.",
     perf_intro: "قيس مرة واحدة على 676 صورة ماموجرام من مجموعة اختبار CBIS-DDSM لم يرها النموذج أثناء التدريب.",
     p1_big: "يكتشف 3 من كل 4 حالات سرطان",

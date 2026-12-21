@@ -48,7 +48,7 @@ background (about a minute); the top bar shows **Imaging models: ready** when do
    processed at the same time. The page shows a progress box with a timer.
 
 Results are two separate panels (Mammogram AI, Genomic variants), a plain summary and
-HTML/JSON report downloads. The image and the VCF are unpaired by design, so no
+PDF/HTML/JSON report downloads (the PDF is A4, English or Arabic, fonts embedded). The image and the VCF are unpaired by design, so no
 combined score is produced. Saved prediction JSON, provenance-file uploads, MAF files
 and the synthetic demonstration are under **Advanced tools**.
 

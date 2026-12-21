@@ -137,7 +137,7 @@ async function task(fn) {
   state.busy = true;
   error(null);
   document.body.classList.add("busy");
-  const controls = document.querySelectorAll(".hero-text button, .hero-text input, .hero-text select, #download-html");
+  const controls = document.querySelectorAll(".hero-text button, .hero-text input, .hero-text select, #download-pdf, #download-html");
   controls.forEach((e) => (e.disabled = true));
   try {
     await fn();
@@ -151,7 +151,7 @@ async function task(fn) {
     document.body.classList.remove("busy");
     drawHero();
     controls.forEach((e) => (e.disabled = false));
-    $("download-html").disabled = !state.report;
+    $("download-pdf").disabled = $("download-html").disabled = !state.report;
   }
 }
 function dl(id, entries) {
@@ -192,6 +192,8 @@ function drawViewer() {
   // The "Reserved" badge stays only while no outline model answered.
   $("outline-layer").querySelector("small").hidden = Boolean(image && outlines);
   if (!size) return;
+  // The scan column and frame take the mammogram's own shape (see .rgrid in style.css).
+  document.querySelector(".rgrid").style.setProperty("--ar", (size.width / size.height).toFixed(4));
   svg.setAttribute("viewBox", `0 0 ${size.width} ${size.height}`);
   if (href) svg.append(svgNode("image", { href, width: size.width, height: size.height, preserveAspectRatio: "none" }));
   if (!image) return;
@@ -251,8 +253,10 @@ function drawViewer() {
       "stroke-width": stroke,
       "stroke-dasharray": `${stroke * 3} ${stroke * 2.5}`,
     });
+    // Keep the label inside the picture when the lesion is near its edge (narrow scans).
+    const half = t("layer_truth").length * scale * 0.035 * 0.3;
     const label = svgNode("text", {
-      x: (x1 + x2) / 2,
+      x: Math.min(Math.max((x1 + x2) / 2, half), size.width - half),
       y: y2 + pad + scale * 0.05,
       "font-size": scale * 0.035,
       "text-anchor": "middle",
@@ -681,7 +685,7 @@ function render() {
   renderImaging();
   renderGenomics();
   renderSummary();
-  $("download-html").disabled = !state.report;
+  $("download-pdf").disabled = $("download-html").disabled = !state.report;
 }
 
 // ---------- sections: Analyze, How to Use, About, Model Performance ----------
@@ -1206,9 +1210,10 @@ async function reportView() {
   if (figure) view.figure = figure;
   return view;
 }
-$("download-html").addEventListener("click", () =>
-  task(async () => {
-    const response = await request("/api/report/download?format=html", {
+// The report as a PDF file (default) or as one self-contained HTML page; same content.
+function downloadReport(format) {
+  return task(async () => {
+    const response = await request("/api/report/download?format=" + format, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...body(), view: await reportView() }),
@@ -1216,14 +1221,16 @@ $("download-html").addEventListener("click", () =>
     const url = URL.createObjectURL(await response.blob());
     const a = el("a");
     a.href = url;
-    a.download = "ankh-report.html";
+    a.download = "ankh-report." + format;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     status(t("downloaded"));
-  }),
-);
+  });
+}
+$("download-pdf").addEventListener("click", () => downloadReport("pdf"));
+$("download-html").addEventListener("click", () => downloadReport("html"));
 
 $("lang").addEventListener("click", () => {
   LANG = LANG === "ar" ? "en" : "ar";

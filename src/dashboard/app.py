@@ -40,6 +40,7 @@ from .inference import LocalInference
 from .demo import IMAGE_SVG, imaging_fixture
 from .integration import ROOT, adapt_imaging, combined_report, html_report
 from .branded import clean_view
+from .pdf_report import pdf_report
 
 MAX_FILE = 20_000_000
 MAX_JSON = 4_000_000
@@ -642,7 +643,7 @@ def create_app(data_dir=None, *, imaging_runner=None):
 
     @app.post("/api/report/download")
     async def download_report(
-        request: Request, format: Literal["json", "html"] = "html"
+        request: Request, format: Literal["json", "html", "pdf"] = "html"
     ):
         payload = await report_input(request)
         # Optional: the dashboard's own plain-language page (+ scan picture) for the HTML file.
@@ -658,6 +659,9 @@ def create_app(data_dir=None, *, imaging_runner=None):
         }
         if format == "json":
             return JSONResponse(result, headers=headers)
+        if format == "pdf":
+            pdf = await compute(pdf_report, result, view)
+            return Response(pdf, media_type="application/pdf", headers=headers)
         return HTMLResponse(html_report(result, view), headers=headers)
 
     @app.get("/api/demo/imaging")
