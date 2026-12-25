@@ -1,0 +1,8 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.analysis.extraPaths": ["src"],
+  "python.testing.pytestEnabled": true,
+  // Vision last: importing ultralytics patches PIL.Image.open, which breaks two dashboard tests in the same process.
+  "python.testing.pytestArgs": ["tests/genomics", "tests/dashboard", "tests/vision"],
+  "terminal.integrated.env.windows": { "PYTHONPATH": "src" }
+}

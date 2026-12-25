@@ -58,6 +58,7 @@ explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests/vision"]
+pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 120
