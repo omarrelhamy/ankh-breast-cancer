@@ -80,7 +80,8 @@ def clean_figure(value):
             image.thumbnail((1400, 1400))
             out = BytesIO()
             image.save(out, format="JPEG", quality=86)
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+    # ImportError: see preview_image in app.py.
+    except (UnidentifiedImageError, ImportError, OSError, Image.DecompressionBombError) as exc:
         raise ValueError("Figure is not a readable image") from exc
     return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode("ascii")
 

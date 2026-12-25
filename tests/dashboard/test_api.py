@@ -287,6 +287,18 @@ class ApiTests(unittest.TestCase):
             )
             self.assertEqual(r.status_code, 422)
 
+    def test_unreadable_image_after_ultralytics_patches_pillow(self):
+        from unittest.mock import patch
+        from dashboard.app import preview_image
+        from dashboard.branded import clean_figure
+
+        missing = ModuleNotFoundError("No module named 'pi_heif'")
+        with patch("PIL.Image.open", side_effect=missing):
+            with self.assertRaisesRegex(ValueError, "Invalid or oversized"):
+                preview_image(b"bad", {"width": 1, "height": 1})
+            with self.assertRaisesRegex(ValueError, "not a readable image"):
+                clean_figure("data:image/png;base64,YmFk")
+
     def test_download_branded_view_is_escaped_and_checked(self):
         import base64, io
         from PIL import Image
