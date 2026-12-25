@@ -1,0 +1,9 @@
+# The split manifest and other pinned files are checked by SHA-256, so every checkout
+# must have the same bytes. Without this, Git for Windows rewrites LF to CRLF.
+* text=auto eol=lf
+
+*.docx binary
+*.jpg binary
+*.pdf binary
+*.png binary
+*.woff2 binary
