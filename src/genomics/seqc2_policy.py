@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import pysam
-from .pipeline import process_variants, sha256, normalize, validate_provenance
+from .pipeline import process_variants, sha256, validate_provenance
 
 
 def process(path, *, policy, catalog=None):

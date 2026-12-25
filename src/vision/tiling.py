@@ -15,7 +15,7 @@ def tile_windows(width, height, size=1024, overlap=0.25):
 
     def starts(length):
         end = max(0, length - size)
-        return sorted(set([*range(0, end + 1, stride), end]))
+        return sorted({*range(0, end + 1, stride), end})
 
     return [(x, y, min(x + size, width), min(y + size, height))
             for y in starts(height) for x in starts(width)]

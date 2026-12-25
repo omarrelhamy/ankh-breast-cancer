@@ -47,7 +47,6 @@ def _valid_evidence(entry: dict[str, Any]) -> dict[str, Any]:
             raise ReportError("A clinical classification needs a documented evidence source")
         if not entry.get("condition") or not entry.get("review_status"):
             raise ReportError("Clinical classification needs condition and review status")
-    if entry["clinical_significance"] != "unavailable":
         _valid_source(entry.get("evidence_provenance"))
         if entry["evidence_provenance"]["reference_build"] != entry["reference_build"]:
             raise ReportError("Evidence provenance assembly mismatch")

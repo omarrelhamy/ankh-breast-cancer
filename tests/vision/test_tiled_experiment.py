@@ -9,7 +9,7 @@ import torch
 
 from vision import tiled_experiment as experiment
 from vision.baseline import sha256
-from vision.experiment_metrics import classification, localization, summarize
+from vision.experiment_metrics import classification, localization
 from vision.tiling import TiledDetector, merge_nms, tile_windows
 
 

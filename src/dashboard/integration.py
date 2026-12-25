@@ -5,7 +5,6 @@ from __future__ import annotations
 import copy
 import json
 from datetime import datetime
-from html import escape
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
@@ -14,9 +13,11 @@ from jsonschema import Draft202012Validator, ValidationError
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
 
 from genomics.integration import freeze
-from .reporting import compare, narrative
 from genomics.pipeline import chromosome
 from genomics.report_builder import DISCLAIMER, adapt_imaging_v1, build_report
+from genomics.vcf_reader import sample_call
+
+from .reporting import compare, narrative
 
 ROOT = Path(__file__).resolve().parents[1]
 GENOMIC_SCHEMA = json.loads(
@@ -190,7 +191,6 @@ def validate_genomic(value, catalog):
         chromosome(entry["chromosome"])
         call = entry.get('sample_call')
         if call:
-            from genomics.vcf_reader import sample_call
             fields = ['GT'] + [k for k in ('DP', 'GQ', 'AD', 'PL', 'PS', 'FT') if k in call]
             def encoded(v):
                 if isinstance(v, list):
@@ -343,9 +343,8 @@ def html_report(report, view=None):
     With ``view`` (checked by branded.clean_view) the file opens with the dashboard's
     plain-language page in the visitor's language; the technical evidence follows.
     """
-    from .branded import ANKH, CSS, fonts, front
+    from .branded import ANKH, CSS, e, fonts, front
 
-    e = lambda x: escape(str(x), quote=True)
     image, genome = report["imaging"], report["genomics"]
     lang = view["lang"] if view else "en"
     parts = [
@@ -463,7 +462,6 @@ def html_report(report, view=None):
         + '</p><small class="schema">Schema: ankh.research.v0.1 · linkage_status: unpaired_demo</small></section></body></html>'
     ]
     return "".join(parts)
-
 
 
 def segmentation_text(value):

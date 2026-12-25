@@ -1,6 +1,3 @@
-import copy
-import json
-from pathlib import Path
 
 import pandas as pd
 from PIL import Image

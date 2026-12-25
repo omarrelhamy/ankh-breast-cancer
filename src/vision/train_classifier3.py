@@ -12,7 +12,6 @@ resume with --resume OUT/last.pt.
 
 import argparse
 import json
-import random
 from pathlib import Path
 
 import numpy as np
@@ -22,14 +21,7 @@ from torchvision import datasets
 
 from .cls_utils import CLASS_NAMES_3, IMG_SIZE, build_model, eval_transform, train_transform
 from .losses import FocalLoss
-from .train_classifier import best_threshold, metrics_at, save_atomic
-
-
-def seed_all(seed):
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
+from .train_classifier import best_threshold, metrics_at, save_atomic, seed_all
 
 
 def gt_lesion_indices(dataset):
@@ -71,10 +63,10 @@ def main(argv=None):
     if train_ds.classes != CLASS_NAMES_3 or val_ds.classes != CLASS_NAMES_3:
         raise ValueError(f"Expected classes {CLASS_NAMES_3}")
     val_gt = Subset(val_ds, gt_lesion_indices(val_ds))
-    mk = lambda ds, shuffle: DataLoader(
-        ds, batch_size=a.batch, shuffle=shuffle, num_workers=a.workers, pin_memory=device.type == "cuda"
-    )
-    train_dl, val_dl, val_gt_dl = mk(train_ds, True), mk(val_ds, False), mk(val_gt, False)
+    loader_options = dict(batch_size=a.batch, num_workers=a.workers, pin_memory=device.type == "cuda")
+    train_dl = DataLoader(train_ds, shuffle=True, **loader_options)
+    val_dl = DataLoader(val_ds, shuffle=False, **loader_options)
+    val_gt_dl = DataLoader(val_gt, shuffle=False, **loader_options)
     counts = np.bincount(train_ds.targets, minlength=3)
     print(
         "train crops:",

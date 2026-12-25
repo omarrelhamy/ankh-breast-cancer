@@ -14,6 +14,7 @@ import base64
 import gzip
 import hashlib
 import json
+import math
 import re
 import secrets
 import tempfile
@@ -68,7 +69,7 @@ def strict_json(data):
         def finite(node, depth=0):
             if depth > 40:
                 raise ValueError("JSON nesting limit exceeded")
-            if isinstance(node, float) and not __import__("math").isfinite(node):
+            if isinstance(node, float) and not math.isfinite(node):
                 raise ValueError("Nonfinite JSON number")
             if isinstance(node, dict):
                 for v in node.values():
@@ -103,8 +104,6 @@ class InputBoundary:
             self.ingress.release()
 
     async def _call(self, scope, receive, send):
-        if scope["type"] != "http":
-            return await self.app(scope, receive, send)
         headers = dict(scope["headers"])
 
         async def reject(status, message):
@@ -220,7 +219,7 @@ MAX_IMAGE_PIXELS = 40_000_000
 
 
 def is_png_or_jpeg(data):
-    return data.startswith(b"\x89PNG\r\n\x1a\n") or data.startswith(b"\xff\xd8\xff")
+    return data.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff"))
 
 
 def to_8bit_rgb(image):
@@ -304,6 +303,21 @@ def preview_image(data, expected):
         raise ValueError("Invalid or oversized PNG/JPEG preview") from exc
 
 
+class CatalogSet:
+    """Look an allele up in several ClinVar catalogs; conflicting answers are an error."""
+
+    def __init__(self, catalogs):
+        self.catalogs = catalogs
+        self.source = catalogs[0].source
+
+    def lookup(self, *args):
+        matches = [c.lookup(*args) for c in self.catalogs]
+        matches = [v for v in matches if v is not None]
+        if len(matches) > 1 and any(v != matches[0] for v in matches[1:]):
+            raise ValueError('Conflicting local catalog evidence requires curation')
+        return matches[0] if matches else None
+
+
 def create_app(data_dir=None, *, imaging_runner=None):
     @asynccontextmanager
     async def lifespan(app):
@@ -344,21 +358,12 @@ def create_app(data_dir=None, *, imaging_runner=None):
     runner = imaging_runner or LocalInference()
     app.state.imaging_runner = runner
     if catalog:
-        primary = catalog
-        catalogs = [primary]
+        catalogs = [catalog]
         for source in MANIFEST.get('additional_catalogs', []):
             path = directory / source['file_name']
             if path.exists():
                 catalogs.append(ClinVarCatalog(path, source))
-        class CatalogSet:
-            source = primary.source
-            def lookup(self, *args):
-                matches = [c.lookup(*args) for c in catalogs]
-                matches = [v for v in matches if v is not None]
-                if len(matches) > 1 and any(v != matches[0] for v in matches[1:]):
-                    raise ValueError('Conflicting local catalog evidence requires curation')
-                return matches[0] if matches else None
-        catalog = CatalogSet()
+        catalog = CatalogSet(catalogs)
     app.state.catalog = catalog
     app.state.data_dir = directory
     samples_root = (

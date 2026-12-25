@@ -228,7 +228,6 @@ def _front(pdf, view):
         y += 3
 
     # Scan picture (start side) beside the findings.
-    top = y
     fx_w = 0
     if view.get("figure"):
         stream, w, h = _figure(view["figure"])
@@ -275,7 +274,6 @@ def _front(pdf, view):
         for i, (kind, data) in enumerate(blocks):
             _block(pdf, kind, data, L, MARGIN + i * (w + 6), w, y, height=h)
         y += h + 6
-
 
 
 def _finding(pdf, f, x, w, y):

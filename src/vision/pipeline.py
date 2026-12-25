@@ -1,8 +1,8 @@
 """End-to-end vision inference: mammogram -> lesion boxes -> malignancy probabilities.
 
-Output is a schema_version 1.0 JSON document plus an annotated image. Genomic
-interpretation and a dashboard consumer remain future work. Generic CLI defaults
-are not the frozen M3 evaluation wrapper; see docs/M3_RESULTS_AND_EVIDENCE.md.
+Output is a schema_version 1.0 JSON document plus an annotated image. Generic CLI
+defaults are not the frozen M3 evaluation wrapper; see
+docs/evidence/M3_RESULTS_AND_EVIDENCE.md.
 
   python pipeline.py --image scan.jpg --detector runs/detector/yolov8s_baseline_v1/weights/best.pt \
                      --classifier runs/classifier/best.pt --out results/
@@ -19,11 +19,9 @@ from PIL import Image
 
 if __package__:
     from .cls_utils import CLASS_NAMES, build_model, eval_transform
-else:
-    from cls_utils import CLASS_NAMES, build_model, eval_transform
-if __package__:
     from .common import apply_clahe, load_gray, pad_box, to_3ch
 else:
+    from cls_utils import CLASS_NAMES, build_model, eval_transform
     from common import apply_clahe, load_gray, pad_box, to_3ch
 
 

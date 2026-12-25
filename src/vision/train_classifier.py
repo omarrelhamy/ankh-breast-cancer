@@ -16,11 +16,9 @@ from torchvision import datasets
 
 if __package__:
     from .cls_utils import CLASS_NAMES, IMG_SIZE, build_model, eval_transform, train_transform
-else:
-    from cls_utils import CLASS_NAMES, IMG_SIZE, build_model, eval_transform, train_transform
-if __package__:
     from .losses import BinaryFocalLoss
 else:
+    from cls_utils import CLASS_NAMES, IMG_SIZE, build_model, eval_transform, train_transform
     from losses import BinaryFocalLoss
 
 
@@ -116,10 +114,9 @@ def main(argv=None):
     val_ds = datasets.ImageFolder(a.data / "val", transform=eval_transform())
     if train_ds.classes != CLASS_NAMES or val_ds.classes != CLASS_NAMES:
         raise ValueError("Train and validation must contain benign and malignant classes.")
-    mk = lambda ds, sh: DataLoader(
-        ds, batch_size=a.batch, shuffle=sh, num_workers=a.workers, pin_memory=device.type == "cuda", drop_last=False
-    )
-    train_dl, val_dl = mk(train_ds, True), mk(val_ds, False)
+    loader_options = dict(batch_size=a.batch, num_workers=a.workers, pin_memory=device.type == "cuda")
+    train_dl = DataLoader(train_ds, shuffle=True, **loader_options)
+    val_dl = DataLoader(val_ds, shuffle=False, **loader_options)
 
     n_mal = sum(train_ds.targets)
     n_ben = len(train_ds.targets) - n_mal
