@@ -14,9 +14,8 @@ single-sample GT and AD/PL indices. Supported symbolic SVs and breakends are
 unresolved observations, not inferred CNV dosage or pathogenicity. Multisample,
 polyploid/gVCF and broader structural interpretation require explicit preprocessing.
 
-The supplied project documents differ on segmentation emphasis. The DA brief
-requests it; the client minutes emphasize classification. The repository contains
-an untrained supervised-segmentation foundation and polygon interface. Neither
-bounding boxes nor resized annotation masks establish a trained segmentation model.
+The DA brief asks for segmentation, while the client minutes emphasize classification. The
+final system classifies, and a U-Net draws optional lesion outlines
+([lesion_segmentation.py](../../src/vision/lesion_segmentation.py)).
 
 [Complete original academic catalog by topic](../academic/DELIVERABLES_BY_TOPIC.md).

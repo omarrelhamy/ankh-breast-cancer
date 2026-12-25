@@ -4,11 +4,14 @@ import argparse
 from datetime import datetime, timezone
 import gzip
 import hashlib
+from http.client import RemoteDisconnected
 import json
 from pathlib import Path
+import re
 import tempfile
+import time
 from urllib.request import urlopen
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from .pipeline import sha256, ClinVarCatalog, process_variants, research_summary
 from .report_builder import build_report
@@ -20,9 +23,6 @@ RETRY_WAITS = (15, 45, 90)  # seconds between attempts when NCBI drops the conne
 def open_url(url, timeout=90, sleep=None):
     """urlopen with retries: NCBI's FTP-over-HTTPS often closes a connection without a reply.
     HTTP status errors (for example 404) are not retried: the caller handles them."""
-    import time
-    from http.client import RemoteDisconnected
-    from urllib.error import URLError
     sleep = sleep or time.sleep
     for wait in (*RETRY_WAITS, None):
         try:
@@ -60,7 +60,6 @@ def download(source, directory):
                 if exc.code != 404 or not url.startswith(prefix) or source.get('provider') != 'ClinVar':
                     raise
                 name_in_url = url.removeprefix(prefix)
-                import re
                 if not re.fullmatch(r'clinvar_[0-9]{8}\.vcf\.gz', name_in_url):
                     raise
                 year = name_in_url[8:12]

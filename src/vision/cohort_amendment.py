@@ -40,7 +40,7 @@ def reconcile(val, fingerprints):
         if (rows.groupby(['x1', 'y1', 'x2', 'y2']).label.nunique() > 1).any():
             raise ValueError('Exact same lesion box has conflicting labels; expert reconciliation required')
         canonical = min(uids)
-        mapping.update({uid: canonical for uid in uids})
+        mapping.update(dict.fromkeys(uids, canonical))
         if len(uids) > 1:
             before = [int(val.loc[val.image_uid.eq(uid), 'label'].eq('malignant').any()) for uid in sorted(uids)]
             pairs.append({'sha256': digest, 'source_uids': sorted(uids), 'canonical_uid': canonical,

@@ -5,7 +5,7 @@
 #   1. installs uv 0.13.9 if it is missing
 #   2. installs Python 3.11 and the locked environment (CPU torch)
 #   3. installs the dashboard packages (FastAPI, uvicorn)
-#   4. downloads the 3 imaging-v1.0 weights into local\models (SHA-256 checked)
+#   4. downloads the 4 imaging-v1.0 weights into local\models (SHA-256 checked)
 #   5. downloads the public ClinVar/TCGA genomics examples into local\genomics-public
 #      (if this fails, e.g. no internet, the dashboard still starts with imaging only)
 #   6. prepares local\demo-models (redone from scratch if an earlier run stopped half way,

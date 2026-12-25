@@ -1,73 +1,67 @@
-# Vision pipeline — lesion detection and classification
+# Vision pipeline
 
-> Run commands from the repository root with `src` on the import path: `export PYTHONPATH=src` (Windows PowerShell: `$env:PYTHONPATH='src'`). See the [root README](../../README.md).
+Run commands from the repository root with `src` on the import path: `export PYTHONPATH=src`
+(Windows PowerShell: `$env:PYTHONPATH='src'`). Setup is in the [root README](../../README.md).
 
-Implements a **two-stage vision research prototype**. The original report proposed YOLOv8x; actual saved Colab results used **YOLOv8s** on available GPU compute. Do not use a YOLOv8x example command as evidence the x model was trained.
+## Final system (`system.py`)
 
 ```
-Grayscale mammogram
-  -> CLAHE (OpenCV clipLimit=2.0, tileGridSize=(8,8))
-  -> YOLOv8 detection (one class: lesion; output boxes)
-  -> padded lesion crop
-  -> EfficientNet-B4 (benign / malignant)
-  -> schema_version 1.0 JSON + annotated image
+Mammogram
+  -> CLAHE (clipLimit=2.0, tileGridSize=(8,8))
+  -> mass boxes from YOLOv8s at 1536 px + calcification boxes from YOLOv8s on 1024 px tiles
+  -> merged with NMS, top 10 kept
+  -> EfficientNet-B4 on each padded crop (benign / malignant / normal)
+  -> flagged when any malignant probability reaches 0.1976
+  -> optional U-Net outline inside mass boxes
 ```
 
-## Python and uv execution
+The [phase scripts](../../experiments/kaggle/) train and evaluate it. Results and limits are in
+the root README.
 
-See [the setup and learning guide](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/docs/PYTHON_UV_GUIDE.md) for locked installation, standard commands, TOML configuration, Windows and Colab guidance. From the repository root: `uv sync --locked`, then `uv run --locked pytest -q`. This does not require data or checkpoints. Historical training and holdout execution remain closed.
+| Module | Role |
+| --- | --- |
+| `prepare_data.py` | CBIS-DDSM to detector and classifier data, split by patient |
+| `make_calc_tiles.py`, `mine_normal.py` | Calcification tiles; detector crops of normal tissue |
+| `train_detector.py`, `train_classifier3.py` | Training of the final models |
+| `detector_eval.py`, `decision_rule.py` | Whole-system evaluation; choice of the frozen rule |
+| `lesion_segmentation.py` | U-Net outlines: build, train, evaluate, inference |
+| `system.py`, `download_weights.py` | Inference with the released weights |
+| `pipeline.py`, `train_classifier.py`, `evaluate.py` | November two-model baseline |
+| `tiled_experiment.py`, `classifier_experiment.py`, `feature_knn.py`, `knn_inference.py`, `cached_postprocess.py`, `cohort_amendment.py` | Finished November experiments, kept to reproduce their records |
 
-## What is CLAHE?
-Contrast Limited Adaptive Histogram Equalization enhances **local** contrast. It is not a tumor detector. The exact source is `common.py:apply_clahe()`; the function is invoked by `prepare_data.py` when writing detector images and lesion crops, and by `pipeline.py` when receiving a new scan. Its benefit vs no enhancement is **not yet measured** with an ablation experiment.
+## CLAHE
 
-## Current handoff
+Contrast Limited Adaptive Histogram Equalization raises **local** contrast. It does not detect
+tumours. `common.apply_clahe()` is used both when the training data is written and at inference,
+so apply it once: give the pipeline the raw original image. Its benefit over no enhancement was
+not measured with an ablation.
 
-Imaging technical evaluation is complete. See [locked M3 results](../../docs/evidence/M3_RESULTS_AND_EVIDENCE.md), [artifact navigation](../../docs/README.md) and [repository checks](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/docs/VERIFICATION.md). No new training, data preparation or holdout execution is needed for this handoff.
+## Prepare data and train
 
-The generic `pipeline.py` CLI retains historical defaults: detector confidence 0.10 and classifier checkpoint threshold 0.44. It does **not** reproduce final scores by itself. The frozen final wrapper uses a 0.01 proposal floor, retains the top 10 proposals, filters exported confidence at 0.05, and consistently applies classifier threshold 0.36 to output labels and image aggregation. The [executed evaluator](https://drive.google.com/file/d/1dpXnsHh1uBlljFSE6BX7VRY1-E1lVZ_d/view?usp=drivesdk), archived source and hashed configuration are the final-protocol record; do not rerun them. Source defaults and weights are unchanged.
-
-## Prepare and test locally
-For source checks only, run `python -m compileall -q src/vision` and `python -m pytest -q tests/vision` from the repository root. The tests use synthetic fixtures, not medical datasets or saved checkpoints. CI targets Python 3.11; this handoff also passed on Python 3.12.14.
-
-The preparation and training commands below are historical developer reference, not instructions for the completed milestone. Do not rebuild the prepared dataset or rerun the completed holdout. Run reference commands from the `src/vision/` directory:
 ```bash
-
-# Legacy pip setup must run from the repository root:
-# python -m pip install -r src/vision/requirements.txt
-# Prefer uv sync --locked at the root.
-python prepare_data.py --root /path/to/cbis-ddsm --inspect
-python prepare_data.py --root /path/to/cbis-ddsm --out data --seed 42 --overlap-policy test-priority
+python -m vision.prepare_data --root /path/to/cbis-ddsm --inspect
+python -m vision.prepare_data --root /path/to/cbis-ddsm --out data --split-manifest configs/splits/cbis_ddsm_split_manifest.csv
+python -m vision.train_detector --data data/detector/dataset.yaml --model yolov8s.pt --name yolov8s_run_01 --imgsz 1536 --batch 4 --epochs 50
 ```
-Data is sourced from the CBIS-DDSM Kaggle JPEG conversion. Dataset and model weights must not be committed. Run with `--overlap-policy test-priority` only after reviewing the detected cross-split patient overlap, and inspect resized lesion masks before treating derived scores as independent benchmarks.
 
-## Training
+To resume, repeat the command with `--resume <run>/last.pt` (classifier) or
+`--resume <run>/weights/last.pt` (detector) and keep the paths and settings unchanged. A
+classifier resume needs `best.pt` and `last.pt` in the same folder. Tune on validation only.
+
+## November baseline
+
 ```bash
-# Start new runs in fresh directories.
-python train_detector.py --data data/detector/dataset.yaml --model yolov8s.pt --name yolov8s_run_01 --imgsz 1024 --batch 8 --epochs 50
-python train_classifier.py --data data/classifier --out runs/classifier/run_01 --epochs 30 --batch 16 --workers 2
+python -m vision.pipeline --image scan.jpg --detector detector_best.pt --classifier classifier_best.pt --out results/
 ```
 
-Training and model selection use validation. Holdout evaluation belongs in a separate frozen protocol.
+The defaults (detector confidence 0.10, checkpoint threshold 0.44) do not reproduce the reported
+baseline scores. That evaluation used a 0.01 proposal floor, the top 10 proposals, an exported
+confidence of at least 0.05 and threshold 0.36: see
+[the M3 results](../../docs/evidence/M3_RESULTS_AND_EVIDENCE.md).
 
-Resume interrupted training with the same command plus `--resume <same-run>/last.pt` for the classifier
-or `--resume <same-run>/weights/last.pt` for the detector. Keep the original output and dataset paths
-and training settings. A classifier resume requires both `best.pt` and `last.pt`. A detector resume
-requires a checkpoint that still contains optimizer state. The historical runs are complete.
+## Reading the metrics
 
-The final system is trained and evaluated by the phase scripts in
-[experiments/kaggle/](../../experiments/kaggle/) (see the main README). The old Colab notebook for the
-November baseline was removed; it is in Git history before the final-release PR. Use the raw original
-JPEG for inference so CLAHE is applied once.
-
-## Inference
-```bash
-python pipeline.py --image scan.jpg --detector /path/to/actual_detector_best.pt --classifier /path/to/actual_classifier_best.pt --out results/
-```
-The output JSON includes lesion boxes, detector scores, classification probabilities and threshold. Using the command is not itself proof that a working demonstration was completed: verify and archive real output examples alongside their checkpoint identities.
-
-## Evaluation and limitations
-- Detector mAP@0.5 and recall assess bounding-box quality; EfficientNet F1/AUC assess crop classification. They are not interchangeable.
-- YOLO outputs bounding boxes, **not pixelwise segmentation**.
-- A lesion missed by YOLO will not reach EfficientNet; measure true end-to-end performance separately from classification on annotated crops.
-- Historical validation and final heldout results are distinguished in [PROJECT_STATE.md](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/PROJECT_STATE.md); neither is external-site clinical validation.
-- Research prototype only; no clinical use or confirmed breast-cancer subtype.
+- Detector recall and mAP describe boxes. Classifier F1 and AUC describe crops. Whole-system F1
+  describes mammograms. They are not interchangeable.
+- A lesion that the detectors miss never reaches the classifier.
+- Research prototype: no external validation and no clinical use.

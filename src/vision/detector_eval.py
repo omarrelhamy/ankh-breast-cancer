@@ -32,23 +32,18 @@ Usage:
       --classifier b4.pt --detector old=yolo_old.pt@1024 --detector new=best.pt@1536 --out OUT
 """
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from .baseline import sha256
 from .common import apply_clahe, load_gray, pad_box, to_3ch
 from .experiment_metrics import classification, localization
 from .prepare_data import list_images
 
 EXPECTED = {"lesions": 405, "uids": 355, "mammograms": 348}
-
-
-def file_sha256(path):
-    with Path(path).open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
 
 
 def validation_cohort(manifest_path, raw_root, split="val"):
@@ -62,7 +57,7 @@ def validation_cohort(manifest_path, raw_root, split="val"):
         files = list_images(Path(raw_root) / "jpeg" / uid)
         if not files:
             raise FileNotFoundError(f"Missing validation image {uid}")
-        paths[uid], digests[uid] = files[0], file_sha256(files[0])
+        paths[uid], digests[uid] = files[0], sha256(files[0])
     groups = {}
     for uid, digest in digests.items():
         groups.setdefault(digest, []).append(uid)
@@ -71,7 +66,7 @@ def validation_cohort(manifest_path, raw_root, split="val"):
         group = val[val.image_uid.isin(uids)]
         if group.patient_id.nunique() != 1:
             raise ValueError("Identical images belong to different patients")
-        canonical.update({uid: min(uids) for uid in uids})
+        canonical.update(dict.fromkeys(uids, min(uids)))
     val["mammogram"] = val.image_uid.map(canonical)
     counts = {"lesions": len(val), "uids": val.image_uid.nunique(), "mammograms": val.mammogram.nunique()}
     return val, {m: paths[m] for m in val.mammogram.unique()}, counts
@@ -116,7 +111,7 @@ def combine_boxes(boxes, name, parts, iou_threshold=0.5):
         pieces.append(mine)
     pool = pd.concat(pieces, ignore_index=True)
     out = []
-    for mammogram, group in pool.groupby("mammogram", sort=True):
+    for _, group in pool.groupby("mammogram", sort=True):
         group = group.sort_values("confidence", ascending=False, kind="stable").reset_index(drop=True)
         _, _, keep = merge_nms(group[["x1", "y1", "x2", "y2"]].to_numpy(float),
                                group.confidence.to_numpy(float), iou_threshold, return_index=True)
@@ -135,7 +130,7 @@ def detector_f1(loc):
 
 def summarize(val, boxes, names, conf, max_boxes, threshold):
     result = {}
-    lesions_by_image = {m: g for m, g in val.groupby("mammogram")}
+    lesions_by_image = dict(list(val.groupby("mammogram")))
     truth = val.groupby("mammogram").label.apply(lambda x: int(x.eq("malignant").any()))
     for name in names:
         kept = boxes[(boxes.detector == name) & (boxes.confidence >= conf) & (boxes["rank"] <= max_boxes)]
@@ -226,7 +221,7 @@ def main():
     transform = eval_transform(ckpt.get("img_size", 380))
     from .tiling import TiledDetector
     detectors = [(name, TiledDetector(YOLO(str(path)), size=size, max_passes=128) if tiled else YOLO(str(path)),
-                  size, file_sha256(path), tiled) for name, path, size, tiled in a.detector]
+                  size, sha256(path), tiled) for name, path, size, tiled in a.detector]
 
     rows = []
     with torch.no_grad():
@@ -274,7 +269,7 @@ def main():
               "cohort_matches_expected": counts == EXPECTED if a.split == "val" else None,
               "rule": {"conf": a.conf, "max_boxes": a.max_boxes, "score": "max malignant probability",
                        "system_threshold": a.system_threshold, "match_iou": 0.5},
-              "classifier_sha256": file_sha256(a.classifier),
+              "classifier_sha256": sha256(a.classifier),
               "detectors": {name: {"imgsz": size, "tiled": tiled, "sha256": digest}
                             for name, _, size, digest, tiled in detectors},
               "combinations": {cname: [[det, sorted(cls) if cls else "all"] for det, cls in parts]

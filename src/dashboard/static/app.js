@@ -20,7 +20,6 @@ const state = {
   genomicSample: false,
 };
 const readable = (value) => String(value ?? "Unavailable").replaceAll("_", " ");
-const pct = (p) => (p * 100).toFixed(1) + "%";
 const stem = (name) => name.replace(/\.(jpe?g|png|vcf|json)$/i, "");
 
 function el(tag, text, cls) {

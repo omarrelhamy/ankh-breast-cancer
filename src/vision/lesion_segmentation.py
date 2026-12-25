@@ -24,15 +24,18 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import random
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import cv2
 import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
+
+if TYPE_CHECKING:
+    import pandas as pd  # imported inside the functions that need it: the hosted dashboard has no pandas
 
 SIZE = 256          # network input (square; crops are resized, aspect not kept)
 CROP_PAD = 0.10     # same padding as the classifier crops and vision.system

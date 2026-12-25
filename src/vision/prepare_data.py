@@ -47,17 +47,24 @@ DETECTOR_NAMES = {"two": ["mass", "calcification"], "one": ["lesion"]}
 CASE_FILES = [f"{k}_case_description_{s}_set.csv" for k in ("mass", "calc") for s in ("train", "test")]
 
 
+PATHOLOGY_LABELS = {"BENIGN": 0, "BENIGN_WITHOUT_CALLBACK": 0, "MALIGNANT": 1}
+
+
+def pathology_labels(cases):
+    """0 = benign, 1 = malignant; any other pathology value is an error."""
+    labels = cases.pathology.astype(str).str.strip().str.upper()
+    unknown = sorted(set(labels) - set(PATHOLOGY_LABELS))
+    if unknown:
+        raise ValueError(f"Unexpected pathology values: {unknown}")
+    return labels.map(PATHOLOGY_LABELS)
+
+
 def assign_splits(cases, val_frac=0.15, seed=42, overlap_policy="error"):
     """Split globally by patient; test-priority preserves all official test patients."""
     if not 0 < val_frac < 1:
         raise ValueError("val_frac must be between 0 and 1")
     cases = cases.copy()
-    labels = cases.pathology.astype(str).str.strip().str.upper()
-    mapping = {"BENIGN": 0, "BENIGN_WITHOUT_CALLBACK": 0, "MALIGNANT": 1}
-    unknown = sorted(set(labels) - set(mapping))
-    if unknown:
-        raise ValueError(f"Unexpected pathology values: {unknown}")
-    cases["label"] = labels.map(mapping)
+    cases["label"] = pathology_labels(cases)
     if cases.patient_id.isna().any() or cases.patient_id.astype(str).str.strip().eq("").any():
         raise ValueError("Missing patient_id")
     if not set(cases.official_split).issubset({"train", "test"}):
@@ -104,12 +111,7 @@ def splits_from_manifest(cases, manifest_path):
         raise ValueError("Split manifest puts a patient in more than one split")
     mapping = old.drop_duplicates("patient_id").set_index("patient_id").split
     cases = cases.copy()
-    labels = cases.pathology.astype(str).str.strip().str.upper()
-    mapping_label = {"BENIGN": 0, "BENIGN_WITHOUT_CALLBACK": 0, "MALIGNANT": 1}
-    unknown = sorted(set(labels) - set(mapping_label))
-    if unknown:
-        raise ValueError(f"Unexpected pathology values: {unknown}")
-    cases["label"] = labels.map(mapping_label)
+    cases["label"] = pathology_labels(cases)
     cases["split"] = cases.patient_id.astype(str).map(mapping).fillna("excluded")
     return cases, {"split_source": str(manifest_path),
                    "split_source_sha256": hashlib.sha256(Path(manifest_path).read_bytes()).hexdigest(),
