@@ -72,8 +72,11 @@ def bootstrap(y, score, threshold, n=2000, seed=42):
             continue
         f1s.append(f1_score(y[idx], score[idx] >= threshold, zero_division=0))
         aucs.append(roc_auc_score(y[idx], score[idx]))
-    q = lambda v: [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
-    return {"f1_95ci": q(f1s), "auc_95ci": q(aucs), "resamples": len(f1s)}
+
+    def interval(values):
+        return [float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))]
+
+    return {"f1_95ci": interval(f1s), "auc_95ci": interval(aucs), "resamples": len(f1s)}
 
 
 def load_truth(eval_dir, manifest=None, raw_root=None):

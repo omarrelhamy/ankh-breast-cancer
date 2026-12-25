@@ -23,7 +23,6 @@ def lesion(uid, kind, label, box, patient="P1"):
 
 
 def test_identical_images_are_merged(tmp_path):
-    img = np.full((100, 100), 7, np.uint8)
     for uid, value in (("a", 7), ("b", 7), ("c", 9)):
         (tmp_path / "jpeg" / uid).mkdir(parents=True)
         cv2.imwrite(str(tmp_path / "jpeg" / uid / "1-1.png"), np.full((100, 100), value, np.uint8))
@@ -125,18 +124,21 @@ def test_parse_tiled_and_combine():
 def test_combine_boxes_filters_classes_merges_and_reranks():
     from vision.detector_eval import combine_boxes
 
-    row = lambda det, rank, box, conf, cls: dict(
-        detector=det,
-        mammogram="a",
-        rank=rank,
-        x1=box[0],
-        y1=box[1],
-        x2=box[2],
-        y2=box[3],
-        confidence=conf,
-        box_class=cls,
-        malignant_probability=0.5,
-    )
+    def row(det, rank, box, conf, cls):
+        x1, y1, x2, y2 = box
+        return dict(
+            detector=det,
+            mammogram="a",
+            rank=rank,
+            x1=x1,
+            y1=y1,
+            x2=x2,
+            y2=y2,
+            confidence=conf,
+            box_class=cls,
+            malignant_probability=0.5,
+        )
+
     boxes = pd.DataFrame(
         [
             row("new", 1, (0, 0, 10, 10), 0.6, 0),  # mass, kept

@@ -19,13 +19,10 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
+from .baseline import sha256 as digest
+
 B4_SHA = '7290e789d78455aece6928ce381e06ac5f2ee21551ca6158c6a7cb659f1859fa'
 KS = (3, 5, 7, 11, 15)
-
-
-def digest(path):
-    with Path(path).open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def metrics(y, p):

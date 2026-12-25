@@ -15,7 +15,6 @@ from dashboard.app import create_app, MANIFEST
 from dashboard.demo import imaging_fixture
 from dashboard.reporting import compare, narrative
 from genomics.integration import freeze
-from genomics.pipeline import process_variants
 from test_api import VCF, provenance
 
 HEAD = b'##fileformat=VCFv4.2\n##reference=GRCh38\n##FORMAT=<ID=GT,Number=1,Type=String,Description="GT">\n##FORMAT=<ID=AD,Number=R,Type=Integer,Description="AD">\n##FORMAT=<ID=PL,Number=G,Type=Integer,Description="PL">\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tPRIVATE-SAMPLE-ID\n'

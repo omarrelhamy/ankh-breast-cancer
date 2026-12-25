@@ -99,7 +99,7 @@ def read_vcf(path: str | Path, *, max_records: int = 10000, allow_samples=False,
     format_definitions = {}
     try:
         with closing(text_lines(path)) as lines:
-            for number, raw in enumerate(lines, 1):
+            for raw in lines:
                 line = raw.rstrip("\r\n")
                 if not line:
                     continue

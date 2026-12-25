@@ -70,7 +70,7 @@ def summarize(records, threshold=0.36, bootstrap=1000, seed=42):
                                                          for r, image in zip(rows, records)),
                        peak_allocated_bytes=max(r['peak_allocated_bytes'] for r in rows))
         result[arm] = metrics
-    patients = sorted(set(r['patient_id'] for r in records))
+    patients = sorted({r['patient_id'] for r in records})
     rng = np.random.default_rng(seed)
     clusters = {patient: [i for i, r in enumerate(records) if r['patient_id'] == patient] for patient in patients}
     differences = []

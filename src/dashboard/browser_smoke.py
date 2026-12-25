@@ -21,7 +21,6 @@ from urllib.request import urlopen
 from playwright.sync_api import expect, sync_playwright
 
 
-
 def to_analyze(page):
     """Return to the opening view, where the files are chosen."""
     page.locator('.nav-item[data-view="analyze"]').click()

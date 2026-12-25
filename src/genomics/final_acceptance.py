@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from .integration import freeze
 from .seqc2_policy import process
-from .pipeline import ClinVarCatalog, process_variants
+from .pipeline import ClinVarCatalog
 
 
 def run(root):

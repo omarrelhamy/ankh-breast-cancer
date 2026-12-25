@@ -8,8 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlparse
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 
 from .maf_reader import parse_maf
 from .io_utils import text_lines
