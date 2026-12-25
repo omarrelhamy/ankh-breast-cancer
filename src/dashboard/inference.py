@@ -1,4 +1,5 @@
 """Operator-mounted, hash-checked imaging release; training code stays unchanged."""
+
 import copy
 import hashlib
 import json
@@ -8,8 +9,12 @@ from pathlib import Path
 import threading
 
 DEFAULT_PIPELINE = {
-    'proposal_floor': 0.01, 'retained_confidence': 0.05, 'classifier_threshold': 0.36,
-    'imgsz': 1024, 'crop_pad': 0.10, 'max_lesions': 10,
+    'proposal_floor': 0.01,
+    'retained_confidence': 0.05,
+    'classifier_threshold': 0.36,
+    'imgsz': 1024,
+    'crop_pad': 0.10,
+    'max_lesions': 10,
 }
 # Final system (Phase 4 frozen, Phase 5 tested): 1536 masses + tiled calcifications + 3-class B4.
 MERGED_PIPELINE = {'classifier_threshold': 0.1976, 'conf': 0.10, 'max_lesions': 10}
@@ -44,7 +49,11 @@ def _merged_config(config, path):
     if 'segmenter' in config:
         # Optional outline model: hash-checked like the others; never changes boxes or scores.
         seg = config['segmenter']
-        if not isinstance(seg, dict) or not isinstance(seg.get('model_version'), str) or not 1 <= len(seg['model_version']) <= 200:
+        if (
+            not isinstance(seg, dict)
+            or not isinstance(seg.get('model_version'), str)
+            or not 1 <= len(seg['model_version']) <= 200
+        ):
             raise ValueError('Segmenter needs path, sha256 and model_version')
         _checked_path(seg, path)
     config['pipeline'] = settings
@@ -115,6 +124,7 @@ class LocalInference:
                 self.error = str(exc)[:200] or type(exc).__name__
             finally:
                 self.loading = False
+
         threading.Thread(target=run, name='ankh-model-warmup', daemon=True).start()
 
     def __call__(self, path):
@@ -137,43 +147,72 @@ class LocalInference:
             settings = config['pipeline']
             if config.get('system') == 'merged':
                 from vision.system import MergedSystem
-                self.pipe = MergedSystem(config['mass_detector']['path'], config['calc_detector']['path'],
-                    config['classifier']['path'], settings['classifier_threshold'],
-                    device=config.get('device', 'cpu'), conf=settings['conf'], max_lesions=settings['max_lesions'],
-                    segmenter=config['segmenter']['path'] if 'segmenter' in config else None)
+
+                self.pipe = MergedSystem(
+                    config['mass_detector']['path'],
+                    config['calc_detector']['path'],
+                    config['classifier']['path'],
+                    settings['classifier_threshold'],
+                    device=config.get('device', 'cpu'),
+                    conf=settings['conf'],
+                    max_lesions=settings['max_lesions'],
+                    segmenter=config['segmenter']['path'] if 'segmenter' in config else None,
+                )
                 self.segmenter_version = config['segmenter']['model_version'] if 'segmenter' in config else None
                 model, detector = 'YOLOv8s 1536 + YOLOv8s tiles + EfficientNet-B4 (3-class)', 'mass_detector'
                 # The frozen system already keeps only boxes >= conf; nothing more to drop.
                 settings = dict(settings, retained_confidence=settings['conf'])
             else:
                 from vision.pipeline import MammogramPipeline
-                self.pipe = MammogramPipeline(config['detector']['path'], config['classifier']['path'],
-                    device=config.get('device', 'cpu'), det_conf=settings['proposal_floor'],
-                    imgsz=settings['imgsz'], crop_pad=settings['crop_pad'], max_lesions=settings['max_lesions'])
+
+                self.pipe = MammogramPipeline(
+                    config['detector']['path'],
+                    config['classifier']['path'],
+                    device=config.get('device', 'cpu'),
+                    det_conf=settings['proposal_floor'],
+                    imgsz=settings['imgsz'],
+                    crop_pad=settings['crop_pad'],
+                    max_lesions=settings['max_lesions'],
+                )
                 model, detector = 'YOLOv8s + EfficientNet-B4', 'detector'
             # Deployment threshold changes the inference instance only, never the checkpoint.
             self.pipe.threshold = settings['classifier_threshold']
             self.settings = settings
             # Schema 1.0 has one detector hash; the config hash covers every checkpoint hash.
-            self.provenance = {'model': model, 'model_version': config['model_version'],
-                'source_accession': 'temporary-upload-inference', 'data_kind': 'research_output',
-                'checkpoint_sha256': config['classifier']['sha256'], 'detector_sha256': config[detector]['sha256'],
-                'pipeline_config_sha256': hashlib.sha256(Path(self.config_path).read_bytes()).hexdigest()}
+            self.provenance = {
+                'model': model,
+                'model_version': config['model_version'],
+                'source_accession': 'temporary-upload-inference',
+                'data_kind': 'research_output',
+                'checkpoint_sha256': config['classifier']['sha256'],
+                'detector_sha256': config[detector]['sha256'],
+                'pipeline_config_sha256': hashlib.sha256(Path(self.config_path).read_bytes()).hexdigest(),
+            }
             self.error = None
 
     def _predict(self, path):
         details = [] if hasattr(self.pipe, 'calc') else None  # only the merged system explains spots
         result, _ = self.pipe.predict(path, details) if details is not None else self.pipe.predict(path)
         result = copy.deepcopy(result)
-        keep = [i for i, v in enumerate(result['lesions']) if v['detection_confidence'] >= self.settings['retained_confidence']]
+        keep = [
+            i
+            for i, v in enumerate(result['lesions'])
+            if v['detection_confidence'] >= self.settings['retained_confidence']
+        ]
         result['lesions'] = [result['lesions'][i] for i in keep]
         lesions = result['lesions']
         for rank, lesion in enumerate(lesions, 1):
             lesion['id'] = rank
-        result['summary'].update(num_lesions=len(lesions),
+        result['summary'].update(
+            num_lesions=len(lesions),
             max_malignancy_probability=max((v['malignancy_probability'] for v in lesions), default=0.0),
-            overall_label='no_lesion_detected' if not lesions else 'malignant_suspected' if any(v['label']=='malignant' for v in lesions) else 'benign',
-            classifier_threshold=self.settings['classifier_threshold'])
+            overall_label='no_lesion_detected'
+            if not lesions
+            else 'malignant_suspected'
+            if any(v['label'] == 'malignant' for v in lesions)
+            else 'benign',
+            classifier_threshold=self.settings['classifier_threshold'],
+        )
         result['image']['path'] = 'temporary-upload'
         source = dict(self.provenance)
         if details is not None:
@@ -182,7 +221,9 @@ class LocalInference:
             if getattr(self, 'segmenter_version', None):
                 # Popped by the API too: becomes the report's versioned segmentation block.
                 polygons = [x['outline'] for x in source['explain'] if x.get('outline')]
-                source['segmentation'] = ({'status': 'available', 'polygons': polygons,
-                                           'model_version': self.segmenter_version} if polygons else
-                                          {'status': 'unavailable', 'polygons': [], 'model_version': None})
+                source['segmentation'] = (
+                    {'status': 'available', 'polygons': polygons, 'model_version': self.segmenter_version}
+                    if polygons
+                    else {'status': 'unavailable', 'polygons': [], 'model_version': None}
+                )
         return result, source

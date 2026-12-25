@@ -1,4 +1,5 @@
 """Lesion outline U-Net: shapes, box geometry, polygon mapping and a tiny CPU train/eval."""
+
 import json
 import random
 from pathlib import Path
@@ -8,8 +9,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from vision.lesion_segmentation import (SIZE, UNet, dice_iou, evaluate, jitter_box, mask_polygon, sample,
-                                        to_mask, train)
+from vision.lesion_segmentation import SIZE, UNet, dice_iou, evaluate, jitter_box, mask_polygon, sample, to_mask, train
 
 
 def test_unet_keeps_odd_sizes():
@@ -18,8 +18,10 @@ def test_unet_keeps_odd_sizes():
 
 
 def test_dice_iou():
-    a = np.zeros((4, 4), bool); a[:2] = True
-    b = np.zeros((4, 4), bool); b[1:3] = True
+    a = np.zeros((4, 4), bool)
+    a[:2] = True
+    b = np.zeros((4, 4), bool)
+    b[1:3] = True
     d, j = dice_iou(a, b)
     assert abs(d - 0.5) < 1e-9 and abs(j - 1 / 3) < 1e-9
     assert dice_iou(a, a) == (1.0, 1.0)
@@ -33,7 +35,9 @@ def test_jitter_is_seeded_and_bounded():
 
 
 def test_largest_component_only():
-    p = np.zeros((20, 20)); p[2:5, 2:5] = 1; p[10:18, 10:18] = 1
+    p = np.zeros((20, 20))
+    p[2:5, 2:5] = 1
+    p[10:18, 10:18] = 1
     m = to_mask(p)
     assert m.sum() == 64 and m[3, 3] == 0
 
@@ -49,7 +53,7 @@ def test_outline_maps_back_to_image_pixels():
     pts = np.array(poly, np.float32)
     assert 3 <= len(pts) <= 200
     assert abs(pts[:, 0].mean() - 300) < 4 and abs(pts[:, 1].mean() - 400) < 4
-    assert abs(cv2.contourArea(pts) - np.pi * 50 ** 2) / (np.pi * 50 ** 2) < 0.1
+    assert abs(cv2.contourArea(pts) - np.pi * 50**2) / (np.pi * 50**2) < 0.1
 
 
 def _fake_crops(root, n=6):
@@ -62,9 +66,22 @@ def _fake_crops(root, n=6):
         img[msk > 0] = 200
         cv2.imwrite(str(root / "crops" / f"c{i}.png"), img)
         cv2.imwrite(str(root / "crops" / f"c{i}_mask.png"), msk)
-        rows.append(dict(name=f"c{i}", split=["train", "train", "val", "val", "test", "test"][i % 6],
-                         patient_id=f"P{i}", image_uid=f"u{i}", abnormality_type=["mass", "calc"][i % 2], label=i % 2,
-                         bx1=50 - 20 - i, by1=35, bx2=50 + 20 + i, by2=85, box_w=40, box_h=50))
+        rows.append(
+            dict(
+                name=f"c{i}",
+                split=["train", "train", "val", "val", "test", "test"][i % 6],
+                patient_id=f"P{i}",
+                image_uid=f"u{i}",
+                abnormality_type=["mass", "calc"][i % 2],
+                label=i % 2,
+                bx1=50 - 20 - i,
+                by1=35,
+                bx2=50 + 20 + i,
+                by2=85,
+                box_w=40,
+                box_h=50,
+            )
+        )
     pd.DataFrame(rows).to_csv(root / "crops.csv", index=False)
 
 
@@ -105,11 +122,13 @@ def test_outline_path_imports_without_pandas():
     # build/train/evaluate may need it.
     import subprocess
     import sys
-    code = (
-        "import sys; sys.modules['pandas'] = None\n"
-        "from vision.lesion_segmentation import LesionSegmenter, UNet\n"
-    )
+
+    code = "import sys; sys.modules['pandas'] = None\nfrom vision.lesion_segmentation import LesionSegmenter, UNet\n"
     src = str(Path(__file__).resolve().parents[2] / "src")
-    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                       env={**__import__("os").environ, "PYTHONPATH": src})
+    r = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        env={**__import__("os").environ, "PYTHONPATH": src},
+    )
     assert r.returncode == 0, r.stderr
