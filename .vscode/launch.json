@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Dashboard",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dashboard.supervisor_demo",
+      "args": ["serve", "--out", "local/demo-models", "--port", "8000"],
+      "cwd": "${workspaceFolder}",
+      "env": { "PYTHONPATH": "src" }
+    }
+  ]
+}
