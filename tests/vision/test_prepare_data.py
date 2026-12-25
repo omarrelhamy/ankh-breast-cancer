@@ -1,5 +1,6 @@
 """Builds a tiny fake CBIS-DDSM folder (with the real quirks: swapped crop/mask columns,
 a series that holds both crop and mask) and checks the converted output."""
+
 import subprocess
 import sys
 from pathlib import Path
@@ -37,31 +38,44 @@ def make_fake(root: Path, n_patients=20):
         (root / "jpeg" / uid(mask_s)).mkdir(parents=True)
         cv2.imwrite(str(root / "jpeg" / uid(full_s) / "1-1.jpg"), rng.integers(0, 255, (H, W), dtype=np.uint8))
         x1, y1, x2, y2 = 100 + p, 150 + p, 220 + p, 260 + p
-        mask = np.zeros((H, W), np.uint8); mask[y1:y2, x1:x2] = 255
+        mask = np.zeros((H, W), np.uint8)
+        mask[y1:y2, x1:x2] = 255
         crop = rng.integers(0, 255, (y2 - y1, x2 - x1), dtype=np.uint8)
         cv2.imwrite(str(root / "jpeg" / uid(mask_s) / "1-1.jpg"), mask)
         cv2.imwrite(str(root / "jpeg" / uid(crop_s) / "1-1.jpg"), crop)
         swapped = p % 3 == 0  # the real dataset swaps these columns in some rows
         if p % 5 == 0:  # a series holding both files
             cv2.imwrite(str(root / "jpeg" / uid(crop_s) / "1-2.jpg"), mask)
-        rows[f"{kind}_{split}"].append({
-            "patient_id": f"P_{p:05d}", "breast density": 2, "left or right breast": "LEFT", "image view": "CC",
-            "abnormality id": 1, "pathology": "MALIGNANT" if p % 2 else "BENIGN_WITHOUT_CALLBACK",
-            "image file path": path_for(case, full_s),
-            "cropped image file path": path_for(case, mask_s if swapped else crop_s),
-            "ROI mask file path": path_for(case, crop_s if swapped else mask_s),
-        })
+        rows[f"{kind}_{split}"].append(
+            {
+                "patient_id": f"P_{p:05d}",
+                "breast density": 2,
+                "left or right breast": "LEFT",
+                "image view": "CC",
+                "abnormality id": 1,
+                "pathology": "MALIGNANT" if p % 2 else "BENIGN_WITHOUT_CALLBACK",
+                "image file path": path_for(case, full_s),
+                "cropped image file path": path_for(case, mask_s if swapped else crop_s),
+                "ROI mask file path": path_for(case, crop_s if swapped else mask_s),
+            }
+        )
     for name, r in rows.items():
-        pd.DataFrame(r).to_csv(root / "csv" / f"{name.split('_')[0]}_case_description_{name.split('_')[1]}_set.csv", index=False)
+        pd.DataFrame(r).to_csv(
+            root / "csv" / f"{name.split('_')[0]}_case_description_{name.split('_')[1]}_set.csv", index=False
+        )
 
 
 def test_prepare_data(tmp_path):
     root, out = tmp_path / "kaggle", tmp_path / "data"
     make_fake(root)
-    r = subprocess.run([sys.executable, str(ROOT / "prepare_data.py"), "--root", str(root), "--out", str(out)],
-                       capture_output=True, text=True)
+    r = subprocess.run(
+        [sys.executable, str(ROOT / "prepare_data.py"), "--root", str(root), "--out", str(out)],
+        capture_output=True,
+        text=True,
+    )
     assert r.returncode == 0, r.stderr
     from baseline import audit_prepared
+
     m = audit_prepared(out)
     assert len(m) == 20 and set(m.split) == {"train", "val", "test"}
     # patient-level split: no patient in more than one split
@@ -91,19 +105,24 @@ def test_prepare_data(tmp_path):
 
 def test_pad_box():
     from common import pad_box
+
     x1, y1, x2, y2 = pad_box((10, 10, 20, 20), 100, 100, pad=0.1, min_size=64)
     assert x1 >= 0 and y1 >= 0 and x2 <= 100 and y2 <= 100 and (x2 - x1) >= 40
 
 
 def run_prepare(root, out, *extra):
-    r = subprocess.run([sys.executable, str(ROOT / "prepare_data.py"), "--root", str(root), "--out", str(out), *extra],
-                       capture_output=True, text=True)
+    r = subprocess.run(
+        [sys.executable, str(ROOT / "prepare_data.py"), "--root", str(root), "--out", str(out), *extra],
+        capture_output=True,
+        text=True,
+    )
     assert r.returncode == 0, r.stderr
     return r
 
 
 def test_split_manifest_is_reused_exactly(tmp_path):
     import json
+
     root = tmp_path / "kaggle"
     make_fake(root)
     run_prepare(root, tmp_path / "old", "--max-side", "300", "--detector-classes", "one", "--seed", "7")
@@ -116,7 +135,9 @@ def test_split_manifest_is_reused_exactly(tmp_path):
     assert diff["patients_identical"] is True
     assert all(v["lesions_old"] == v["lesions_new"] for v in diff["splits"].values())
     # old one-class, 300 px data is unchanged in meaning; new data is full size with two classes
-    small = cv2.imread(str(next((tmp_path / "old" / "detector" / "images" / "train").glob("*.jpg"))), cv2.IMREAD_GRAYSCALE)
+    small = cv2.imread(
+        str(next((tmp_path / "old" / "detector" / "images" / "train").glob("*.jpg"))), cv2.IMREAD_GRAYSCALE
+    )
     assert max(small.shape) == 300
     assert "0: lesion" in (tmp_path / "old" / "detector" / "dataset.yaml").read_text()
 
@@ -135,8 +156,13 @@ def test_split_manifest_excludes_unknown_patients(tmp_path):
 
 def test_compare_splits_reports_moved_patient(tmp_path):
     from prepare_data import compare_splits
-    pd.DataFrame({"split": ["train", "val"], "patient_id": ["A", "B"], "image_uid": ["1", "2"]}).to_csv(tmp_path / "o.csv", index=False)
-    pd.DataFrame({"split": ["train", "train"], "patient_id": ["A", "B"], "image_uid": ["1", "2"]}).to_csv(tmp_path / "n.csv", index=False)
+
+    pd.DataFrame({"split": ["train", "val"], "patient_id": ["A", "B"], "image_uid": ["1", "2"]}).to_csv(
+        tmp_path / "o.csv", index=False
+    )
+    pd.DataFrame({"split": ["train", "train"], "patient_id": ["A", "B"], "image_uid": ["1", "2"]}).to_csv(
+        tmp_path / "n.csv", index=False
+    )
     d = compare_splits(tmp_path / "o.csv", tmp_path / "n.csv")
     assert d["patients_identical"] is False
     assert d["splits"]["val"]["patients_missing_in_new"] == ["B"]
