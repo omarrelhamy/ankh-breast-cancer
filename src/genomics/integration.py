@@ -1,4 +1,4 @@
-"""Frozen genomic integration envelope for the existing FastAPI developer."""
+"""Genomic integration envelope used by the dashboard."""
 
 import argparse
 import copy

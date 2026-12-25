@@ -14,7 +14,7 @@ recall >= --min-recall. The winner is the rule with the best F1 at that threshol
 rule, threshold and scores are written to frozen_rule.json, with a patient-free
 bootstrap 95% interval (mammograms resampled) for the winner's F1 and AUC at the frozen
 threshold. Both rule and threshold are chosen on validation, so that F1 is optimistic:
-the honest number is the single test run in Phase 5. Never run on test data.
+the number to report is the single test run in Phase 5. Never run on test data.
 
 Only boxes the Phase 2 rule keeps are used (confidence >= --conf, rank <= --max-boxes),
 because detector_eval scores more boxes than that for merged systems. If the eval

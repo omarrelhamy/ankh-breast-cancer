@@ -1,4 +1,4 @@
-"""Prepare and demonstrate existing verified evidence. No training or holdout access."""
+"""Prepare the demo folder, serve the dashboard and check it over HTTP."""
 
 import argparse
 import hashlib

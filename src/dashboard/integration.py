@@ -1,4 +1,4 @@
-"""Validation at the HTTP boundary; the completed genomic engine stays unchanged."""
+"""Validation at the HTTP boundary, and the combined HTML report."""
 
 from __future__ import annotations
 
