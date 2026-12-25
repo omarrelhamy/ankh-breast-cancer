@@ -1,4 +1,4 @@
-"""Minimal local FastAPI application. No inference, database, outbound lookup or upload retention."""
+"""FastAPI application: mammogram and variant uploads, combined report, sample cases. Uploads are not kept."""
 
 from __future__ import annotations
 
@@ -294,8 +294,11 @@ def preview_image(data, expected):
         return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode(
             "ascii"
         )
+    # ImportError: once ultralytics is loaded, its patched Image.open answers an unreadable
+    # file by importing pi_heif, which is not installed.
     except (
         UnidentifiedImageError,
+        ImportError,
         Image.DecompressionBombError,
         Image.DecompressionBombWarning,
         OSError,
