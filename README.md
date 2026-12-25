@@ -44,7 +44,7 @@ intervals in brackets.
   rule, the 1536 detector alone scores F1 0.601 and the tile detector alone 0.611,
   so merging the two helps.
 - The validation numbers are optimistic: the rule and threshold were picked on those
-  348 mammograms. The test number is the honest one, and the test set must not be
+  348 mammograms. Quote the test number. The test set must not be
   used for any further tuning.
 - **Goal:** whole-mammogram F1 ≥ 0.70 with recall ≥ 0.80. Reached on validation, **not
   on test** (0.629). Versus the original baseline, test AUC rose from 0.697 to 0.730
@@ -102,7 +102,8 @@ the repository root.
 ```bash
 uv python install 3.11
 uv sync --locked
-uv pip install --python .venv -r src/dashboard/requirements-test.txt pysam==0.23.3
+uv pip install --python .venv -r src/dashboard/requirements-test.txt
+uv pip install --python .venv pysam==0.23.3   # Linux/macOS only, for tests/genomics_hts
 export PYTHONPATH=src          # Windows PowerShell: $env:PYTHONPATH='src'
 ```
 

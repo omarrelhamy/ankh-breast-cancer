@@ -1,12 +1,14 @@
-# Runtime and experiment configuration
+# Configuration
 
-- [Selected imaging release](imaging-release.example.json): pinned original YOLOv8s/B4 hashes and selected inference settings. `dashboard.supervisor_demo prepare` resolves actual local paths and verifies both files before the demo starts. Improved releases can replace this operator configuration after independent verification; no training source is changed.
-- [Generic imaging CLI](inference.toml), [validation-only CLI](validation.toml), [preparation inspection](prepare-inspect.toml): original Agent 1 configurations, retained unchanged.
-- [Historical preregistered experiments](experiments/): retained for reproducibility.
-
-Generic `configs/inference.toml` defaults are not the selected 0.36 pipeline release.
-The dashboard release uses a 0.01 proposal floor, rounded exported confidence >=0.05,
-10 proposals, 0.10 crop margin and 1024 detector input. The 0.44 B4 threshold is
-for annotated-crop evaluation, a different endpoint. No holdout rerun is needed.
+- [imaging-release.json](imaging-release.json): the final system (`imaging-v1.0`), with the path
+  and SHA-256 of each checkpoint. The dashboard and `vision.download_weights` read it.
+- [imaging-release.example.json](imaging-release.example.json): the November two-model baseline
+  (threshold 0.36, 0.01 proposal floor, exported confidence >= 0.05, 10 proposals, 0.10 crop
+  margin, 1024 px detector input).
+- [splits/](splits/): the frozen patient split.
+- [inference.toml](inference.toml), [validation.toml](validation.toml),
+  [prepare-inspect.toml](prepare-inspect.toml): command-line settings of the baseline. The 0.44
+  threshold applies to annotated crops, not whole mammograms.
+- [experiments/](experiments/): settings of finished November experiments.
 
 Never commit local paths containing patient identities, uploaded files, checkpoints or credentials.

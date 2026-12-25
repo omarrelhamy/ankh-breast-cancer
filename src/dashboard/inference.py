@@ -1,4 +1,4 @@
-"""Operator-mounted, hash-checked imaging release; training code stays unchanged."""
+"""Load the configured imaging release (checkpoint hashes checked) and run it on one image."""
 
 import copy
 import hashlib
