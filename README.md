@@ -25,8 +25,7 @@ Supervisor: Dr. Hisham Hussein · Client: Eng. Paula Kamel, Ankh Bio
    mammogram with that patient's genome, so image and genome are never matched.
 5. **Lesion outlines (optional add-on, U-Net)** draw the lesion's outline inside each
    mass box. They never change a box, a score or the decision.
-6. **Dashboard** (FastAPI) accepts both uploads and exports an HTML/JSON report.
-
+6. **Dashboard** (FastAPI) accepts both uploads and exports a PDF/HTML/JSON report.
 
 ## Current results
 
@@ -45,7 +44,7 @@ intervals in brackets.
   rule, the 1536 detector alone scores F1 0.601 and the tile detector alone 0.611,
   so merging the two helps.
 - The validation numbers are optimistic: the rule and threshold were picked on those
-  348 mammograms. The test number is the honest one, and the test set must not be
+  348 mammograms. Quote the test number. The test set must not be
   used for any further tuning.
 - **Goal:** whole-mammogram F1 ≥ 0.70 with recall ≥ 0.80. Reached on validation, **not
   on test** (0.629). Versus the original baseline, test AUC rose from 0.697 to 0.730
@@ -103,7 +102,8 @@ the repository root.
 ```bash
 uv python install 3.11
 uv sync --locked
-uv pip install --python .venv -r src/dashboard/requirements-test.txt pysam==0.23.3
+uv pip install --python .venv -r src/dashboard/requirements-test.txt
+uv pip install --python .venv pysam==0.23.3   # Linux/macOS only, for tests/genomics_hts
 export PYTHONPATH=src          # Windows PowerShell: $env:PYTHONPATH='src'
 ```
 
@@ -152,6 +152,28 @@ box and probability with the saved results. A fresh clone matched all four exact
 redo them, see *Training* below.
 
 **Container:** `docker compose up --build` serves the API on port 8000.
+
+### Local setup in VS Code (Windows)
+
+1. Run `scripts\run_demo.ps1` once (see above). It creates `.venv` from the pinned
+   `uv.lock`, puts the weights in `local\models\` and opens the dashboard. Stop it with Ctrl+C.
+2. Install the test packages:
+   `uv pip install --python .venv -r src/dashboard/requirements-test.txt`
+3. In VS Code choose *File > Open Folder* and pick the repository folder. The committed
+   `.vscode/` settings select `.venv` and set `PYTHONPATH=src`. Install the Microsoft
+   Python extension if VS Code asks.
+4. Press **F5** (*Dashboard*) to start the dashboard at <http://127.0.0.1:8000> with the
+   debugger attached. Run the tests from the *Testing* panel, or use the commands below.
+
+| Weight file in `local/models/` | Role | Needed for |
+| --- | --- | --- |
+| `yolov8s_mass_1536.pt` | Mass detector | Mammogram analysis |
+| `yolov8s_calc_tiles_1024.pt` | Calcification detector | Mammogram analysis |
+| `b4_3class.pt` | Classifier | Mammogram analysis |
+| `unet_best.pt` | Lesion outlines | Outlines |
+
+`python -m vision.download_weights` fetches the files and checks their hashes. The tests
+and the genomics panel need no weights. Training needs CBIS-DDSM and a GPU (see *Training*).
 
 **Tests:**
 

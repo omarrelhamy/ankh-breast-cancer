@@ -14,7 +14,7 @@ recall >= --min-recall. The winner is the rule with the best F1 at that threshol
 rule, threshold and scores are written to frozen_rule.json, with a patient-free
 bootstrap 95% interval (mammograms resampled) for the winner's F1 and AUC at the frozen
 threshold. Both rule and threshold are chosen on validation, so that F1 is optimistic:
-the honest number is the single test run in Phase 5. Never run on test data.
+the number to report is the single test run in Phase 5. Never run on test data.
 
 Only boxes the Phase 2 rule keeps are used (confidence >= --conf, rank <= --max-boxes),
 because detector_eval scores more boxes than that for merged systems. If the eval
@@ -72,8 +72,11 @@ def bootstrap(y, score, threshold, n=2000, seed=42):
             continue
         f1s.append(f1_score(y[idx], score[idx] >= threshold, zero_division=0))
         aucs.append(roc_auc_score(y[idx], score[idx]))
-    q = lambda v: [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
-    return {"f1_95ci": q(f1s), "auc_95ci": q(aucs), "resamples": len(f1s)}
+
+    def interval(values):
+        return [float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))]
+
+    return {"f1_95ci": interval(f1s), "auc_95ci": interval(aucs), "resamples": len(f1s)}
 
 
 def load_truth(eval_dir, manifest=None, raw_root=None):

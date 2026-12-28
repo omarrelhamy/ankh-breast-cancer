@@ -2,11 +2,8 @@
 
 [Complete catalog by topic](DELIVERABLES_BY_TOPIC.md) · [Original sprint reports](sprints/README.md)
 
-The documents below already existed in the verified Drive submission folder and
-were recovered during consolidation. Their historical content is preserved;
-current November 28 results are supplied separately. Preparation is not supervisor
-acceptance. Reports containing mammographic figures remain in the authorized
-Drive folder rather than being copied into the source repository.
+These are the November 2026 versions. Later results are in the
+[root README](../../README.md). Reports with mammographic figures stay in Google Drive.
 
 | Deliverable | Prepared material | Current status |
 | --- | --- | --- |
@@ -19,22 +16,10 @@ Drive folder rather than being copied into the source repository.
 | Current supervisor update | [Concise progress report](SUPERVISOR_PROGRESS_2026-11-29.md) | For November 29 meeting |
 | Bibliography, citations, compliance and verification logs | [Recovered submission manifest](submission_manifest_2026-11-14.json), [complete Drive folder](https://drive.google.com/drive/folders/1R9_8HR-akHshbvpmvU_z4Mp3sI6_KoA2) | Existing names, source URLs, byte sizes and recorded SHA256 values |
 
-The manifest was downloaded through the authorized account; its SHA256 is
-`2b122de497ab09bf6139aae157c7e5363c0539ac4aa5ffc734179656d6a07172`.
-Paper I and II text were read during recovery. Other artifact existence/size was
-checked against the folder listing; their recorded hashes are historical package
-provenance, not a claim that every binary was downloaded and rehashed this turn.
+The two briefs are the [project specification](briefs/project_specification.pdf) and the
+[client minutes](briefs/client_brief.pdf).
 
-## Historical wording and source documents
-
-The attached `da1-breast-cancer-detection 2.pdf` is the available copy of the DA
-specification requested as `(1).pdf`. It, `Gradpr.pdf` and `Sprint 1(2).pdf` were
-read and mapped in the current checklist. The two briefs are preserved as [project specification](briefs/project_specification.pdf) and [client minutes](briefs/client_brief.pdf). The attached Sprint PDF is byte-identical to the existing repository original (Git blob `58a965d4975251c5cb81293eb6efb981db9bb59e`), so no redundant copy was added.
-No hours, approvals, acceptance or experiments were fabricated.
-
-The original sprint's broad assertion that no public image/DNA pairing exists is
-not used as a current universal scientific claim. The narrower verified statement
-is that our selected CBIS-DDSM and genomic examples have no established shared
-patient identity. Similarly, TCGA MAFs and ClinVar sites are not relabelled as
-clinically diagnosed patient VCFs, and independent evidence handling is not
-presented as subtype confirmation.
+Two points to keep in mind when citing the Sprint 1 report: it says broadly that no public
+image and DNA pairing exists, while the supported statement is that our CBIS-DDSM and genomic
+examples have no shared patients. TCGA MAF files and ClinVar records are not patient VCFs with
+a clinical diagnosis.

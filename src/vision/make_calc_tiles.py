@@ -26,7 +26,6 @@ import random
 from pathlib import Path
 
 import cv2
-import numpy as np
 
 from .tiling import tile_windows
 

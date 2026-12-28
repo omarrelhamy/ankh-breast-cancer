@@ -56,15 +56,15 @@ Mixed/unsupported ClinVar classifications remain conservatively unresolved, with
 
 `process_variants(...)` returns `ankh.genomics.v1`, validated structurally by `schemas/genomics.v1.schema.json` in acceptance tests. `build_report(imaging, genomic)` validates evidence provenance and wraps independent streams in the existing `ankh.research.v0.1` contract. `adapt_imaging_v1(original, model=...)` adapts imaging schema 1.0, retains the original unchanged and validates lesion scores/counts/boxes. No detection produces a warning without inventing a benign probability. No model imports or imaging changes are required.
 
-The combined report always emits `linkage_status: unpaired_demo` and `patient_specific_confirmation: false`; either stream can be absent. This is a library/CLI module, not an implemented REST service or dashboard. Connect its functions to the planned API in issue #19. Source/version manifest, exact reproduction results and remaining client decisions: [execution record](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/docs/GENOMICS_EXECUTION_2026-11-22.md).
+The combined report always emits `linkage_status: unpaired_demo` and `patient_specific_confirmation: false`; either stream can be absent. The [dashboard](../dashboard/README.md) serves it over HTTP. Source/version manifest, exact reproduction results and remaining client decisions: [execution record](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/docs/GENOMICS_EXECUTION_2026-11-22.md).
 
 Clinical annotation trusts only the catalog fingerprint and source identity registered in the reviewed source manifest. An uploaded file with a forged ClinVar URL/provider and self-declared hash cannot become a trusted catalog. Adding a reference release requires reviewing and versioning its manifest before use. Input provenance for a research file is attribution, not proof of sample identity or patient matching.
 
 
-## Validation update — 23 November 2026
+## Pairing check
 
-Full local suite: **65 tests passed**, including nine authentic-data/schema/paired-metadata tests. Original 49 tests preserved. Reports now include `subtype_validation.status=not_evaluable` and explicit reason codes. [Methodology, allele evidence, actual paired metadata and exact unresolved DA gaps](https://github.com/omarrelhamy/ankh-breast-cancer/blob/5ef832b35601f35f2080772db24fb1e65c2d45e3/docs/GENOMICS_VALIDATION_2026-11-23.md). The 91-patient TCIA subset has 84 MR/PAM50 overlaps and one MG/PAM50 overlap; current two MAF cases overlap neither. No patient-level subtype confirmation is established.
+The 91-patient TCIA subset has 84 MR/PAM50 overlaps and one MG/PAM50 overlap; neither demo MAF
+case is in it. No patient-level subtype confirmation is possible, so reports carry
+`subtype_validation.status=not_evaluable` with reason codes.
 
-## Academic navigation
-
-[Genomic research and validation in the academic catalog](../../docs/academic/DELIVERABLES_BY_TOPIC.md#bioinformatics-and-vcf-interpretation). Existing implementation, sources and evidence are preserved; no new clinical dataset search was performed.
+[Genomic research in the academic catalog](../../docs/academic/DELIVERABLES_BY_TOPIC.md#bioinformatics-and-vcf-interpretation)

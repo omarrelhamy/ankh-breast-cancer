@@ -1,0 +1,7 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.analysis.extraPaths": ["src"],
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": ["tests/vision", "tests/genomics", "tests/dashboard"],
+  "terminal.integrated.env.windows": { "PYTHONPATH": "src" }
+}
