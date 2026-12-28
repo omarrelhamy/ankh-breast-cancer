@@ -81,6 +81,6 @@ software behavior, not model accuracy or clinical validation.
 - Deployment needs operator-mounted selected checkpoints, catalog data, optional
   LLM configuration and an actual host/runtime. Default compose serves localhost.
   The imaging adapter uses existing pipeline defaults; it does not certify newer
-  Agent 1 research settings or the separate M3 evaluator configuration.
+  imaging-branch research settings or the separate M3 evaluator configuration.
 
 CI status and the exact resulting commit are reported in the PR. Nothing merged.
