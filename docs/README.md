@@ -8,7 +8,7 @@
 | [Requirements traceability](../academic/REQUIREMENTS_TRACEABILITY.md) | Completed, partial and outstanding requirements mapped to evidence |
 | [Research](../research/README.md) / [methodology](../methodology/README.md) / [results](../results/README.md) | Distinct academic and technical evidence |
 | [Repository consolidation audit](CONSOLIDATION_AUDIT_2026-11-28.json) | Branch/PR disposition, pinned source revisions and preservation policy |
-| [Agent 1 interface handoff](AGENT1_INTERFACE_HANDOFF.md) | Checkpoint replacement and stable JSON boundary |
+| [Imaging interface handoff](AGENT1_INTERFACE_HANDOFF.md) | Checkpoint replacement and stable JSON boundary |
 | [Tests](../tests/README.md) | Canonical suites, source-data requirements and current verification |
 | [Historical M3 artifact index](M3_ARTIFACT_INDEX_HISTORICAL.md) | Preserved original Drive links for training, QA, plots, predictions and hashes |
 | [Existing genomic frozen handoff](GENOMICS_FROZEN_HANDOFF_2026-11-25.md) | Authentic-source validation, semantics and limitations |

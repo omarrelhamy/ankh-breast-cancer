@@ -11,7 +11,7 @@ Prepared academic material is not evidence of supervisor approval.
 | VCF/MAF interpretation and authentic mutation evidence | Implemented and tested | [Genomic handoff](GENOMICS_FROZEN_HANDOFF_2026-11-25.md), [tests](../tests/README.md) |
 | Shared interface and preserved dashboard | Implemented | [Schema](../dashboard/schemas/multimodal.v1.schema.json), [dashboard](../dashboard/README.md) |
 | Selected checkpoint runtime and simultaneous uploads | Live technical demonstration verified using synthetic image + real ClinVar | [Meeting instructions](DEMO_2026-11-29.md), [verification receipt](../results/consolidation_verification_2026-11-28.json) |
-| Segmentation | Untrained foundation and polygon interface; trained model missing | [Agent 1 freeze](../experiments/results/final_imaging_freeze_2026_11_28.json) |
+| Segmentation | Untrained foundation and polygon interface; trained model missing | [Imaging freeze](../experiments/results/final_imaging_freeze_2026_11_28.json) |
 | Patient-matched/subtype/clinical evaluation | Outstanding | [Requirements checklist](../academic/REQUIREMENTS_TRACEABILITY.md) |
 
 Original source files, original reports, checkpoint hashes and historical metrics

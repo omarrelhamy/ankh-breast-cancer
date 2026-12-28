@@ -20,6 +20,6 @@
 5. Independent/external clinical evaluation; the closed project holdout is not rerun.
 6. Optional approved LLM provider configuration and hosting target for deployment.
 
-Agent 1 can replace release checkpoints through configuration after verification.
+The imaging branch can replace release checkpoints through configuration after verification.
 The original retained pipeline is usable now; no improved checkpoint is required
 for the supervisor demonstration. Do not merge into main without approval.

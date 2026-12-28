@@ -1,9 +1,9 @@
-# Agent 1 interface and checkpoint handoff
+# Imaging interface and checkpoint handoff
 
 This integration pins PR #21 at `076f84abae8581687f0e6096b753ac7477e13b91`.
 Its source files, trainers, experiment scripts, configurations and lockfile are
 copied unchanged. No active branch was edited, deleted or force-pushed. At the
-start of consolidation no separate Agent 1 execution agent was attached to this
+start of consolidation no separate imaging execution was attached to this
 session; this document is the reviewable handoff rather than a claim of a message
 or approval from that agent.
 

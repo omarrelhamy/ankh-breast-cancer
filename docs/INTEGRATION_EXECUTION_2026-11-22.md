@@ -13,7 +13,7 @@ Issue #19. Separate stacked draft branch `feat/genomics-dashboard-integration`, 
 
 | Requirement | Implementation / evidence |
 | --- | --- |
-| Preserve Agent 1 imaging work | No vision module, model, threshold or checkpoint edits; adapter consumes existing JSON only |
+| Preserve imaging work | No vision module, model, threshold or checkpoint edits; adapter consumes existing JSON only |
 | Preserve genomic work | No edits to `genomics/`; existing 49-test suite retained |
 | Safe upload | Streamed request/file/decompression limits, suffix/MIME checks, hash mismatch and malformed fixtures, temporary-file cleanup test |
 | Independent evidence | Existing research contract; `unpaired_demo`, patient-specific confirmation false in API/UI/export |

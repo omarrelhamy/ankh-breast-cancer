@@ -4,7 +4,7 @@
 **Team:** Omar Elhamy and Mohamed Rabie · **Client:** Eng. Paula Kamel
 
 We consolidated the existing imaging, genomic and application work into a
-reviewable integration branch without merging main or modifying Agent 1's active
+reviewable integration branch without merging main or modifying the imaging branch's active
 training files. Repository navigation now separates research, methodology,
 results, academic deliverables, source code, experiments, tests and configuration.
 We recovered the already prepared foundations paper, experiments paper,

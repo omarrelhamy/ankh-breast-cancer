@@ -6,7 +6,7 @@ connected through `dashboard/inference.py`, using the explicit
 [release configuration](../configs/imaging-release.example.json). A real-weight
 simultaneous upload check passed on a clearly labelled synthetic image and
 authentic ClinVar evidence, including HTML/JSON exports. Generic pipeline defaults
-remain unchanged in Agent 1's source. Segmentation is still untrained; live LLM
+remain unchanged in the imaging branch's source. Segmentation is still untrained; live LLM
 credentials and patient-paired clinical validation remain absent.
 
 ## Preserved implementation and original handoff
@@ -46,7 +46,7 @@ Select ClinVar or either MAF demo, then **Load demonstration**. ClinVar shows te
 | `GET /api/demo/imaging` | none | Explicitly synthetic imaging JSON/provenance and fixture preview URL |
 | `GET /openapi.json` | none | Machine-readable endpoint definitions; no external Swagger assets |
 
-Imaging input is the original schema 1.0 (`image`, `lesions`, `summary`). Provenance requires `model`, `model_version`, `source_accession`, `data_kind` (`research_output` or `synthetic_fixture`); `checkpoint_sha256` is optional. Identity/version are caller-attributed, not independently checkpoint-verified. `dashboard.integration.adapt_imaging` validates strict fields, finite probabilities, unique lesion IDs, count/max-score/summary consistency and boxes within original dimensions; it calls the existing PR #16 adapter and preserves original output. Rounded probability/threshold values are not used to relabel lesions. No detection returns no invented benign probability. Agent 1's code and weights are not imported or modified.
+Imaging input is the original schema 1.0 (`image`, `lesions`, `summary`). Provenance requires `model`, `model_version`, `source_accession`, `data_kind` (`research_output` or `synthetic_fixture`); `checkpoint_sha256` is optional. Identity/version are caller-attributed, not independently checkpoint-verified. `dashboard.integration.adapt_imaging` validates strict fields, finite probabilities, unique lesion IDs, count/max-score/summary consistency and boxes within original dimensions; it calls the existing PR #16 adapter and preserves original output. Rounded probability/threshold values are not used to relabel lesions. No detection returns no invented benign probability. the imaging branch's code and weights are not imported or modified.
 
 Genomic JSON is checked against the existing schema and report builder. Counts/assembly/source context must agree. Clinical assertions must exactly match the reviewed local catalog, including condition/review/origin and separate germline/somatic fields. Forged classifications or source fingerprints reject. A JSON report cannot prove the original uploaded file's bytes: report/export explicitly says `not_reverified_from_json_alone`. The parsing endpoint separately reports `sha256_verified_during_this_request`. No source/sample identity or patient linkage is inferred from hashes.
 
@@ -129,7 +129,7 @@ Mount trusted checkpoints read-only and set `ANKH_IMAGING_CONFIG` to a JSON file
 Both hashes are checked before loading the existing `MammogramPipeline` at 1024.
 No checkpoint upload or automatic model download is offered. This adapter uses
 existing pipeline defaults and checkpoint threshold; it is not a claim of
-reproducing the separate frozen M3 evaluation wrapper or Agent 1's newer research
+reproducing the separate frozen M3 evaluation wrapper or the imaging branch's newer research
 configuration. Review deployment configuration against the selected release
 before calling it a validated model deployment. Actual weights were unavailable
 in the implementation environment, so only labelled stub inference was tested.
