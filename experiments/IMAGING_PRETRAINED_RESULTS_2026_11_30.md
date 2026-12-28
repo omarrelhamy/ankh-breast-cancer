@@ -43,7 +43,7 @@ The B4/ResNet blend equally averages the two pathology probabilities on each pro
 | YOLO11s + B4/ResNet | 0.5609 | 61.88% | 51.30% | 94 / 94 / 61 / 99 |
 
 
-[Real paired mammogram prediction overlays](https://chatgpt.com/library?file_id=libfile_38cbfb9ffe288191962d0644851f335a&account_id=personal). Gold marks annotations and blue marks predicted boxes.
+Real paired mammogram prediction overlays. Gold marks annotations and blue marks predicted boxes.
 
 ## Independent B4 crop classifier | 405 development crops
 
@@ -68,4 +68,4 @@ The selected [frozen YOLO and B4 checkpoints](https://drive.google.com/file/d/16
 
 [Aggregate measurements and checkpoint SHA-256 values](results/ankh_pretrained_mammography_2026_11_30.json)
 
-[Experimental B4 head coefficients and scaler](https://chatgpt.com/library?file_id=libfile_697a97f15a4c8191af6982eb94db660d&account_id=personal)
+Experimental B4 head coefficients and scaler

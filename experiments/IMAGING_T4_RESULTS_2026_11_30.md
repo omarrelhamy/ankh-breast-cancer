@@ -29,7 +29,7 @@ The candidate gained one malignant crop detection and seven benign false positiv
 
 ## Training evidence
 
-- [Measured epoch curves](https://chatgpt.com/library?file_id=libfile_41d755b90a288191a6838e9ed097e60b&account_id=personal)
+- Measured epoch curves
 - [Original model checkpoints](https://drive.google.com/file/d/16Jk18_sOU9Xi5P6-xmqO92J3JUHh11gf/view)
 - Selected candidate SHA-256 values. First P2 `f12bc092c55d67697acd1ea9728e2447ce11889b80c90035bd35cd91acce5deb`, corrective P2 `ce9e3b92cf68daa6de4292e57dec6b9ef364d2dcc6623b108dbba8d481759f48`, staged B4 `890c9423039e0a9865376da5807f84f7b6ba220514e427abfa37a8e3a1e4a21b`.
 - Dataset attribution. Sawyer-Lee, Gimenez, Hoogi and Rubin (2016), CBIS-DDSM, DOI [10.7937/K9/TCIA.2016.7O02S9CY](https://doi.org/10.7937/K9/TCIA.2016.7O02S9CY), CC BY 3.0. The version-1 [awsaf49 JPEG conversion](https://www.kaggle.com/datasets/awsaf49/cbis-ddsm-breast-cancer-image-dataset) is CC BY-SA 3.0. The ANKH inputs use project-specific splits, annotations and crops.
@@ -58,7 +58,7 @@ P2 found 7 of 23 calcifications with short sides below 16 pixels at the 1024 ref
 
 Patient-grouped fusion used 192 verified training mammograms for full-image embeddings. Every reported development prediction came from an outer fold holding out its patient. The local branch entered the fusion at the locked 0.36 case cutoff. The highest observed F1 subject to at least the frozen malignant recall and at most the frozen false-positive count was **Frozen YOLO + frozen B4**, at **0.6459**. All three development targets remain unmet. Global/local fusion F1 rose to 0.6612 as false positives fell from 123 to 87. The fusion lost 15 previously detected malignant cases and recovered 2, reducing malignant recall from 84.38% to 76.25%. Additive rescue preserved malignant recall and added two false positives. The original model weights remain selected for the frozen pipeline.
 
-[Actual paired mammogram predictions](https://chatgpt.com/library?file_id=libfile_b8071bbc6f108191b0a8834a7c516769&account_id=personal). The two examples show one recovered and one lost malignant case for the combined experimental model. Gold boxes are annotations and blue boxes are model outputs.
+Actual paired mammogram predictions. The two examples show one recovered and one lost malignant case for the combined experimental model. Gold boxes are annotations and blue boxes are model outputs.
 
 ## Checkpoint access and reproduction
 
